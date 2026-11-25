@@ -5,7 +5,7 @@
  */
 
 import { TOOLS, type Tool } from './catalog.ts';
-import { kindOf, dimensions, formatBytes, isAudio, isVideo, isSvg, isSheet, type Kind } from './files.ts';
+import { kindOf, dimensions, formatBytes, isAudio, isMidi, isVideo, isSvg, isSheet, type Kind } from './files.ts';
 import { readMeta } from './exif.ts';
 import { shapes } from './shapes.ts';
 import { shared } from './settings.svelte.ts';
@@ -61,6 +61,7 @@ async function forFile(file: File): Promise<Suggestion[]> {
     ];
   }
   if (isSvg(file)) return [s('convert', 'A vector picture: make it a PNG', 'Ein Vektorbild: mach ein PNG daraus'), s('icons', 'Make icons from it for a website', 'Icons für eine Website daraus machen')];
+  if (isMidi(file)) return [await forMidi(file)];
   if (isAudio(file)) {
     const ext = (file.name.match(/\.(\w+)$/)?.[1] ?? 'audio').toUpperCase();
     return [ext === 'MP3' ? s('audio', 'An MP3: trim it, or make it a WAV', 'Ein MP3: kürzen, oder ein WAV daraus machen') : s('audio', `${ext}: make it an MP3`, `${ext}: mach ein MP3 daraus`)];
@@ -82,6 +83,23 @@ async function forFile(file: File): Promise<Suggestion[]> {
     return [...wrong, ...forText(text)];
   }
   return [s('hash', 'Its checksum, to compare with the download page', 'Die Prüfsumme, zum Vergleich mit der Download-Seite'), s('base64', 'As Base64', 'Als Base64')];
+}
+
+/** A MIDI file's reason, from what's in it: how many tracks and at what tempo, or that one track
+ *  holds several instruments. The reader loads only when a MIDI file comes in. */
+async function forMidi(file: File): Promise<Suggestion> {
+  try {
+    const { read, lanes, formatBpm } = await import('../tools/midi/midi.ts');
+    const song = read(new Uint8Array(await file.arrayBuffer()));
+    const bpm = formatBpm(song.tempos[0].bpm);
+    const n = lanes(song, true).length;
+    if (song.splittable && lanes(song, false).length === 1) return s('midi', `One track, ${n} instruments: split them`, `Eine Spur, ${n} Instrumente: trennen`);
+    return n === 1
+      ? s('midi', `One track at ${bpm} BPM: see its notes`, `Eine Spur mit ${bpm} BPM: die Noten ansehen`)
+      : s('midi', `${n} tracks at ${bpm} BPM: see them before you import`, `${n} Spuren mit ${bpm} BPM: ansehen, bevor du importierst`);
+  } catch {
+    return s('midi', 'MIDI: see its tracks before you import', 'MIDI: die Spuren ansehen, bevor du importierst');
+  }
 }
 
 /** A pasted date as ISO (`2026-10-31`), from 31.10.2026 or 10/31/2026; the rest as typed. */

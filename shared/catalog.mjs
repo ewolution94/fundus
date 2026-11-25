@@ -414,6 +414,16 @@ export const TOOLS = [
     accepts: [],
     shared: [],
   },
+  {
+    id: 'midi', chip: 'audio', no: 603, path: 'midi-tracks',
+    name: { en: 'MIDI tracks', de: 'MIDI-Spuren' },
+    desc: { en: 'See what a MIDI file holds before you import it; keep, rename and split its tracks.', de: 'Sieh, was in einer MIDI-Datei steckt, bevor du sie importierst; Spuren behalten, umbenennen, trennen.' },
+    takes: { en: 'MIDI (.mid)', de: 'MIDI (.mid)' },
+    gives: { en: 'MIDI · a file per track', de: 'MIDI · eine Datei je Spur' },
+    words: ['midi', 'mid', 'smf', 'spur', 'spuren', 'track', 'tracks', 'noten', 'notes', 'piano roll', 'pianoroll', 'fl studio', 'ableton', 'logic', 'cubase', 'daw', 'importieren', 'import', 'bootleg', 'remix', 'kanal', 'channel', 'instrument', 'drums', 'schlagzeug', 'bpm', 'tempo', 'tonart', 'key', 'camelot', 'umbenennen', 'rename', 'trennen', 'split', 'karaoke', 'kar'],
+    accepts: ['.mid', '.midi', '.kar', '.rmi', 'audio/midi', 'audio/mid', 'audio/x-midi'],
+    shared: ['names', 'zipFrom'],
+  },
   // 900 Developer (behind the switch in Settings)
   {
     id: 'json', chip: 'dev', no: 901, path: 'format-json',

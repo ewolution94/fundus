@@ -3,10 +3,10 @@
 Everyday tools that run on your device: photos, PDFs, text, numbers, time and audio. Nothing you put in
 leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 
-- **A parts index.** Thirty-seven tools in six shelves, each with an article number whose hundreds are
+- **A parts index.** Thirty-eight tools in six shelves, each with an article number whose hundreds are
   its shelf (F-102 Shrink a photo, F-502 Percent & VAT), what it takes and what it gives. A developer
   shelf of thirteen more (900) waits behind a switch in Settings.
-- **Drop anything on the home.** A photo, a PDF, a sound, a table, a text, a link or a number,
+- **Drop anything on the home.** A photo, a PDF, a sound, a MIDI file, a table, a text, a link or a number,
   dropped, pasted or picked: the tools that take it come first, each with its reason ("It's a HEIC: make it a JPG",
   "It knows where it was taken").
 - **One result into the next.** A tool's result goes on into the next tool with the file already
@@ -33,7 +33,7 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 | F-301–309 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker | Text |
 | F-401–404 | Make a QR code, Make a password, Colours, Coin, dice, pick one | From scratch |
 | F-501–509 | Dates & weeks, Percent & VAT, Convert units, Time zones, Split a bill, Timers, Amount in words, Life in numbers, Flip clock | Numbers & time |
-| F-601–602 | Convert audio, Hearing test | Audio |
+| F-601–603 | Convert audio, Hearing test, MIDI tracks | Audio |
 | F-901–913 | Format JSON, Base64, Encode URLs, Timestamps, UUIDs, Hashes, JWTs, Regex, CSV ↔ JSON, YAML ↔ JSON, Number bases, Easing curves, Shadows | Developer (off by default) |
 
 The catalog (`shared/catalog.mjs`) holds each tool's number, address, names, synonyms, what it takes
@@ -58,6 +58,11 @@ contract for writing one.
   WAV is written by hand, MP3 by LAME in a worker, shipped as its own unchanged file because its
   licence (LGPL) asks for that. A decoded minute of stereo is about 21 MB, so a file may run 20
   minutes on a phone and 60 on a computer.
+- **MIDI** is read and written byte for byte by our own reader (`src/tools/midi/midi.ts`): every
+  event nobody changes goes out as it came in. A track holding several channels (all of format 0)
+  splits into one lane per channel; saved files are format 1, the tempo track first. The key is found
+  from the notes (Krumhansl–Kessler, the bass weighted, first and last bars deciding between a key
+  and its relative); the preview is a small synth in Web Audio.
 - **Tables:** CSV is read and written by our own parser (`src/lib/csv.ts`): quotes, the separator
   and decimal mark found, UTF-16 and German Excel's Windows-1252. Each column gets a type, and one
   Excel would wreck (the postcode 01067, an IBAN, 16 digits) stays Text. `.xlsx` is read and written

@@ -1,0 +1,9 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <path d="M6 9v30M6 14h3.5M6 19h3.5M6 29h3.5M6 34h3.5"/>
+  <rect class="mi-n dr" style="--i:0" pathLength="1" x="13" y="30" width="9" height="4" rx="1"/>
+  <rect class="mi-n dr" style="--i:1" pathLength="1" x="17" y="18" width="7" height="4" rx="1"/>
+  <rect class="mi-n dr" style="--i:2" pathLength="1" x="25" y="24" width="10" height="4" rx="1"/>
+  <rect class="mi-n dr" style="--i:3" pathLength="1" x="30" y="12" width="7" height="4" rx="1"/>
+  <rect class="mi-n dr" style="--i:4" pathLength="1" x="36" y="30" width="7" height="4" rx="1"/>
+  <path class="mi-p" d="M12 7v34"/>
+</svg>

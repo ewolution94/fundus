@@ -12,6 +12,7 @@ import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib';
 import { chromium } from 'playwright';
 import writeExcelFile from 'write-excel-file/node';
 import { exifBlock, withExif } from './exif-block.mjs';
+import { song, song0 } from './smf.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(here, 'out');
@@ -137,8 +138,12 @@ await writeFile(p('win1252.txt'), cp1252('Grüße aus Köln, der Preis: 12 €.\
 // Hidden characters: a zero-width space, a soft hyphen, a narrow no-break space, a right-to-left
 // mark, a byte-order mark and a Cyrillic а in "Pаypal".
 await writeFile(p('hidden.txt'), 'IBAN DE89\u200B 3704 0044 0532 0130 00, Ver\u00ADtrag, 10:00\u202FAM, \u200Fok, \uFEFFPаypal\n');
+// MIDI (smf.mjs): a song in format 1 (a tempo track; drums, bass, chords and a lead, 150 BPM, F minor)
+// and one in format 0 (one track, three channels, 140 BPM, A minor).
+await writeFile(p('song.mid'), song());
+await writeFile(p('type0.mid'), song0());
 
-for (const name of ['photo.heic', 'small.heic', 'photo.jpg', 'mid.jpg', 'mid-gps.jpg', 'photo.png', 'photo.webp', 'letter.pdf', 'annex.pdf', 'notes.txt', 'bank.csv', 'shop.csv', 'sheet.xlsx', 'logo.svg', 'wide.svg', 'foreign.svg', 'square.png', 'voice.m4a', 'tone.wav', 'tone.mp3', 'tone.flac', 'tone.ogg', 'clip.mp4', 'config.yaml', 'broken.txt', 'win1252.txt', 'screenshot.png', 'panorama.jpg', 'hidden.txt']) {
+for (const name of ['photo.heic', 'small.heic', 'photo.jpg', 'mid.jpg', 'mid-gps.jpg', 'photo.png', 'photo.webp', 'letter.pdf', 'annex.pdf', 'notes.txt', 'bank.csv', 'shop.csv', 'sheet.xlsx', 'logo.svg', 'wide.svg', 'foreign.svg', 'square.png', 'voice.m4a', 'tone.wav', 'tone.mp3', 'tone.flac', 'tone.ogg', 'clip.mp4', 'config.yaml', 'broken.txt', 'win1252.txt', 'screenshot.png', 'panorama.jpg', 'hidden.txt', 'song.mid', 'type0.mid']) {
   const size = (await readFile(p(name))).length;
   console.log(`${name.padEnd(14)} ${(size / 1e6).toFixed(2)} MB`);
 }

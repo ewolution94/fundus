@@ -101,9 +101,10 @@ const AUDIO_EXT = /\.(mp3|m4a|aac|wav|wave|flac|ogg|oga|opus|aif|aiff|caf|weba|a
 const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|3gp)$/i;
 const SHEET_TYPES = ['text/csv', 'text/tab-separated-values', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
 
-/** Sound, a video, a vector picture, a table: by the file's type, else its ending (a file shared from
- *  another app can come without a type). */
-export const isAudio = (f: File) => f.type.startsWith('audio/') || (!f.type.startsWith('video/') && AUDIO_EXT.test(f.name));
+/** Sound, a video, a vector picture, a table, MIDI (notes, not sound): by the file's type, else its
+ *  ending (a file shared from another app can come without a type). */
+export const isMidi = (f: File) => /^audio\/(x-)?midi?$/.test(f.type) || /\.(mid|midi|kar|rmi)$/i.test(f.name);
+export const isAudio = (f: File) => !isMidi(f) && (f.type.startsWith('audio/') || (!f.type.startsWith('video/') && AUDIO_EXT.test(f.name)));
 export const isVideo = (f: File) => f.type.startsWith('video/') || VIDEO_EXT.test(f.name);
 export const isSvg = (f: File) => f.type === 'image/svg+xml' || /\.svg$/i.test(f.name);
 export const isSheet = (f: File) => SHEET_TYPES.includes(f.type) || /\.(csv|tsv|xlsx)$/i.test(f.name);

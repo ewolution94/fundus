@@ -541,6 +541,14 @@
 .drawers .play .ca-b { animation-name: drawer-ca-b; animation-duration: 0.9s; animation-delay: calc(var(--wait) + var(--i) * 70ms); transform-box: fill-box; transform-origin: center; }
 @keyframes drawer-ca-b { 0% { transform: scaleY(1); animation-timing-function: ease-in-out; } 25% { transform: scaleY(0.35); animation-timing-function: ease-in-out; } 55% { transform: scaleY(1.35); animation-timing-function: ease-in-out; } 80% { transform: scaleY(0.85); animation-timing-function: ease-in-out; } 100% { transform: scaleY(1); } }
 
+/* F-603 MIDI tracks: the playhead crosses the roll and each note is drawn as it reaches it. */
+.drawers .t:has(.mi-p) { --d: 1.3s; }
+.drawers .mi-p { opacity: 0; }
+.drawers .play .mi-p { animation-name: drawer-mi-p; animation-timing-function: linear; }
+.drawers .play .mi-n { animation-name: drawer-mi-n; animation-duration: 0.3s; animation-delay: calc(var(--wait) + 0.12s + var(--i) * 0.2s); animation-timing-function: ease-out; }
+@keyframes drawer-mi-p { 0% { transform: translateX(0); opacity: 1; } 88% { transform: translateX(30px); opacity: 1; } 100% { transform: translateX(30px); opacity: 0; } }
+@keyframes drawer-mi-n { 0% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+
 /* F-901 Format JSON: the object folds onto one line, then unfolds with its indents. */
 .drawers .t:has(.js-l) { --d: 1.2s; }
 .drawers .play .js-l { animation-name: drawer-js-l; animation-delay: calc(var(--wait) + var(--i) * 50ms); }
