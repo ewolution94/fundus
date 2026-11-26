@@ -1,6 +1,7 @@
 <!--
-  The libraries Fundus is built on and their licences. libheif and lamejs are LGPL-3.0: each ships as
-  its own file, unchanged, and its source is linked here, so anyone can swap it for their own build.
+  The libraries and models Fundus is built on and their licences. libheif and lamejs are LGPL-3.0: each
+  ships as its own file, unchanged, and its source is linked here, so anyone can swap it for their own
+  build. Mediabunny (MPL-2.0) ships unchanged too, with its source linked.
 -->
 <script lang="ts">
   import { t } from '../lib/i18n.svelte.ts';
@@ -23,6 +24,18 @@
     { name: 'Unicode emoji data and CLDR annotations', licence: 'Unicode-3.0', url: 'https://www.unicode.org/license.txt', use: 'F-309: the emoji, their order and their names, by way of Emojibase' },
     { name: 'EFF large wordlist', licence: 'CC BY 3.0 US', url: 'https://www.eff.org/dice', use: 'F-402: English passphrases' },
     { name: 'German wordlist (dys2p/wordlists-de, de-7776-v1)', licence: 'CC0-1.0', url: 'https://github.com/dys2p/wordlists-de', use: 'F-402: German passphrases' },
+    { name: 'ONNX Runtime Web', licence: 'MIT', url: 'https://github.com/microsoft/onnxruntime', use: 'F-111, F-113: running the models on the device' },
+    { name: 'ormbg (Open Remove Background Model)', licence: 'Apache-2.0', url: 'https://huggingface.co/schirrmacher/ormbg', use: 'F-111: the background model (onnx-community/ormbg-ONNX)' },
+    { name: 'Real-ESRGAN (general x4v3)', licence: 'BSD-3-Clause', url: 'https://github.com/xinntao/Real-ESRGAN', use: 'F-113: the upscaling model' },
+    { name: 'Tesseract (tesseract.js, tesseract.js-core)', licence: 'Apache-2.0', url: 'https://github.com/naptha/tesseract.js', use: 'F-112: reading text in photos' },
+    { name: 'Tesseract’s English and German models (tessdata, @tesseract.js-data)', licence: 'Apache-2.0', url: 'https://github.com/tesseract-ocr/tessdata', use: 'F-112: the languages it reads' },
+    { name: 'Mediabunny', licence: 'MPL-2.0', url: 'https://github.com/Vanilagy/mediabunny', use: 'F-701, F-702, F-703: reading, cutting and writing videos. Unchanged; its source is linked here' },
+    { name: 'gifenc', licence: 'MIT', url: 'https://github.com/mattdesl/gifenc', use: 'F-703: writing GIFs' },
+    { name: 'sql.js (SQLite)', licence: 'MIT; SQLite is public domain', url: 'https://github.com/sql-js/sql.js', use: 'F-914: opening SQLite databases' },
+    { name: 'SVGO', licence: 'MIT', url: 'https://github.com/svg/svgo', use: 'F-915: optimising SVGs' },
+    { name: 'marked', licence: 'MIT', url: 'https://github.com/markedjs/marked', use: 'F-311: Markdown to HTML' },
+    { name: 'DOMPurify', licence: 'Apache-2.0', url: 'https://github.com/cure53/DOMPurify', use: 'F-311: keeping pasted HTML harmless' },
+    { name: 'Turndown', licence: 'MIT', url: 'https://github.com/mixmark-io/turndown', use: 'F-311: HTML to Markdown' },
     { name: 'Lucide', licence: 'ISC', url: 'https://github.com/lucide-icons/lucide', use: 'Icons' },
     { name: 'Schibsted Grotesk', licence: 'OFL-1.1', url: 'https://github.com/schibsted/schibsted-grotesk', use: 'Type' },
     { name: 'Martian Mono', licence: 'OFL-1.1', url: 'https://github.com/evilmartians/mono', use: 'Type' },

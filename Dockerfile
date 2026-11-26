@@ -11,12 +11,19 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
+# The models and runtimes a few tools fetch on first use (shared/models.mjs): copied from
+# node_modules or downloaded at pinned revisions and checked by hash, with one fixed time stamp, so
+# the layer below stays the same image layer until a model changes and the NAS pulls it only then.
+FROM build AS models
+RUN node scripts/models.mjs --out /app/models
+
 # The server has zero dependencies, so the runtime image is just Node + the built app.
 # Fundus keeps no state on the server: every tool works on the device, and the server only
 # hands out the page (and forwards Census's visit counts).
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 TZ=Europe/Berlin
+COPY --link --from=models /app/models ./models
 COPY --from=build /app/dist ./dist
 COPY server ./server
 COPY shared ./shared

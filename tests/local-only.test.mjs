@@ -32,10 +32,15 @@ const NETWORK = [
   /new\s+Worker\s*\(\s*['"`]https?:/,
 ];
 
+// The one exception: src/lib/models.ts fetches the files in shared/models.mjs, from our own /models/,
+// when the user says yes to a tool's download (its own test is below).
+const MODELS_TS = path.join(root, 'src/lib/models.ts');
+
 test('no tool, library or shell code reaches for the network', async () => {
   const found = [];
   for (const dir of ['src', 'shared']) {
     for await (const file of walk(path.join(root, dir))) {
+      if (file === MODELS_TS) continue;
       const lines = (await readFile(file, 'utf8')).split('\n');
       lines.forEach((line, i) => {
         // Comments may talk about it.
@@ -51,4 +56,19 @@ test('the CSP lets the page talk only to its own origin', async () => {
   const server = await readFile(path.join(root, 'server/server.mjs'), 'utf8');
   assert.match(server, /connect-src 'self'/);
   assert.doesNotMatch(server, /connect-src[^;]*https?:/);
+});
+
+test('the model loader fetches only the manifest’s own /models/ files', async () => {
+  const { PACKS } = await import('../shared/models.mjs');
+  for (const f of Object.values(PACKS).flat()) {
+    assert.match(f.path, /^\/models\/[\w.@-]+(\/[\w.@-]+)*$/, f.path);
+    assert.ok(f.from.startsWith('npm:') || f.from.startsWith('https://huggingface.co/'), f.from);
+    assert.match(f.sha256, /^[0-9a-f]{64}$/);
+  }
+  const source = await readFile(MODELS_TS, 'utf8');
+  const calls = [...source.matchAll(/\bfetch\s*\(([^,)]*)/g)].map((m) => m[1].trim());
+  assert.deepEqual(calls, ['f.path', 'path'], 'fetch only a manifest file’s path');
+  // bytesOf(path) refuses a path that isn't in the manifest before it fetches.
+  assert.match(source, /if \(!fileAt\(path\)\) throw/);
+  for (const re of NETWORK.slice(1)) assert.doesNotMatch(source, re);
 });

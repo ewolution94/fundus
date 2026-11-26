@@ -15,6 +15,8 @@
   import { TOOLS } from '../lib/catalog.ts';
   import { forgetOptions, yours } from '../lib/memory.svelte.ts';
   import { loadAll } from '../lib/loaders.ts';
+  import { kept, remove } from '../lib/models.ts';
+  import { formatBytes } from '../lib/files.ts';
   import { nav } from '../lib/router.svelte.ts';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
 
@@ -41,6 +43,17 @@
       return [shared.homeZone];
     }
   })();
+
+  // The models and runtimes downloaded for a tool (src/lib/models.ts), each with Remove.
+  let downloads = $state<Awaited<ReturnType<typeof kept>>>([]);
+  $effect(() => {
+    if (shown) void kept().then((list) => (downloads = list));
+  });
+  async function drop(pack: string) {
+    await remove(pack);
+    downloads = await kept();
+    toast(t('set.downloads.removed', { name: t(`pack.${pack}` as 'pack.ort') }));
+  }
 
   let offlineBusy = $state(false);
   async function offline(on: boolean) {
@@ -206,6 +219,21 @@
       <div class="set">
         <Check checked={shared.offline} disabled={offlineBusy} label={t('set.offline')} hint={t('set.offline.hint')} onchange={offline} />
       </div>
+    </section>
+
+    <section>
+      <h3 class="h">{t('settings.downloads')}</h3>
+      {#if downloads.length}
+        {#each downloads as d (d.pack)}
+          <div class="set">
+            <div class="l"><b>{t(`pack.${d.pack}` as 'pack.ort')}</b><small class="m">{formatBytes(d.bytes, shared.decimal)}</small></div>
+            <button type="button" class="btn small" onclick={() => drop(d.pack)}>{t('set.downloads.remove')}</button>
+            <UsedBy tools={TOOLS.filter((tool) => d.tools.includes(tool.id))} />
+          </div>
+        {/each}
+      {:else}
+        <p class="note">{t('set.downloads.none')}</p>
+      {/if}
     </section>
 
     <section>

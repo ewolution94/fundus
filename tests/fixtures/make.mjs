@@ -5,7 +5,7 @@
 // Written to tests/fixtures/out/ (ignored by git).
 
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile, copyFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib';
@@ -35,9 +35,17 @@ async function pdf(pages, label) {
   return doc.save();
 }
 
+const p = (name) => path.join(out, name);
+// `--only <group>` makes just tests/fixtures/make-<group>.mjs's files, leaving the rest of out/ as it
+// is (tools written side by side each make their own without wiping the others').
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+if (only) {
+  await mkdir(out, { recursive: true });
+  await (await import(path.join(here, `make-${only}.mjs`))).default({ out, p, ffmpeg, sips });
+  process.exit(0);
+}
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
-const p = (name) => path.join(out, name);
 
 // HEIC: the wallpaper itself (3840 × 2160), and a small one for quick runs.
 await copyFile(SOURCE, p('photo.heic'));
@@ -143,7 +151,14 @@ await writeFile(p('hidden.txt'), 'IBAN DE89\u200B 3704 0044 0532 0130 00, Ver\u0
 await writeFile(p('song.mid'), song());
 await writeFile(p('type0.mid'), song0());
 
-for (const name of ['photo.heic', 'small.heic', 'photo.jpg', 'mid.jpg', 'mid-gps.jpg', 'photo.png', 'photo.webp', 'letter.pdf', 'annex.pdf', 'notes.txt', 'bank.csv', 'shop.csv', 'sheet.xlsx', 'logo.svg', 'wide.svg', 'foreign.svg', 'square.png', 'voice.m4a', 'tone.wav', 'tone.mp3', 'tone.flac', 'tone.ogg', 'clip.mp4', 'config.yaml', 'broken.txt', 'win1252.txt', 'screenshot.png', 'panorama.jpg', 'hidden.txt', 'song.mid', 'type0.mid']) {
+// Round 4 on: each group of tools makes its own sample files in tests/fixtures/make-<group>.mjs, a
+// module whose default export takes { out, p, ffmpeg, sips } and writes into out/.
+for (const name of (await readdir(import.meta.dirname)).filter((f) => /^make-.+\.mjs$/.test(f)).sort()) {
+  const make = (await import(path.join(import.meta.dirname, name))).default;
+  await make({ out, p, ffmpeg, sips });
+}
+
+for (const name of (await readdir(out)).sort()) {
   const size = (await readFile(p(name))).length;
-  console.log(`${name.padEnd(14)} ${(size / 1e6).toFixed(2)} MB`);
+  console.log(`${name.padEnd(20)} ${(size / 1e6).toFixed(2)} MB`);
 }

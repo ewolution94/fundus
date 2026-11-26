@@ -74,7 +74,11 @@ if (!chosen.length) {
   process.exit(1);
 }
 
-const browser = await engine.launch({ headless: !flag('--headed') });
+// Chromium gets a fake camera and microphone (a test pattern and a 440 Hz beep), granted without a
+// prompt, for the tools that use them (Tuner, Test a used device, Mirror). WebKit has none headless:
+// those tests check `engine` and test what doesn't need a stream.
+const media = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+const browser = await engine.launch({ headless: !flag('--headed'), args: engine === chromium ? media : [] });
 let passed = 0;
 const failures = [];
 
@@ -91,7 +95,7 @@ for (const file of chosen) {
       colorScheme: flag('--dark') ? 'dark' : 'light',
       timezoneId: 'Europe/Berlin',
       acceptDownloads: true,
-      permissions: engine === chromium ? ['clipboard-read', 'clipboard-write'] : [],
+      permissions: engine === chromium ? ['clipboard-read', 'clipboard-write', 'camera', 'microphone'] : [],
     });
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);

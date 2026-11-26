@@ -25,6 +25,9 @@ export type Shape =
   | 'list'
   | 'easing'
   | 'shadow'
+  | 'markdown'
+  | 'svg'
+  | 'personal'
   | 'text';
 
 const LINK = /^(https?:\/\/|www\.)[^\s]+$/i;
@@ -66,6 +69,25 @@ const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]|\p{M}{3,}
 function hides(t: string): boolean {
   const rest = t.replace(EMOJI, '');
   return HIDDEN.test(rest) || CONTROL.test(rest) || MIXED.test(t);
+}
+
+// SVG markup, pasted from a design tool or a file.
+const SVG_MARKUP = /^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>][\s\S]*<\/svg>\s*$/i;
+// Markdown's marks at a line's start (a heading, a list, a quote, a fence, a table rule) or inline
+// (a link, bold); two of them, so a single dash doesn't make prose Markdown.
+const MD_LINE = /^(#{1,6} \S|[-*+] \S|\d+\. \S|> \S|```|\|.*\|\s*$|\|?\s*:?-{3,}:?\s*\|)/m;
+const MD_INLINE = /\[[^\]]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`/;
+function isMarkdown(t: string): boolean {
+  const lines = t.split(/\r?\n/);
+  const marked = lines.filter((l) => MD_LINE.test(l)).length;
+  return marked >= 2 || (marked >= 1 && MD_INLINE.test(t));
+}
+// Personal data in prose: an e-mail address, an IBAN, a phone number with at least eight digits.
+const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b/;
+const PHONE = /(?:\+\d{1,3}[ /-]?|\b0)\d{2,5}[ /-]?\d{3,}[ -]?\d{0,6}\b/;
+function isPersonal(t: string): boolean {
+  return t.split(/\s+/).length >= 4 && (EMAIL.test(t) || IBAN.test(t) || PHONE.test(t));
 }
 
 /** Two to 200 short lines (names, options), not a table and not prose: a list to pick from. */
@@ -110,7 +132,8 @@ export function shapes(input: string): Shape[] {
     } catch {}
   }
   if (!out.includes('json') && isCsv(t)) out.push('csv');
-  if (!out.includes('json') && !out.includes('csv') && isYaml(t)) out.push('yaml');
+  // "# Title" and "- item" lines are Markdown before they're YAML.
+  if (!out.includes('json') && !out.includes('csv') && !isMarkdown(t) && isYaml(t)) out.push('yaml');
   if (JWT.test(t)) out.push('jwt');
   if (COLOUR.test(t)) out.push('colour');
   if (ROMAN.test(t)) out.push('roman');
@@ -123,7 +146,10 @@ export function shapes(input: string): Shape[] {
   if (hides(t)) out.push('invisible');
   if (EASING.test(t)) out.push('easing');
   else if (SHADOW.test(t) && !out.includes('colour')) out.push('shadow');
-  if (!out.some((k) => k === 'json' || k === 'csv' || k === 'yaml') && isList(t)) out.push('list');
+  if (SVG_MARKUP.test(t)) out.push('svg');
+  else if (!out.some((k) => k === 'json' || k === 'csv' || k === 'yaml') && isMarkdown(t)) out.push('markdown');
+  if (isPersonal(t)) out.push('personal');
+  if (!out.some((k) => k === 'json' || k === 'csv' || k === 'yaml' || k === 'markdown' || k === 'svg') && isList(t)) out.push('list');
   out.push('text');
   return out;
 }

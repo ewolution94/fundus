@@ -29,7 +29,10 @@ const SHELL = `fundus-shell-${VERSION}`;
 const ASSETS = `fundus-assets-${VERSION}`;
 /** Shared files on their way into the page; never kept past that. */
 const SHARED = 'fundus-shared';
-const MINE = [SHELL, ASSETS, SHARED];
+/** The models and runtimes under /models/ (src/lib/models.ts fills it, with the user's go and a
+ *  progress bar). Not versioned with VERSION: its paths name their own versions. */
+const MODELS = 'fundus-models';
+const MINE = [SHELL, ASSETS, SHARED, MODELS];
 
 /** The document every path is served from; also the offline fallback. */
 const SHELL_URL = '/';
@@ -188,6 +191,15 @@ self.addEventListener('fetch', (event) => {
           return (await matchIn(SHELL, SHELL_URL)) ?? Response.error();
         }
       })(),
+    );
+    return;
+  }
+
+  // A model or runtime: from the cache the page filled when the user said yes to the download, so a
+  // tool works offline. Never stored from here: a file the page didn't ask for stays a download.
+  if (url.pathname.startsWith('/models/')) {
+    event.respondWith(
+      (async () => (await matchIn(MODELS, request.url)) ?? fetch(request))(),
     );
     return;
   }

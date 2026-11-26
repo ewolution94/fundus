@@ -5,3 +5,4 @@
 .DS_Store
 *.log
 /tests/fixtures/out/
+/models/

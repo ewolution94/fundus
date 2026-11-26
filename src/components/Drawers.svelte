@@ -6,6 +6,9 @@
 -->
 <script lang="ts">
   import './drawers.css';
+  // A tool's drawer move can also sit beside its icon (src/tools/<id>/drawer.css, round 4 on), so
+  // tools written in parallel never edit one shared file.
+  import.meta.glob('../tools/*/drawer.css', { eager: true });
   import { articleNo, href, type Tool } from '../lib/catalog.ts';
   import { pick } from '../lib/i18n.svelte.ts';
   import { nav } from '../lib/router.svelte.ts';

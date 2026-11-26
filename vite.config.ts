@@ -67,11 +67,44 @@ function pdfjsFiles(): Plugin {
   };
 }
 
+// The models and runtimes under /models/ (shared/models.mjs), gathered into models/ by
+// `npm run models`; served from there in dev as the production server does (without brotli).
+const MODELS = path.resolve('models');
+function modelFiles(): Plugin {
+  const middleware = async (req: any, res: any, next: () => void) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    if (!url.pathname.startsWith('/models/')) return next();
+    const file = path.join(MODELS, path.normalize(decodeURIComponent(url.pathname.slice('/models/'.length))));
+    try {
+      if (!file.startsWith(MODELS + path.sep) || !(await stat(file)).isFile()) throw new Error('none');
+      res.setHeader('content-type', file.endsWith('.wasm') ? 'application/wasm' : /\.m?js$/.test(file) ? 'text/javascript' : 'application/octet-stream');
+      res.setHeader('cache-control', 'no-cache');
+      res.end(await readFile(file));
+    } catch {
+      res.statusCode = 404;
+      res.end('Not found (run npm run models)');
+    }
+  };
+  return {
+    name: 'fundus-model-files',
+    configureServer: (server) => void server.middlewares.use(middleware),
+    configurePreviewServer: (server) => void server.middlewares.use(middleware),
+  };
+}
+
+// Cross-origin isolation, as in production (server/server.mjs): ONNX Runtime's threads need it.
+const ISOLATED = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' };
+
 export default defineConfig({
-  plugins: [svelte(), censusRoute(), pdfjsFiles()],
+  plugins: [svelte(), censusRoute(), pdfjsFiles(), modelFiles()],
+  resolve: {
+    // ONNX Runtime's build that loads its WebAssembly glue from /models/ (the default bundle embeds
+    // it and would start its threads from our own chunk).
+    alias: { 'onnxruntime-web/wasm': path.resolve('node_modules/onnxruntime-web/dist/ort.wasm.min.mjs') },
+  },
   // 7400 is the NAS port; locally the app runs beside it.
-  server: { port: 7410, strictPort: true },
-  preview: { port: 7411, strictPort: true },
+  server: { port: 7410, strictPort: true, headers: ISOLATED },
+  preview: { port: 7411, strictPort: true, headers: ISOLATED },
   worker: { format: 'es' },
   build: {
     target: 'es2022',

@@ -21,6 +21,9 @@ const portFlag = process.argv.indexOf('--port');
 const PORT = Number(portFlag > -1 ? process.argv[portFlag + 1] : (process.env.PORT ?? 8080));
 const HOST = process.env.HOST ?? '0.0.0.0';
 const DIST = path.resolve(fileURLToPath(new URL('../dist', import.meta.url)));
+// The models and runtimes a few tools fetch on first use (shared/models.mjs), gathered by
+// scripts/models.mjs. Outside dist/ so the Docker layer that holds them changes only with a model.
+const MODELS = path.resolve(process.env.FUNDUS_MODELS ?? fileURLToPath(new URL('../models', import.meta.url)));
 const ORIGIN = process.env.FUNDUS_ORIGIN ?? 'https://fundus.ewolution.cloud';
 
 const MIME = {
@@ -43,6 +46,8 @@ const MIME = {
   '.icc': 'application/vnd.iccprofile',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
+  '.onnx': 'application/octet-stream',
+  '.gz': 'application/gzip',
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg', '.txt', '.xml', '.wasm', '.pfb', '.ttf', '.bcmap']);
 
@@ -52,8 +57,14 @@ const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000',
   'referrer-policy': 'no-referrer',
   'cross-origin-opener-policy': 'same-origin',
-  // The QR tool reads a code with the camera; nothing else asks for a device.
-  'permissions-policy': 'camera=(self), microphone=(), geolocation=(), interest-cohort=()',
+  // With COOP, this makes the page cross-origin isolated: SharedArrayBuffer, so ONNX Runtime runs on
+  // several threads (Remove background, Upscale). Everything the page loads is its own, so nothing
+  // else needs a CORP header.
+  'cross-origin-embedder-policy': 'require-corp',
+  // The camera (QR, Test a used device, Mirror), the microphone (Tuner, Test a used device) and the
+  // motion sensors (Spirit level); every stream stays in the page. Never the location: browsers may
+  // ask a network service for it.
+  'permissions-policy': 'camera=(self), microphone=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), geolocation=(), interest-cohort=()',
   'content-security-policy': [
     "default-src 'self'",
     // WebAssembly: the HEIC decoder and pdf.js's image decoders compile in the page.
@@ -132,8 +143,29 @@ async function servePage(req, res, pathname) {
   send(req, res, page.status, headers, Buffer.from(page.html), '.html');
 }
 
+/** A file under /models/: immutable (its path names its version), brotli where a copy was made. */
+async function serveModel(req, res, pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname.slice('/models/'.length));
+  } catch {
+    return res.writeHead(400).end();
+  }
+  const file = path.join(MODELS, path.normalize(decoded));
+  const info = file.startsWith(MODELS + path.sep) && !file.endsWith('.br') ? await stat(file).catch(() => null) : null;
+  if (!info?.isFile()) return res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
+  const ext = path.extname(file);
+  const headers = { 'content-type': MIME[ext] ?? 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable' };
+  const br = /\bbr\b/.test(req.headers['accept-encoding'] ?? '') ? await stat(file + '.br').catch(() => null) : null;
+  const send = br?.isFile() ? { path: file + '.br', size: br.size, extra: { 'content-encoding': 'br', vary: 'accept-encoding' } } : { path: file, size: info.size, extra: {} };
+  res.writeHead(200, { ...headers, ...send.extra, 'content-length': send.size });
+  if (req.method === 'HEAD') return res.end();
+  createReadStream(send.path).pipe(res);
+}
+
 async function serveStatic(req, res) {
   const { pathname } = new URL(req.url, 'http://localhost');
+  if (pathname.startsWith('/models/')) return serveModel(req, res, pathname);
   if (pathname === '/sitemap.xml') {
     return send(req, res, 200, { 'content-type': MIME['.xml'], 'cache-control': 'no-cache' }, Buffer.from(pages.sitemap()), '.xml');
   }

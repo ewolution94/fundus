@@ -9,8 +9,9 @@ the page head all come from the catalog. **Shrink a photo (`shrink/`) and Percen
 ```
 src/tools/<id>/Tool.svelte     the tool (loaded only when it opens)
 src/tools/<id>/<id>.ts         its logic, with no DOM: tested in node
-src/tools/<id>/drawer.svg      its drawer's icon on the home's wall (48 grid, 2 px lines, a move in
-                               components/drawers.css)
+src/tools/<id>/drawer.svg      its drawer's icon on the home's wall (48 grid, 2 px lines)
+src/tools/<id>/drawer.css      its drawer's move on hover (round 4 on; earlier tools keep theirs in
+                               components/drawers.css, which is the pattern to copy)
 src/tools/<id>/plate.ts        its specimen plate in the page head (lib/plate.ts; check it with
                                node tests/plates/sheet.mjs <id>)
 tests/tools/<id>.test.mjs      unit tests of that logic (node --test)
@@ -98,6 +99,7 @@ screen region: the choice, or the answer. No other colour, no shadows, no rounde
 | `SaveButton` | The Save bar: `outputs` (`{ blob, name }[]`, or null while not ready), `busy`, `zipName`, `tool`, `label`. Share sheet on a phone, download elsewhere, a ZIP from the Many files count on |
 | `NextTools` | Chaining: `items` (the result as `[{ file }]`), `from` (this tool's id), `prefer` (ids first) |
 | `SharedNote` | "for every photo tool" under a shared setting: `chip` |
+| `Download` | For a tool that needs a model (`shared/models.mjs`'s `NEEDS`): `<Download tool="<id>" what={{ en: 'Your photos', de: 'Deine Fotos' }}>{#snippet children()}…{/snippet}</Download>` says how big, downloads on a tap with progress, and renders the tool once everything is on the device |
 
 Folio's elements are vendored too (`vendor/ewo/elements/`: `slider.js`, `switch.js`,
 `segmented.js`, `toaster.js` …); prefer the kit, which is drawn in this look. A toast:
@@ -126,6 +128,12 @@ Icons: `@lucide/svelte`, 16–18 px, `aria-hidden="true"`.
 - **Numbers:** `parseNumber(typed)` reads "249,90", "1.234,5", "1,234.5" alike; `formatNumber(n,
   shared.decimal, { min, max, group })`, `formatMoney`, `roundCents`.
 - **Text out:** `copyText(text)` (`save.ts`).
+- **Models** (round 4): the files are listed in `shared/models.mjs` (gathered by `npm run models`
+  into `models/`, served from `/models/` with an immutable cache, kept in Cache Storage by
+  `lib/models.ts` once `Download` fetched them). `bytesOf(path)` gives a file's bytes.
+  `openModel(path)` (`lib/onnx.ts`) runs an ONNX model in a worker on WebAssembly threads:
+  `model.run({ [model.inputs[0]]: { type: 'float32', data, dims } })`; `planar(rgba, w, h)` makes the
+  NCHW input. A tool never fetches anything itself.
 
 ## Phones and computers alike
 
@@ -155,4 +163,6 @@ Icons: `@lucide/svelte`, 16–18 px, `aria-hidden="true"`.
 - Run: `npm run check`, `npm test`, `node tests/e2e/run.mjs <ids> --port <n>` (Vite's dev server;
   `--prod` builds and runs the real server with its CSP, `--webkit` runs Safari's engine, `--dark`
   the dark theme).
-  `npm run fixtures` makes the sample files once.
+  `npm run fixtures` makes the sample files once; a tool's own samples go in
+  `tests/fixtures/make-<group>.mjs` (a default export taking `{ out, p, ffmpeg, sips }`), so tools
+  written side by side never edit one file. `npm run models` before the e2e of a tool with a model.
