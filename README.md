@@ -3,10 +3,10 @@
 Everyday tools that run on your device: photos, PDFs, text, numbers, time, audio and video. Nothing you put in
 leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 
-- **A parts index.** Thirty-eight tools in six shelves, each with an article number whose hundreds are
+- **A parts index.** Sixty-one tools in eight shelves, each with an article number whose hundreds are
   its shelf (F-102 Shrink a photo, F-502 Percent & VAT), what it takes and what it gives. A developer
-  shelf of thirteen more (900) waits behind a switch in Settings.
-- **Drop anything on the home.** A photo, a PDF, a sound, a MIDI file, a table, a text, a link or a number,
+  shelf of eighteen more (900) waits behind a switch in Settings.
+- **Drop anything on the home.** A photo, a PDF, a video, a sound, a MIDI file, a table, a database, a text, a link or a number,
   dropped, pasted or picked: the tools that take it come first, each with its reason ("It's a HEIC: make it a JPG",
   "It knows where it was taken").
 - **One result into the next.** A tool's result goes on into the next tool with the file already
@@ -16,6 +16,9 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
   zone, file names,
   when several files become one ZIP. Inside a tool such a choice says "for every photo tool" and
   its change comes with an undo.
+- **Models from Fundus itself.** Remove background, Upscale a photo and Text from a photo run small
+  models in the page; their files come from Fundus's own `/models/`, once, after a tap that says how
+  big, and stay on the device for offline.
 - **Nothing leaves the device.** No uploads, no accounts. The CSP allows the page to talk to its
   own origin only (the visit counter), a test scans the code for network calls, and the
   end-to-end tests fail on any request that isn't a GET to our own origin. Files live in memory and
@@ -28,13 +31,15 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 
 | No. | Tool | Shelf |
 |---|---|---|
-| F-101–110 | Convert photos, Shrink a photo, Resize & crop, Remove location, Blur parts, Photos to PDF, Make icons, Meme maker, Screenshot frame, Carousel slicer | Photo |
-| F-201–203 | Arrange a PDF, Sign a PDF, PDF to photos | PDF |
-| F-301–309 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker | Text |
+| F-101–113 | Convert photos, Shrink a photo, Resize & crop, Remove location, Blur parts, Photos to PDF, Make icons, Meme maker, Screenshot frame, Carousel slicer, Remove background, Text from a photo, Upscale a photo | Photo |
+| F-201–207 | Arrange a PDF, Sign a PDF, PDF to photos, Redact a PDF, Stamp a PDF, Booklet, Shrink a PDF | PDF |
+| F-301–311 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker, Clean before a chatbot, Markdown | Text |
 | F-401–404 | Make a QR code, Make a password, Colours, Coin, dice, pick one | From scratch |
-| F-501–509 | Dates & weeks, Percent & VAT, Convert units, Time zones, Split a bill, Timers, Amount in words, Life in numbers, Flip clock | Numbers & time |
-| F-601–603 | Convert audio, Hearing test, MIDI tracks | Audio |
-| F-901–913 | Format JSON, Base64, Encode URLs, Timestamps, UUIDs, Hashes, JWTs, Regex, CSV ↔ JSON, YAML ↔ JSON, Number bases, Easing curves, Shadows | Developer (off by default) |
+| F-501–511 | Dates & weeks, Percent & VAT, Convert units, Time zones, Split a bill, Timers, Amount in words, Life in numbers, Flip clock, Bridge days, Sun & moon | Numbers & time |
+| F-601–606 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise | Audio |
+| F-701–703 | Trim a video, Shrink a video, Video to GIF | Video |
+| F-801–806 | Test a used device, Ruler, Spirit level, Ring light, Mirror, Reaction time | This device |
+| F-901–918 | Format JSON, Base64, Encode URLs, Timestamps, UUIDs, Hashes, JWTs, Regex, CSV ↔ JSON, YAML ↔ JSON, Number bases, Easing curves, Shadows, Open a database, Optimise an SVG, Colour scale, This browser, Test data | Developer (off by default) |
 
 The catalog (`shared/catalog.mjs`) holds each tool's number, address, names, synonyms, what it takes
 and gives, and the shared settings it reads; the home, search, detection, chaining, the page heads
@@ -67,10 +72,20 @@ contract for writing one.
   and decimal mark found, UTF-16 and German Excel's Windows-1252. Each column gets a type, and one
   Excel would wreck (the postcode 01067, an IBAN, 16 digits) stays Text. `.xlsx` is read and written
   by read-excel-file and write-excel-file, in the page.
+- **Models:** the files the three model tools need are listed in `shared/models.mjs` and gathered by
+  `npm run models` into `models/` (Hugging Face at pinned revisions and `node_modules`, each checked
+  by SHA-256, brotli copies, fixed time stamps). They stay out of `dist/`: the Docker image keeps them
+  in a layer of their own that only changes when a model does, so the NAS doesn't pull 100 MB with
+  every deploy. The server sends them with a year's cache; the page keeps them in Cache Storage
+  (`fundus-models`), which the service worker answers from. ONNX Runtime (background, upscale) runs
+  in a worker on WebAssembly with up to four threads, which needs the page cross-origin isolated
+  (COOP and COEP `require-corp`); tesseract.js (text) runs in its own worker.
+- **Video:** Mediabunny on the browser's WebCodecs demuxes, cuts and encodes (H.264 and AAC in MP4);
+  a trim copies packets without re-encoding; GIFs are written by gifenc.
 - **Saving:** on a phone, Save opens the share sheet (Save Image, Save to Files), so results are
   computed before the tap; on a computer it downloads. From five files on they go as one ZIP.
 - **Offline:** the service worker keeps the shell and every file a tool has loaded; "Everything
-  offline" in Settings loads all of them once.
+  offline" in Settings loads all of them once, except the models (each comes with its tool's tap).
 
 ## Run it
 
@@ -79,7 +94,8 @@ npm install
 npm run dev         # http://localhost:7410
 npm run check       # svelte-check
 npm test            # unit tests: the libraries, each tool's logic, the page heads, the local-only scan
-npm run fixtures    # sample files for the end-to-end tests (macOS: sips; Playwright's Chromium)
+npm run fixtures    # sample files for the end-to-end tests (macOS: sips, ffmpeg; Playwright's Chromium)
+npm run models      # the model tools' files into models/ (about 100 MB, from Hugging Face; once)
 npm run test:e2e    # every tool in a real browser with real files; ids to pick, --prod, --webkit, --dark
 npm run build && npm start   # the production server on :8080 (PORT to change it)
 ```
@@ -105,7 +121,8 @@ A push to `release` runs the checks (`ci.yml`) and publishes `ghcr.io/ewolution9
 
 ```
 shared/catalog.mjs   every tool: number, address, names, synonyms, takes and gives, shared settings
-server/              server.mjs (static, page heads, sitemap, headers, Census), pages.mjs, census.mjs
+shared/models.mjs    the model tools' files: path, source, size, SHA-256 (scripts/models.mjs gathers them)
+server/              server.mjs (static, /models/, page heads, sitemap, headers, Census), pages.mjs, census.mjs
 src/tools/<id>/      one folder per tool: Tool.svelte and its logic (README.md: the contract)
 src/lib/             files, images, exif, pdf, save, jobs, numbers, search, shapes, detect, inbox,
                      settings (shared), memory (options, pins, recents), i18n, router, theme

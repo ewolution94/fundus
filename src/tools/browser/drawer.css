@@ -1,0 +1,21 @@
+/* F-917 This browser: the window narrows to a phone's width and back, its measure following. */
+.drawers .t:has(.browser-w) { --d: 1.3s; }
+.drawers .browser-w { transform-origin: 7px 24px; }
+.drawers .play .browser-w { animation-name: drawer-browser-w; }
+.drawers .play .browser-l { animation-name: drawer-browser-l; }
+.drawers .play .browser-r { animation-name: drawer-browser-r; }
+@keyframes drawer-browser-w {
+  0% { transform: scaleX(1); animation-timing-function: cubic-bezier(0.5, 0, 0.25, 1); }
+  34%, 50% { transform: scaleX(0.7); animation-timing-function: cubic-bezier(0.35, 0, 0.2, 1.2); }
+  86%, 100% { transform: scaleX(1); }
+}
+@keyframes drawer-browser-l {
+  0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.5, 0, 0.25, 1); }
+  34%, 50% { transform: translateX(-1.65px); animation-timing-function: cubic-bezier(0.35, 0, 0.2, 1.2); }
+  86%, 100% { transform: translateX(0); }
+}
+@keyframes drawer-browser-r {
+  0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.5, 0, 0.25, 1); }
+  34%, 50% { transform: translateX(-8.55px); animation-timing-function: cubic-bezier(0.35, 0, 0.2, 1.2); }
+  86%, 100% { transform: translateX(0); }
+}

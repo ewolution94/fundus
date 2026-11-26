@@ -1,0 +1,21 @@
+/* F-207 Shrink a PDF: the arrows press in from both sides, the page gives a little, and springs back. */
+.drawers .t:has(.pdfshrink-a) { --d: 1.2s; }
+.drawers .pdfshrink-a { transform-origin: 24px 24px; }
+.drawers .play .pdfshrink-a { animation-name: drawer-pdfshrink-a; }
+.drawers .play .pdfshrink-l { animation-name: drawer-pdfshrink-l; }
+.drawers .play .pdfshrink-r { animation-name: drawer-pdfshrink-r; }
+@keyframes drawer-pdfshrink-a {
+  0%, 10% { transform: scale(1); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  38%, 56% { transform: scale(0.8); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.4); }
+  86%, 100% { transform: scale(1); }
+}
+@keyframes drawer-pdfshrink-l {
+  0%, 10% { transform: translateX(0); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  38%, 56% { transform: translateX(2.5px); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  86%, 100% { transform: translateX(0); }
+}
+@keyframes drawer-pdfshrink-r {
+  0%, 10% { transform: translateX(0); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  38%, 56% { transform: translateX(-2.5px); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  86%, 100% { transform: translateX(0); }
+}

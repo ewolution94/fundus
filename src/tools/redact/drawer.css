@@ -1,0 +1,11 @@
+/* F-204 Redact a PDF: the black bars draw back off their words, then sweep over them again. */
+.drawers .t:has(.redact-a) { --d: 1.3s; }
+.drawers .redact-a { transform-origin: 20px 19px; }
+.drawers .redact-b { transform-origin: 15px 30px; }
+.drawers .play .redact-a { animation-name: drawer-redact-bar; }
+.drawers .play .redact-b { animation-name: drawer-redact-bar; animation-delay: calc(var(--wait) + 0.14s); }
+@keyframes drawer-redact-bar {
+  0% { transform: scaleX(1); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  22%, 44% { transform: scaleX(0); animation-timing-function: cubic-bezier(0.25, 0, 0.2, 1); }
+  76%, 100% { transform: scaleX(1); }
+}

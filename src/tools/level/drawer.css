@@ -1,0 +1,10 @@
+/* F-803 Spirit level: the bubble runs to one end, then the other, and settles between the lines. */
+.drawers .t:has(.level-b) { --d: 1.5s; }
+.drawers .play .level-b { animation-name: drawer-level-b; }
+@keyframes drawer-level-b {
+  0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  26% { transform: translateX(-9px); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  58% { transform: translateX(7px); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  80% { transform: translateX(-1.5px); animation-timing-function: ease-in-out; }
+  100% { transform: translateX(0); }
+}

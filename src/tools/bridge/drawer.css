@@ -1,0 +1,19 @@
+/* F-510 Bridge days: the arch is drawn again from the holiday over the one day off to the weekend. */
+.drawers .t:has(.bridge-a) { --d: 1.4s; }
+.drawers .bridge-f { transform-origin: 19px 30px; }
+.drawers .play .bridge-a { animation-name: drawer-bridge-a; }
+.drawers .play .bridge-h { animation-name: drawer-bridge-h; }
+.drawers .play .bridge-f { animation-name: drawer-bridge-f; }
+@keyframes drawer-bridge-a {
+  0% { stroke-dashoffset: 0; opacity: 1; animation-timing-function: ease-in; }
+  12% { stroke-dashoffset: 0; opacity: 0; }
+  13% { stroke-dashoffset: 1.05; opacity: 0; }
+  16% { stroke-dashoffset: 1.05; opacity: 1; animation-timing-function: cubic-bezier(0.45, 0.05, 0.4, 1); }
+  70%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes drawer-bridge-h { 0% { opacity: 1; } 12%, 52% { opacity: 0; } 66%, 100% { opacity: 1; } }
+@keyframes drawer-bridge-f {
+  0% { transform: scale(1); animation-timing-function: ease-in; }
+  12%, 60% { transform: scale(0); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.5); }
+  84%, 100% { transform: scale(1); }
+}

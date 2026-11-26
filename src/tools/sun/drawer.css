@@ -1,0 +1,23 @@
+/* F-511 Sun & moon: the sun sets behind the horizon, the moon tips, and the sun rises again. */
+.drawers .sun-g { stroke: none; }
+.drawers .t:has(.sun-s) { --d: 1.6s; }
+.drawers .sun-r { transform-origin: 19px 28px; }
+.drawers .sun-m { transform-origin: 36px 12px; }
+.drawers .play .sun-s { animation-name: drawer-sun-s; }
+.drawers .play .sun-r { animation-name: drawer-sun-r; }
+.drawers .play .sun-m { animation-name: drawer-sun-m; }
+@keyframes drawer-sun-r {
+  0% { opacity: 1; transform: scale(1); animation-timing-function: ease-in; }
+  14%, 76% { opacity: 0; transform: scale(0.6); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.4); }
+  94%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes drawer-sun-s {
+  0%, 8% { transform: translateY(0); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  36%, 50% { transform: translateY(13px); animation-timing-function: cubic-bezier(0.2, 0.5, 0.3, 1); }
+  80%, 100% { transform: translateY(0); }
+}
+@keyframes drawer-sun-m {
+  0%, 24% { transform: rotate(0); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  40%, 52% { transform: rotate(-22deg); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  72%, 100% { transform: rotate(0); }
+}

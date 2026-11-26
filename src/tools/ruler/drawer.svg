@@ -1,0 +1,5 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <rect x="4" y="16" width="40" height="16" rx="1.5"/>
+  <path d="M9 16v6M14 16v4M19 16v4M24 16v6M29 16v4M34 16v4M39 16v6"/>
+  <path class="ruler-m" d="M14 25v7"/><path class="ruler-n" d="M29 25v7"/>
+</svg>

@@ -1,0 +1,11 @@
+/* F-604 Loudness: the bars rise to the target line, one after the other, hold there and settle back. */
+.drawers .loudness-t { stroke-dasharray: 2.5 2.5; }
+.drawers .loudness-b { transform-origin: 24px 39px; }
+.drawers .t:has(.loudness-b) { --d: 1.35s; }
+.drawers .play .loudness-b { animation-name: drawer-loudness-b; animation-delay: calc(var(--wait) + var(--i) * 40ms); }
+@keyframes drawer-loudness-b {
+  0% { transform: scaleY(1); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  34% { transform: scaleY(var(--up)); animation-timing-function: ease-in-out; }
+  44%, 66% { transform: scaleY(var(--hold)); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  100% { transform: scaleY(1); }
+}

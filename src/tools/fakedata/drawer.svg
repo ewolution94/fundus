@@ -1,0 +1,7 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <rect x="7" y="11" width="34" height="26" rx="2"/>
+  <g class="fakedata-p"><circle cx="17" cy="21" r="3.5"/><path d="M11.5 31.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/></g>
+  <path class="fakedata-l dr" style="--i:0" pathLength="1" d="M27 19.5h9"/>
+  <path class="fakedata-l dr" style="--i:1" pathLength="1" d="M27 24.5h9"/>
+  <path class="fakedata-l dr s2" style="--i:2" pathLength="1" d="M27 29.5h6"/>
+</svg>

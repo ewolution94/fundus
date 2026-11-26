@@ -1,0 +1,16 @@
+/* F-918 Test data: someone new: the face turns over while the lines write themselves again. */
+.drawers .t:has(.fakedata-l) { --d: 1.15s; }
+.drawers .play .fakedata-l { animation-name: drawer-fakedata-l; animation-delay: calc(var(--wait) + 120ms + var(--i) * 110ms); }
+.drawers .play .fakedata-p { animation-name: drawer-fakedata-p; transform-box: fill-box; transform-origin: center; }
+@keyframes drawer-fakedata-l {
+  0% { stroke-dashoffset: 0; opacity: 1; animation-timing-function: ease-in; }
+  12% { stroke-dashoffset: 0; opacity: 0; }
+  13% { stroke-dashoffset: 1.05; opacity: 0; }
+  30% { stroke-dashoffset: 1.05; opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  85%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes drawer-fakedata-p {
+  0% { transform: scaleX(1); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  20% { transform: scaleX(0); animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  42%, 100% { transform: scaleX(1); }
+}

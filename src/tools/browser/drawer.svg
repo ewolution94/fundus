@@ -1,0 +1,6 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <g class="browser-w"><rect class="ns" x="7" y="10" width="34" height="28" rx="2"/><path class="ns" d="M7 17h34"/><path class="ns" d="M12.5 28.5h23"/></g>
+  <circle class="f" cx="11" cy="13.5" r="1.2"/><circle class="f" cx="14.5" cy="13.5" r="1.2"/><circle class="f" cx="18" cy="13.5" r="1.2"/>
+  <path class="browser-l" d="M15 26l-2.5 2.5L15 31"/>
+  <path class="browser-r" d="M33 26l2.5 2.5L33 31"/>
+</svg>

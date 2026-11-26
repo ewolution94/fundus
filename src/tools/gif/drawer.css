@@ -1,0 +1,12 @@
+/* F-703 Video to GIF: the ball hops across its frame and back, in a few still pictures, as a GIF
+   plays. */
+.drawers .t:has(.gif-a) { --d: 1.4s; }
+.drawers .play .gif-a { animation-name: drawer-gif-a; }
+@keyframes drawer-gif-a {
+  0% { transform: translate(0, 0); animation-timing-function: steps(1, end); }
+  12.5%, 87.5% { transform: translate(2.5px, -6px); animation-timing-function: steps(1, end); }
+  25%, 75% { transform: translate(5px, -8.5px); animation-timing-function: steps(1, end); }
+  37.5%, 62.5% { transform: translate(7.5px, -6px); animation-timing-function: steps(1, end); }
+  50% { transform: translate(10px, 0); animation-timing-function: steps(1, end); }
+  100% { transform: translate(0, 0); }
+}

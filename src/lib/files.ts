@@ -3,6 +3,7 @@
 
 import type { DecimalMark } from './numbers.ts';
 import { formatNumber } from './numbers.ts';
+import { unzlibSync } from 'fflate';
 
 export type Kind = 'jpeg' | 'png' | 'webp' | 'heic' | 'avif' | 'gif' | 'pdf' | 'other';
 
@@ -119,4 +120,28 @@ export const stem = (name: string) => name.replace(/\.[^./\\]+$/, '') || 'file';
 export function outName(original: string, suffix: string, ext: string, style: 'suffix' | 'same'): string {
   const base = stem(original.split(/[\\/]/).pop() ?? original);
   return style === 'suffix' && suffix ? `${base}-${suffix}.${ext}` : `${base}.${ext}`;
+}
+
+/**
+ * A PDF's page count from its bytes, without a PDF library: the page dictionaries, read in the file
+ * and, where a writer packed them into compressed object streams (pdf-lib's default, most modern
+ * writers), inside those. 0 when none are found.
+ */
+export function pdfPages(bytes: Uint8Array): number {
+  const latin = (b: Uint8Array) => new TextDecoder('latin1').decode(b);
+  const count = (text: string) => (text.match(/\/Type\s*\/Page(?![A-Za-z])/g) ?? []).length;
+  const text = latin(bytes);
+  let n = count(text);
+  if (n) return n;
+  for (const m of text.matchAll(/\/Type\s*\/ObjStm\b[^]*?stream\r?\n/g)) {
+    const start = m.index + m[0].length;
+    const end = text.indexOf('endstream', start);
+    if (end < 0) continue;
+    try {
+      n += count(latin(unzlibSync(bytes.subarray(start, end))));
+    } catch {
+      // Not Flate, or damaged: count what the others hold.
+    }
+  }
+  return n;
 }

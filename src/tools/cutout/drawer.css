@@ -1,0 +1,20 @@
+/* F-111 Remove background: the photo around the subject fades away along the dotted cut, the subject
+   lifts a little, and the photo comes back. */
+.drawers .t:has(.cutout-a) { --d: 1.3s; }
+.drawers .play .cutout-bg { animation-name: drawer-cutout-bg; }
+.drawers .play .cutout-a { animation-name: drawer-cutout-a; }
+.drawers .play .cutout-cut { animation-name: drawer-cutout-cut; }
+@keyframes drawer-cutout-bg {
+  0% { opacity: 1; animation-timing-function: ease-in; }
+  22%, 62% { opacity: 0; animation-timing-function: ease-out; }
+  90%, 100% { opacity: 1; }
+}
+@keyframes drawer-cutout-a {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  26%, 60% { transform: translateY(-2px); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  88%, 100% { transform: translateY(0); }
+}
+@keyframes drawer-cutout-cut {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -6.3; }
+}

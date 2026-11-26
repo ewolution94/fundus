@@ -68,7 +68,9 @@ export async function download(tool: string, onProgress?: (p: Progress) => void,
     done += f.sent;
     onProgress?.({ done, total });
     const type = res.headers.get('content-type') ?? 'application/octet-stream';
-    await cache?.put(f.path, new Response(new Blob(chunks as BlobPart[], { type }), { headers: { 'content-type': type } }));
+    // The copy keeps COEP: the service worker answers /models/ from it, and the runtime's worker
+    // scripts are refused in a cross-origin isolated page without it.
+    await cache?.put(f.path, new Response(new Blob(chunks as BlobPart[], { type }), { headers: { 'content-type': type, 'cross-origin-embedder-policy': 'require-corp' } }));
   }
 }
 

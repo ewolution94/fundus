@@ -78,7 +78,8 @@ export default {
     await count.hover();
     assert.match(await count.getAttribute('class'), /\bplay\b/);
     // The label holder is marked while pointed at.
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-drawer="count"] .lab')).backgroundColor === 'rgb(255, 225, 74)', null, { timeout: 1000 });
+    // The marker's yellow: #ffe14a in light, #e9cb35 in dark.
+    await page.waitForFunction(() => ['rgb(255, 225, 74)', 'rgb(233, 203, 53)'].includes(getComputedStyle(document.querySelector('[data-drawer="count"] .lab')).backgroundColor), null, { timeout: 1000 });
     await page.screenshot({ path: 'test-results/wall-hover.png' });
     await settled(page, 'count');
     await count.click();

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sniff, dimensions, formatBytes, outName, stem } from '../src/lib/files.ts';
+import { sniff, dimensions, formatBytes, outName, stem, pdfPages } from '../src/lib/files.ts';
+import { PDFDocument } from 'pdf-lib';
 
 const bytes = (...xs) => new Uint8Array(xs.flatMap((x) => (typeof x === 'string' ? [...x].map((c) => c.charCodeAt(0)) : [x])));
 
@@ -35,4 +36,12 @@ test('names a result after its original', () => {
   assert.equal(outName('IMG_4127.HEIC', 'small', 'jpg', 'same'), 'IMG_4127.jpg');
   assert.equal(outName('scan.final.pdf', 'signed', 'pdf', 'suffix'), 'scan.final-signed.pdf');
   assert.equal(stem('no-extension'), 'no-extension');
+});
+
+test('counts a PDF\'s pages, also when they sit in compressed object streams', async () => {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < 6; i++) doc.addPage([200, 200]);
+  assert.equal(pdfPages(await doc.save({ useObjectStreams: false })), 6);
+  assert.equal(pdfPages(await doc.save({ useObjectStreams: true })), 6);
+  assert.equal(pdfPages(bytes('not a pdf')), 0);
 });

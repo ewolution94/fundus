@@ -242,6 +242,8 @@ select {
 
 .stack {
   display: grid;
+  /* One column that never grows past the stack: a long Save label used to widen it at 390 px. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-content: start;
   min-width: 0;

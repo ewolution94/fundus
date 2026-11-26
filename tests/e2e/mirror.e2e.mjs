@@ -1,0 +1,176 @@
+// F-805 Mirror. In Chromium the fake camera: the front camera asked for, its picture playing mirrored
+// (the switch turns it round), Fill and Fit, the zoom (the fake camera has none of its own, so the
+// screen enlarges), the warm light frame, Freeze into a canvas in memory and back, the size it
+// delivers; the stream stopped by Stop, by a hidden page and by leaving; the settings kept and no
+// picture anywhere. A refused camera says so. WebKit has no camera headless: it says why. German; a phone.
+
+import { lightRgb, css } from '../../src/tools/ringlight/ringlight.ts';
+
+/** Records what getUserMedia was asked and keeps the tracks it gave. */
+const watch = (page) =>
+  page.addInitScript(() => {
+    window.__asked = [];
+    window.__tracks = [];
+    const md = navigator.mediaDevices;
+    if (!md?.getUserMedia) return;
+    const real = md.getUserMedia.bind(md);
+    md.getUserMedia = async (c) => {
+      window.__asked.push(JSON.parse(JSON.stringify(c)));
+      const s = await real(c);
+      window.__tracks.push(...s.getTracks());
+      return s;
+    };
+  });
+const live = (page) => page.evaluate(() => window.__tracks.filter((t) => t.readyState === 'live').length);
+const playing = (page) => page.waitForFunction(() => {
+  const v = document.querySelector('.glass video');
+  return v && v.videoWidth > 0 && !v.paused && v.readyState >= 2;
+});
+const styleOf = (page, sel, prop) => page.locator(sel).evaluate((el, prop) => getComputedStyle(el)[prop], prop);
+/** The CSS transform as written: a mirror is a matrix with −1 first. */
+const matrix = async (page, sel) => {
+  const t = await styleOf(page, sel, 'transform');
+  return t === 'none' ? [1, 0, 0, 1, 0, 0] : t.replace(/^matrix\(|\)$/g, '').split(',').map(Number);
+};
+
+export default {
+  async 'the front camera, mirrored; fill and fit; zoom; the light; the size it delivers'({ page, open, assert, sees, check, choose, engine, shot }) {
+    await watch(page);
+    await open('/mirror');
+    await sees('The front camera, shown here and nowhere else.');
+    await sees('Nothing is recorded or saved');
+    await shot('off-390', 390);
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    if (engine !== 'chromium') {
+      // No camera headless: it says why, and offers to start again.
+      await page.getByRole('alert').waitFor();
+      assert.match(await page.getByRole('alert').innerText(), /camera/i);
+      await page.getByRole('button', { name: 'Start the mirror' }).waitFor();
+      return;
+    }
+    await playing(page);
+    const asked = await page.evaluate(() => window.__asked[0]);
+    assert.deepEqual(asked, { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    assert.equal(await live(page), 1, 'one video track, no microphone');
+    assert.deepEqual(await matrix(page, '.glass video'), [-1, 0, 0, 1, 0, 0], 'mirrored');
+    assert.equal(await styleOf(page, '.glass video', 'objectFit'), 'cover', 'fills the frame');
+    const size = await page.locator('.glass video').evaluate((v) => `${v.videoWidth} × ${v.videoHeight}`);
+    assert.equal(await page.locator('[data-size]').innerText(), size);
+    await shot('on-1280', 1280);
+    await shot('on-390', 390);
+
+    // As others see you.
+    await check('Left and right swapped', false);
+    assert.deepEqual(await matrix(page, '.glass video'), [1, 0, 0, 1, 0, 0]);
+    await check('Left and right swapped', true);
+    // Fit: the whole picture.
+    await choose('Picture', 'Fit');
+    assert.equal(await styleOf(page, '.glass video', 'objectFit'), 'contain');
+    // Zoom 2×: the fake camera has no zoom, so the screen enlarges it.
+    await page.locator('#mirror-zoom').fill('2');
+    assert.equal(await page.locator('[data-zoom]').innerText(), '2.0×');
+    await sees('Enlarged on the screen');
+    assert.deepEqual(await matrix(page, '.glass video'), [-2, 0, 0, 2, 0, 0], 'mirrored and twice the size');
+    // The warm light around it.
+    await check('A warm light around it', true);
+    assert.equal(await styleOf(page, '.glass', 'borderTopColor'), css(lightRgb(3200, 100)));
+    await shot('lit-390', 390);
+
+    // Kept: how it's set, not what it showed.
+    await page.reload();
+    await page.waitForSelector('main[data-ready]');
+    assert.equal(await page.getByRole('switch', { name: 'Left and right swapped' }).getAttribute('aria-checked'), 'true');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Picture' }).getByRole('radio', { name: 'Fit', exact: true }).getAttribute('aria-checked'), 'true');
+    assert.equal(await page.locator('[data-zoom]').innerText(), '2.0×');
+    assert.equal(await page.getByRole('switch', { name: 'A warm light around it' }).getAttribute('aria-checked'), 'true');
+    assert.equal(await page.locator('.glass video').count(), 0, 'the camera waits for a tap');
+  },
+
+  async 'Freeze holds a still in memory only, Live again lets it go'({ page, open, assert, sees, engine, shot }) {
+    if (engine !== 'chromium') return;
+    await watch(page);
+    await open('/mirror');
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    await playing(page);
+    await page.getByRole('button', { name: 'Freeze' }).click();
+    await sees('A still, held in memory only.');
+    const still = await page.locator('canvas.still').evaluate((c) => {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let lit = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 30) lit++;
+      return { w: c.width, h: c.height, lit };
+    });
+    const v = await page.locator('.glass video').evaluate((v) => ({ w: v.videoWidth, h: v.videoHeight }));
+    assert.deepEqual([still.w, still.h], [v.w, v.h], 'the frame’s own size');
+    assert.ok(still.lit > still.w * still.h * 0.1, 'the still has the picture in it');
+    assert.equal(await styleOf(page, '.glass video', 'visibility'), 'hidden');
+    assert.deepEqual(await matrix(page, 'canvas.still'), [-1, 0, 0, 1, 0, 0], 'the still mirrored like the picture');
+    await shot('frozen-1280', 1280);
+    await page.getByRole('button', { name: 'Live again' }).click();
+    assert.equal(await page.locator('canvas.still').count(), 0);
+    await sees('Nothing is recorded or saved');
+    // Nothing anywhere: only the settings are kept, no picture.
+    const kept = await page.evaluate(() => [localStorage, sessionStorage].flatMap((s) => Object.keys(s).map((k) => s.getItem(k) ?? '')).join(' '));
+    assert.ok(!/data:image|blob:/.test(kept), 'no picture in storage');
+  },
+
+  async 'the camera stops: Stop, a hidden page, leaving'({ page, open, assert, sees, engine }) {
+    if (engine !== 'chromium') return;
+    await watch(page);
+    await open('/mirror');
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    await playing(page);
+    await page.getByRole('button', { name: 'Stop the camera' }).click();
+    assert.equal(await live(page), 0, 'Stop ends the track');
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    await playing(page);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    });
+    assert.equal(await live(page), 0, 'hidden: ended');
+    await sees('The camera stopped while the page was hidden.');
+    await page.getByRole('button', { name: 'Start again' }).click();
+    await playing(page);
+    assert.equal(await live(page), 1);
+    // Leaving the tool.
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.glass'));
+    assert.equal(await live(page), 0, 'left: ended');
+  },
+
+  async 'a refused camera says so'({ page, open, assert, sees }) {
+    await page.addInitScript(() => {
+      if (!navigator.mediaDevices) return;
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+    });
+    await open('/mirror');
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    if (!(await page.evaluate(() => !!navigator.mediaDevices))) {
+      await sees('This browser can’t use a camera on this page.');
+      return;
+    }
+    await sees('The camera wasn’t allowed.');
+    assert.equal(await page.getByRole('button', { name: 'Start the mirror' }).count(), 1);
+  },
+
+  async 'German'({ page, open, sees, shot }) {
+    await page.addInitScript(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));
+    await open('/mirror');
+    await sees('Die Frontkamera, hier gezeigt und nirgendwo sonst.');
+    await sees('Nichts wird aufgenommen');
+    await page.getByRole('switch', { name: 'Links und rechts vertauscht' }).waitFor();
+    await shot('de-390', 390);
+  },
+
+  async 'fits a phone'({ page, open, engine, check, fitsPhone }) {
+    await open('/mirror');
+    await check('A warm light around it', true);
+    await fitsPhone();
+    if (engine !== 'chromium') return;
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    await playing(page);
+    await fitsPhone();
+  },
+};

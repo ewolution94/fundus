@@ -1,0 +1,7 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <rect x="3" y="15" width="42" height="18" rx="2"/>
+  <path class="s2" d="M5 18.5h2M11 18.5h2M17 18.5h2M23 18.5h2M29 18.5h2M35 18.5h2M41 18.5h2M5 29.5h2M11 29.5h2M17 29.5h2M23 29.5h2M29 29.5h2M35 29.5h2M41 29.5h2"/>
+  <path d="M21.5 21v6l5-3z"/>
+  <path class="trim-a" d="M17 10h-3v28h3"/>
+  <path class="trim-b" d="M31 10h3v28h-3"/>
+</svg>

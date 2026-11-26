@@ -1,0 +1,5 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <g class="cutout-bg"><rect x="7" y="9" width="34" height="30" rx="1.5"/><path class="s2" d="M7.6 31l6.4-5.6 4.2 3.6M31.4 28l3.2-2.8 5.8 5"/></g>
+  <g class="cutout-a"><circle class="o" cx="24" cy="20.5" r="5"/><path class="o" d="M14.5 39c0-6.2 4.3-10.2 9.5-10.2S33.5 32.8 33.5 39"/></g>
+  <path class="cutout-cut dr" d="M11 39c0-6.4 3.3-10.8 7.4-12.3A8.2 8.2 0 1 1 29.6 26.7C33.7 28.2 37 32.6 37 39"/>
+</svg>

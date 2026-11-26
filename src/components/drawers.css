@@ -643,7 +643,6 @@
 /* -- end round 2 -- */
 
 /* Reduced motion: every icon rests. */
-/* Reduced motion: every icon rests. */
 @media (prefers-reduced-motion: reduce) {
   .drawers *,
   .drawers .play * {

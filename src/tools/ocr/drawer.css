@@ -1,0 +1,16 @@
+/* F-112 Text from a photo: the lines go faint, a scan line passes down the page and each line comes
+   back as it's read. */
+.drawers .ocr-s { opacity: 0; }
+.drawers .t:has(.ocr-s) { --d: 1.4s; }
+.drawers .play .ocr-s { animation-name: drawer-ocr-s; }
+.drawers .play .ocr-l { animation-name: drawer-ocr-l; animation-delay: calc(var(--wait) + var(--i) * 270ms); }
+@keyframes drawer-ocr-s {
+  0% { opacity: 0; transform: translateY(0); }
+  8% { opacity: 1; transform: translateY(1.5px); }
+  70% { opacity: 1; transform: translateY(22px); }
+  84%, 100% { opacity: 0; transform: translateY(22px); }
+}
+@keyframes drawer-ocr-l {
+  0%, 10% { opacity: 0.18; }
+  18%, 100% { opacity: 1; }
+}

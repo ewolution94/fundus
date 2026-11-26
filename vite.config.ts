@@ -79,6 +79,9 @@ function modelFiles(): Plugin {
       if (!file.startsWith(MODELS + path.sep) || !(await stat(file)).isFile()) throw new Error('none');
       res.setHeader('content-type', file.endsWith('.wasm') ? 'application/wasm' : /\.m?js$/.test(file) ? 'text/javascript' : 'application/octet-stream');
       res.setHeader('cache-control', 'no-cache');
+      // A middleware's own answer doesn't get `server.headers`: without COEP, ONNX Runtime's thread
+      // workers and tesseract's worker are refused.
+      for (const [k, v] of Object.entries(ISOLATED)) res.setHeader(k, v);
       res.end(await readFile(file));
     } catch {
       res.statusCode = 404;
@@ -95,8 +98,25 @@ function modelFiles(): Plugin {
 // Cross-origin isolation, as in production (server/server.mjs): ONNX Runtime's threads need it.
 const ISOLATED = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' };
 
+// Vite answers a revalidation with a bare 304 that leaves out `server.headers`, and WebKit then
+// refuses a cached worker under COEP ("Worker load was blocked by Cross-Origin-Embedder-Policy").
+// Dropping the conditional headers makes every dev answer a full 200 with them. The production
+// server never sends 304 (round 4, 2026-11-26).
+function noRevalidation(): Plugin {
+  return {
+    name: 'fundus-no-revalidation',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        delete req.headers['if-none-match'];
+        delete req.headers['if-modified-since'];
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [svelte(), censusRoute(), pdfjsFiles(), modelFiles()],
+  plugins: [noRevalidation(), svelte(), censusRoute(), pdfjsFiles(), modelFiles()],
   resolve: {
     // ONNX Runtime's build that loads its WebAssembly glue from /models/ (the default bundle embeds
     // it and would start its threads from our own chunk).

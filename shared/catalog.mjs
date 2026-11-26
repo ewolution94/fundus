@@ -146,10 +146,10 @@ export const TOOLS = [
     name: { en: 'Remove background', de: 'Hintergrund entfernen' },
     desc: { en: 'The subject cut out, on transparency or a colour, with a brush to fix it.', de: 'Das Motiv freigestellt, auf Transparenz oder einer Farbe, mit einem Pinsel zum Nachbessern.' },
     takes: { en: 'A photo', de: 'Ein Foto' },
-    gives: { en: 'PNG with transparency · a colour', de: 'PNG mit Transparenz · eine Farbe' },
+    gives: { en: 'PNG with transparency · a colour · a sticker', de: 'PNG mit Transparenz · eine Farbe · ein Sticker' },
     words: ['hintergrund', 'background', 'entfernen', 'remove', 'freistellen', 'cut out', 'ausschneiden', 'transparent', 'transparenz', 'png', 'sticker', 'aufkleber', 'motiv', 'subject', 'remove bg', 'bg', 'produktfoto', 'product photo', 'profilbild', 'profile picture'],
     accepts: ['image/*', '.heic', '.heif'],
-    shared: ['names', 'zipFrom'],
+    shared: ['photoFormat', 'quality', 'stripLocation', 'names', 'zipFrom'],
   },
   {
     id: 'ocr', chip: 'photo', no: 112, path: 'text-from-a-photo',
@@ -159,7 +159,7 @@ export const TOOLS = [
     gives: { en: 'Text', de: 'Text' },
     words: ['ocr', 'text erkennen', 'texterkennung', 'text recognition', 'abtippen', 'copy text', 'text kopieren', 'scan', 'scannen', 'brief', 'letter', 'kassenbon', 'receipt', 'screenshot', 'foto zu text', 'photo to text', 'image to text', 'bild zu text', 'lesen', 'read'],
     accepts: ['image/*', '.heic', '.heif'],
-    shared: [],
+    shared: ['names'],
   },
   {
     id: 'upscale', chip: 'photo', no: 113, path: 'upscale-a-photo',
@@ -169,7 +169,7 @@ export const TOOLS = [
     gives: { en: 'JPG · PNG · WebP', de: 'JPG · PNG · WebP' },
     words: ['vergrößern', 'upscale', 'hochskalieren', 'enlarge', 'bigger', 'größer', 'auflösung', 'resolution', 'schärfer', 'sharper', 'super resolution', 'esrgan', 'pixelig', 'pixelated', '2x', '4x', 'enhance', 'verbessern'],
     accepts: ['image/*', '.heic', '.heif'],
-    shared: ['photoFormat', 'quality', 'stripLocation', 'names'],
+    shared: ['photoFormat', 'quality', 'stripLocation', 'names', 'zipFrom'],
   },
   // 200 PDF
   {
@@ -651,10 +651,10 @@ export const TOOLS = [
   {
     id: 'reaction', chip: 'device', no: 806, path: 'reaction-time',
     name: { en: 'Reaction time', de: 'Reaktionszeit' },
-    desc: { en: 'Tap when it turns green: five rounds, your median and best.', de: 'Tippe, wenn es grün wird: fünf Runden, dein Median und deine Bestzeit.' },
+    desc: { en: 'Tap when it turns yellow: five rounds, your median and best.', de: 'Tippe, wenn es gelb wird: fünf Runden, dein Median und deine Bestzeit.' },
     takes: { en: 'A tap', de: 'Ein Tippen' },
     gives: { en: 'Milliseconds', de: 'Millisekunden' },
-    words: ['reaktion', 'reaction', 'reaktionszeit', 'reaction time', 'test', 'schnell', 'fast', 'reflex', 'reflexe', 'reflexes', 'ms', 'millisekunden', 'milliseconds', 'spiel', 'game', 'grün', 'green'],
+    words: ['reaktion', 'reaction', 'reaktionszeit', 'reaction time', 'test', 'schnell', 'fast', 'reflex', 'reflexe', 'reflexes', 'ms', 'millisekunden', 'milliseconds', 'spiel', 'game', 'gelb', 'yellow'],
     accepts: [],
     shared: [],
   },

@@ -1,0 +1,28 @@
+/* F-310 Clean before a chatbot: the brackets open on the name they hide, then close over it again. */
+.drawers .scrub-w { opacity: 0; }
+.drawers .scrub-p { transform-origin: 30px 15.5px; }
+.drawers .t:has(.scrub-l) { --d: 1.3s; }
+.drawers .play .scrub-l { animation-name: drawer-scrub-l; }
+.drawers .play .scrub-r { animation-name: drawer-scrub-r; }
+.drawers .play .scrub-p { animation-name: drawer-scrub-p; }
+.drawers .play .scrub-w { animation-name: drawer-scrub-w; }
+@keyframes drawer-scrub-l {
+  0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  24%, 58% { transform: translateX(-3.5px); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  82%, 100% { transform: translateX(0); }
+}
+@keyframes drawer-scrub-r {
+  0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  24%, 58% { transform: translateX(3.5px); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  82%, 100% { transform: translateX(0); }
+}
+@keyframes drawer-scrub-p {
+  0% { opacity: 1; transform: scale(1); animation-timing-function: ease-in; }
+  16%, 66% { opacity: 0; transform: scale(0.3); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.4); }
+  86%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes drawer-scrub-w {
+  0%, 14% { opacity: 0; }
+  26%, 56% { opacity: 1; }
+  68%, 100% { opacity: 0; }
+}

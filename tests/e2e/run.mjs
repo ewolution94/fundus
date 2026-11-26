@@ -74,7 +74,7 @@ if (!chosen.length) {
   process.exit(1);
 }
 
-// Chromium gets a fake camera and microphone (a test pattern and a 440 Hz beep), granted without a
+// Chromium gets a fake camera and microphone (a test pattern and a short beep (20 ms of a 400 Hz pulse every half second)), granted without a
 // prompt, for the tools that use them (Tuner, Test a used device, Mirror). WebKit has none headless:
 // those tests check `engine` and test what doesn't need a stream.
 const media = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];

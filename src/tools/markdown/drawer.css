@@ -1,0 +1,16 @@
+/* F-311 Markdown: the hash steps aside and its line becomes a bold heading, then it's Markdown again. */
+.drawers .t:has(.markdown-h) { --d: 1.35s; }
+.drawers .markdown-h { transform-origin: 17px 16px; }
+.drawers .markdown-t { transform-origin: 27px 16px; }
+.drawers .play .markdown-h { animation-name: drawer-markdown-h; }
+.drawers .play .markdown-t { animation-name: drawer-markdown-t; }
+@keyframes drawer-markdown-h {
+  0% { opacity: 1; transform: translateX(0) scale(1); animation-timing-function: ease-in; }
+  22%, 62% { opacity: 0; transform: translateX(-4px) scale(0.6); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  86%, 100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes drawer-markdown-t {
+  0% { transform: translateX(0) scaleX(1); stroke-width: calc(2 * 48 / var(--icon)); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  30%, 62% { transform: translateX(-14px) scaleX(1.7); stroke-width: calc(4.5 * 48 / var(--icon)); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  90%, 100% { transform: translateX(0) scaleX(1); stroke-width: calc(2 * 48 / var(--icon)); }
+}

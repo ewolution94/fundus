@@ -66,6 +66,10 @@ jobs:
           # Nothing leaves the page: the CSP allows our own origin only.
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"
+          # Cross-origin isolated (the model tools' threads need SharedArrayBuffer).
+          curl -sI $base/ | grep -qi "cross-origin-embedder-policy: require-corp"
+          # The models live outside dist/ (the Docker image's own layer); without them /models/ is a 404.
+          test "$(curl -s -o /dev/null -w '%{http_code}' $base/models/none.onnx)" = 404
           curl -sI $base/ | grep -qi "cache-control: no-cache"
           curl -sf $base/sitemap.xml | grep -q "/percent-and-vat</loc>"
           curl -sf $base/robots.txt | grep -q 'Sitemap:'

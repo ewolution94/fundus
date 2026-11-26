@@ -1,0 +1,29 @@
+/* F-113 Upscale a photo: the small, stepped photo grows to the dashed frame, its steps turn into a
+   smooth line, and it goes back to the corner. */
+.drawers .upscale-pic { transform-origin: 7px 38px; transform: scale(0.45); }
+.drawers .upscale-sm { opacity: 0; }
+.drawers .t:has(.upscale-pic) { --d: 1.5s; }
+.drawers .play .upscale-pic { animation-name: drawer-upscale-pic; }
+.drawers .play .upscale-px { animation-name: drawer-upscale-px; }
+.drawers .play .upscale-sm { animation-name: drawer-upscale-sm; }
+.drawers .play .upscale-arr { animation-name: drawer-upscale-arr; }
+@keyframes drawer-upscale-pic {
+  0% { transform: scale(0.45); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  32%, 64% { transform: scale(1); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  92%, 100% { transform: scale(0.45); }
+}
+@keyframes drawer-upscale-px {
+  0%, 26% { opacity: 1; }
+  36%, 60% { opacity: 0; }
+  70%, 100% { opacity: 1; }
+}
+@keyframes drawer-upscale-sm {
+  0%, 26% { opacity: 0; }
+  36%, 60% { opacity: 1; }
+  70%, 100% { opacity: 0; }
+}
+@keyframes drawer-upscale-arr {
+  0% { opacity: 1; transform: translate(0, 0); animation-timing-function: ease-in; }
+  14%, 70% { opacity: 0; transform: translate(4px, -4px); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  92%, 100% { opacity: 1; transform: translate(0, 0); }
+}

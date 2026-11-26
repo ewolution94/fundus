@@ -1,0 +1,5 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <path d="M8 15V9.5A1.5 1.5 0 0 1 9.5 8H15M33 8h5.5A1.5 1.5 0 0 1 40 9.5V15M40 33v5.5a1.5 1.5 0 0 1-1.5 1.5H33M15 40H9.5A1.5 1.5 0 0 1 8 38.5V33"/>
+  <path class="ocr-l" style="--i:0" d="M15 18h18"/><path class="ocr-l" style="--i:1" d="M15 24h12"/><path class="ocr-l" style="--i:2" d="M15 30h16"/>
+  <path class="ocr-s s2" d="M11 13h26"/>
+</svg>

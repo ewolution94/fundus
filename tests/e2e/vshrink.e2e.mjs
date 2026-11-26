@@ -1,0 +1,121 @@
+// F-702 Shrink a video, with the Video shelf's samples (tests/fixtures/make-video.mjs). They're
+// small (under 5 MB), so the tests name their own targets of a megabyte or two. Every saved file is
+// read back with Mediabunny in Node (probe() from trim's tests): an MP4 with H.264 and AAC, the
+// size it was made at, as long as the original, and under the target.
+
+import { probe, near } from './trim.e2e.mjs';
+
+/** Picks Own and types a target in MB. */
+async function target(page, mb) {
+  await page.getByRole('radiogroup', { name: 'Target' }).getByRole('radio', { name: 'Own', exact: true }).click();
+  await page.getByLabel('Your own target in MB').fill(mb);
+}
+
+export default {
+  async 'under 1 MB: 480p at the bitrate that leaves, H.264 and AAC, the whole length'({ open, drop, page, save, assert, sees, shot }) {
+    await open('/shrink-a-video');
+    await drop('video-hd.mp4');
+    await target(page, '1');
+    await sees('Auto picks 480p');
+    const out = await save({ timeout: 60_000 });
+    assert.equal(out.name, 'video-hd-small.mp4');
+    assert.ok(out.bytes.length <= 1e6, `${out.bytes.length} bytes, over 1 MB`);
+    const p = await probe(out.bytes);
+    assert.equal(p.format, 'MP4');
+    assert.equal(p.video.codec, 'avc');
+    assert.deepEqual([p.video.width, p.video.height], [854, 480]);
+    assert.equal(p.audio.codec, 'aac');
+    near(assert, p.video.duration, 10, 0.1, 'seconds');
+    await shot('one-mb', 1280);
+    await shot('one-mb-phone', 390);
+  },
+
+  async 'without the sound: all of the target for the picture; the result shown beside the original'({ open, drop, page, save, assert, check, choose }) {
+    await open('/shrink-a-video');
+    await drop('video-hd.mp4');
+    await target(page, '0.6');
+    await check('Leave out the sound', true);
+    const out = await save({ timeout: 60_000 });
+    assert.ok(out.bytes.length <= 0.6e6, `${out.bytes.length} bytes, over 0.6 MB`);
+    const p = await probe(out.bytes);
+    assert.equal(p.audio, null, 'no sound track');
+    near(assert, p.video.duration, 10, 0.1, 'seconds');
+    const before = await page.locator('video').getAttribute('src');
+    await choose('Show', 'Shrunk');
+    await page.waitForFunction((src) => document.querySelector('video')?.getAttribute('src') !== src, before);
+  },
+
+  async 'an upright phone video: 480p is 480 wide, and it stays upright'({ open, drop, page, save, assert, shot }) {
+    await open('/shrink-a-video');
+    await drop('video-portrait.mov');
+    await target(page, '0.5');
+    const out = await save({ timeout: 60_000 });
+    assert.equal(out.name, 'video-portrait-small.mp4');
+    assert.ok(out.bytes.length <= 0.5e6, `${out.bytes.length} bytes`);
+    const p = await probe(out.bytes);
+    assert.deepEqual([p.video.width, p.video.height], [480, 854]);
+    assert.equal(p.audio.codec, 'aac');
+    near(assert, p.video.duration, 4, 0.1, 'seconds');
+    await shot('portrait', 1280);
+    await shot('portrait-phone', 390);
+  },
+
+  async 'a WebM comes out as an MP4 with H.264 and AAC, never bigger than its own size'({ open, drop, page, save, assert, sees }) {
+    await open('/shrink-a-video');
+    await drop('video-vp9.webm');
+    await sees('640 × 360');
+    await target(page, '0.4');
+    const out = await save({ timeout: 60_000 });
+    assert.equal(out.name, 'video-vp9-small.mp4');
+    assert.ok(out.bytes.length <= 0.4e6, `${out.bytes.length} bytes`);
+    const p = await probe(out.bytes);
+    assert.equal(p.format, 'MP4');
+    assert.equal(p.video.codec, 'avc');
+    assert.deepEqual([p.video.width, p.video.height], [640, 360], 'not made bigger');
+    assert.equal(p.audio.codec, 'aac');
+  },
+
+  async 'under the target already: nothing to shrink, nothing to save'({ open, drop, page, assert, sees }) {
+    await open('/shrink-a-video');
+    await drop('video-hd.mp4');
+    await sees('already, under 25 MB: nothing to shrink');
+    await page.waitForTimeout(300);
+    const save = page.locator('button.save');
+    assert.ok(!(await save.count()) || (await save.isDisabled()), 'no Save');
+  },
+
+  async 'a target too small for the length says what it takes, with and without the sound'({ open, drop, page, assert, sees }) {
+    await open('/shrink-a-video');
+    await drop('video-hd.mp4');
+    await target(page, '0.1');
+    await sees('100 KB is too small for 10.0 s of video: it takes at least 400 KB, or 300 KB without the sound.');
+    const save = page.locator('button.save');
+    assert.ok(!(await save.count()) || (await save.isDisabled()), 'no Save');
+  },
+
+  async 'Cancel stops it; Shrink it starts again'({ open, drop, page, save, assert, sees }) {
+    await open('/shrink-a-video');
+    await drop('video-hd.mp4');
+    await target(page, '2');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await sees('Stopped.');
+    await page.getByRole('button', { name: 'Shrink it' }).click();
+    const out = await save({ timeout: 60_000 });
+    assert.ok(out.bytes.length <= 2e6);
+  },
+
+  async 'a video dropped on the home is suggested here with its size'({ open, drop, page, sees }) {
+    await open('/');
+    await drop('video-hd.mp4');
+    await page.getByRole('link', { name: /smaller still/ }).first().click();
+    await page.waitForSelector('main[data-ready]');
+    await sees('already, under 25 MB');
+  },
+
+  async 'fits a phone'({ open, drop, page, fitsPhone }) {
+    await open('/shrink-a-video');
+    await drop('video-hd.mp4');
+    await target(page, '2');
+    await fitsPhone();
+  },
+};

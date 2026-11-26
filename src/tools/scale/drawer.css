@@ -1,0 +1,8 @@
+/* F-916 Colour scale: the steps fan out to the right, the lightest first, and fall back in line. */
+.drawers .t:has(.scale-b) { --d: 1.25s; }
+.drawers .play .scale-b { animation-name: drawer-scale-b; animation-delay: calc(var(--wait) + var(--i) * 55ms); }
+@keyframes drawer-scale-b {
+  0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  30%, 46% { transform: translateX(calc(var(--i) * 1.6px - 3.2px)); animation-timing-function: cubic-bezier(0.3, 0, 0.25, 1.25); }
+  84%, 100% { transform: translateX(0); }
+}

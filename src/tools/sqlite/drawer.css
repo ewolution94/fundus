@@ -1,0 +1,11 @@
+/* F-914 Open a database: the lid lifts off the cylinder, tips back, and drops shut again. */
+.drawers .t:has(.sqlite-lid) { --d: 1.25s; }
+.drawers .sqlite-lid { transform-origin: 11px 13px; }
+.drawers .play .sqlite-lid { animation-name: drawer-sqlite-lid; }
+@keyframes drawer-sqlite-lid {
+  0% { transform: translate(0, 0) rotate(0); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  30%, 52% { transform: translate(-1px, -7px) rotate(-14deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  72% { transform: translate(0, 0) rotate(0); animation-timing-function: ease-out; }
+  80% { transform: translate(0, -1.2px) rotate(-1.5deg); animation-timing-function: ease-in; }
+  88%, 100% { transform: translate(0, 0) rotate(0); }
+}

@@ -1,0 +1,6 @@
+/* F-802 Ruler: the two markers open out along the scale and close again. */
+.drawers .t:has(.ruler-m) { --d: 1.3s; }
+.drawers .play .ruler-m { animation-name: drawer-ruler-m; }
+.drawers .play .ruler-n { animation-name: drawer-ruler-n; }
+@keyframes drawer-ruler-m { 0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); } 40%, 58% { transform: translateX(-5px); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); } 100% { transform: translateX(0); } }
+@keyframes drawer-ruler-n { 0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); } 40%, 58% { transform: translateX(10px); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); } 100% { transform: translateX(0); } }

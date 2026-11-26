@@ -5,7 +5,7 @@
  */
 
 import { TOOLS, type Tool } from './catalog.ts';
-import { kindOf, dimensions, formatBytes, isAudio, isMidi, isVideo, isSvg, isSheet, type Kind } from './files.ts';
+import { kindOf, dimensions, formatBytes, pdfPages, isAudio, isMidi, isVideo, isSvg, isSheet, type Kind } from './files.ts';
 import { readMeta } from './exif.ts';
 import { shapes } from './shapes.ts';
 import { shared } from './settings.svelte.ts';
@@ -56,9 +56,7 @@ async function forFile(file: File): Promise<Suggestion[]> {
     return out;
   }
   if (kind === 'pdf') {
-    const text = new TextDecoder('latin1').decode(new Uint8Array(await file.arrayBuffer()));
-    const pages = (text.match(/\/Type\s*\/Page[^s]/g) ?? []).length;
-    const n = pages || 1;
+    const n = pdfPages(new Uint8Array(await file.arrayBuffer())) || 1;
     const size = formatBytes(file.size, mark);
     const big = file.size > 2e6 ? [s('pdfshrink', `${size}: make it smaller`, `${size}: kleiner machen`)] : [];
     return [

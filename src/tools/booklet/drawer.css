@@ -1,0 +1,11 @@
+/* F-206 Booklet: the right-hand page turns over onto the left, and the next one is there under it. */
+.drawers .t:has(.booklet-a) { --d: 1.4s; }
+.drawers .booklet-a { transform-origin: 24px 24px; }
+.drawers .play .booklet-a { animation-name: drawer-booklet-a; }
+@keyframes drawer-booklet-a {
+  0% { opacity: 1; transform: scaleX(1); animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1); }
+  52% { opacity: 1; transform: scaleX(-1); }
+  64% { opacity: 0; transform: scaleX(-1); }
+  65% { opacity: 0; transform: scaleX(1); animation-timing-function: ease-out; }
+  90%, 100% { opacity: 1; transform: scaleX(1); }
+}

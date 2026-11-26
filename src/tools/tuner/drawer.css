@@ -1,0 +1,12 @@
+/* F-605 Tuner & metronome: the needle swings in from flat, overshoots and settles on in tune. */
+.drawers .tuner-n { transform-origin: 24px 36px; }
+.drawers .t:has(.tuner-n) { --d: 1.3s; }
+.drawers .play .tuner-n { animation-name: drawer-tuner-n; }
+@keyframes drawer-tuner-n {
+  0% { transform: rotate(0); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  18% { transform: rotate(-44deg); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  42% { transform: rotate(20deg); animation-timing-function: ease-in-out; }
+  60% { transform: rotate(-9deg); animation-timing-function: ease-in-out; }
+  76% { transform: rotate(3.5deg); animation-timing-function: ease-in-out; }
+  88%, 100% { transform: rotate(0); }
+}

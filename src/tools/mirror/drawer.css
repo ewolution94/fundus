@@ -1,0 +1,10 @@
+/* F-805 Mirror: a glint crosses the glass. */
+.drawers .t:has(.mirror-g) { --d: 1.2s; }
+.drawers .play .mirror-g { animation-name: drawer-mirror-g; }
+@keyframes drawer-mirror-g {
+  0% { opacity: 1; transform: translate(0, 0); animation-timing-function: ease-in; }
+  24% { opacity: 0; transform: translate(-4px, 4px); }
+  25% { opacity: 0; transform: translate(-9px, 9px); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  60% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 1; transform: translate(0, 0); }
+}

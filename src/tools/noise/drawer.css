@@ -1,0 +1,9 @@
+/* F-606 Noise: the hiss sinks to a hush under the moon (the sleep timer's fade), then comes back. */
+.drawers .noise-w { transform-origin: 24px 33px; }
+.drawers .t:has(.noise-w) { --d: 1.6s; }
+.drawers .play .noise-w { animation-name: drawer-noise-w; }
+@keyframes drawer-noise-w {
+  0% { transform: scaleY(1); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  52%, 62% { transform: scaleY(0.08); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  100% { transform: scaleY(1); }
+}

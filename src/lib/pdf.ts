@@ -6,9 +6,14 @@
  * pdf-lib (writing PDFs) needs no setup; tools import it themselves.
  */
 
-import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy, PDFPageProxy, PDFWorker } from 'pdfjs-dist';
 
 let lib: Promise<typeof import('pdfjs-dist')> | null = null;
+// One worker for every document the page opens. Since the page is cross-origin isolated (COEP),
+// WebKit blocks a second load of the same module worker, and pdf.js would fall back to working on
+// the main thread with a console error (round 4, 2026-11-26). A worker passed in outlives
+// `destroy()` of the documents that used it.
+let worker: PDFWorker | null = null;
 
 export function pdfjs() {
   lib ??= (async () => {
@@ -22,9 +27,11 @@ export function pdfjs() {
 /** Opens a PDF for reading and drawing. A password-protected one throws (pdf.js's PasswordException). */
 export async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
   const mod = await pdfjs();
+  if (!worker || worker.destroyed) worker = new mod.PDFWorker();
   return mod.getDocument({
     // pdf.js takes ownership of the buffer it's given; a copy keeps the caller's bytes usable.
     data: bytes.slice(),
+    worker,
     standardFontDataUrl: '/pdfjs/standard_fonts/',
     cMapUrl: '/pdfjs/cmaps/',
     cMapPacked: true,

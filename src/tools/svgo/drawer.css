@@ -1,0 +1,9 @@
+/* F-915 Optimise an SVG: the extra nodes on the curve drop away one by one, then come back. */
+.drawers .t:has(.svgo-n) { --d: 1.2s; }
+.drawers .svgo-n { transform-box: fill-box; transform-origin: center; }
+.drawers .play .svgo-n { animation-name: drawer-svgo-n; animation-delay: calc(var(--wait) + var(--i) * 60ms); }
+@keyframes drawer-svgo-n {
+  0% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0); }
+  22%, 52% { transform: scale(0); opacity: 0; animation-timing-function: cubic-bezier(0.25, 0, 0.3, 1.4); }
+  84%, 100% { transform: scale(1); opacity: 1; }
+}

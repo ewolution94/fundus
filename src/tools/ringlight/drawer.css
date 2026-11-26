@@ -1,0 +1,12 @@
+/* F-804 Ring light: the ring switches on and its light reaches out twice. */
+.drawers .t:has(.ringlight-r) { --d: 1.2s; }
+.drawers .ringlight-r { transform-origin: 24px 22px; }
+.drawers .play .ringlight-r { animation-name: drawer-ringlight-r; }
+@keyframes drawer-ringlight-r {
+  0% { opacity: 1; transform: scale(1); animation-timing-function: ease-in; }
+  14% { opacity: 0; transform: scale(0.82); }
+  30% { opacity: 1; transform: scale(1.12); animation-timing-function: ease-out; }
+  46% { opacity: 0.4; transform: scale(0.94); animation-timing-function: ease-in-out; }
+  64% { opacity: 1; transform: scale(1.08); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: scale(1); }
+}

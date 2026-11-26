@@ -49,12 +49,12 @@ export default {
   'a long press names it, and it goes by itself': async (t) => {
     const { page, assert } = t;
     await openSettings(t);
-    const ref = row(page, 'Photo format').locator('.ref', { hasText: 'F-203' });
+    const ref = row(page, 'Photo format').locator('.ref', { hasText: 'F-103' });
     await touch(ref, 'pointerdown');
     await page.waitForTimeout(200);
     assert.equal(await tip(page).count(), 0, 'not before the hold');
     await page.waitForTimeout(250);
-    assert.equal((await tip(page).innerText()).trim(), 'PDF to photos');
+    assert.equal((await tip(page).innerText()).trim(), 'Resize & crop');
     await touch(ref, 'pointerup');
     await ref.dispatchEvent('click');
     assert.equal(await tip(page).count(), 1, 'the click after the hold keeps it');
@@ -92,7 +92,7 @@ export default {
     const dev = page.locator('.set').filter({ has: page.getByRole('switch', { name: /developer tools/i }) });
     await dev.locator('.more').click();
     const last = (await dev.locator('.ref').allInnerTexts()).at(-1);
-    assert.equal(last, 'F-913');
+    assert.equal(last, 'F-918');
   },
 
   'on a phone the name stays on screen': async (t) => {
