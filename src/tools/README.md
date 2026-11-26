@@ -47,6 +47,14 @@ tests/e2e/<id>.e2e.mjs         the tool end to end in a browser with real files
   `{name}` placeholders; `w('key', { name })`. Both languages, written for people: short, plain,
   present tense, `du` in German, no exclamation marks. The UI words follow the round-2 looks
   (`plans/fundus/looks.html` in the workspace): "Save", "Add photos", "Copy".
+  The house lines (the coherence pass, 2026-11-26): a drop well says "Drop a photo here, or choose
+  one" / "Drop photos here, or choose them" ("Foto hier ablegen oder auswählen", no article); a
+  placeholder is in the infinitive ("Text tippen oder einfügen"), an empty state speaks to `du`
+  ("Tipp einen Link: …", "Füg … ein"), lower case after a colon; "Remove"/"Entfernen" for taking
+  something out, "Cancel"/"Abbrechen" for stopping long work, "speichern" (never "sichern"); an
+  ellipsis follows the word without a space ("Reading…"); a failure is `note bad` with
+  `role="alert"` and never leaves a busy line standing; Esc inside an editor lets the chosen box
+  go (`preventDefault()`), and only a second Esc leaves the tool.
 - **Options the tool keeps:** `const o = remember('<id>', { mode: 'a' as 'a' | 'b', … })` at the top
   of the script; `o.mode = 'b'` saves it. Only choices, never content.
 - **Shared settings:** read `shared.photoFormat`, `shared.quality` (0–100), `shared.stripLocation`,
@@ -55,7 +63,10 @@ tests/e2e/<id>.e2e.mjs         the tool end to end in a browser with real files
   ('suffix' | 'same'), `shared.passwordWords` ('en' | 'de'), from `lib/settings.svelte.ts`. Change
   one from inside the tool only with `setShared(key, value, message)`, whose toast says what changed
   for every tool ("Every photo tool now saves WebP", with Undo), and put `<SharedNote chip="photo" />`
-  under that control.
+  under that control (`<SharedNote setting="csv" />` or `"units"` for a setting that reaches across
+  shelves). The catalog's `shared` must list exactly what the code reads (`tests/shared.test.mjs`);
+  `decimal` is the exception: every number is written with it, so only the number tools list it.
+  A tool that can save several files at once (a SaveButton with a `zipName`) lists `zipFrom`.
 
 ## Layout: a spec sheet
 
@@ -98,7 +109,8 @@ screen region: the choice, or the answer. No other colour, no shadows, no rounde
 | `CopyButton` | Copy a text: `text`, `variant` ('tag' or 'button') |
 | `SaveButton` | The Save bar: `outputs` (`{ blob, name }[]`, or null while not ready), `busy`, `zipName`, `tool`, `label`. Share sheet on a phone, download elsewhere, a ZIP from the Many files count on |
 | `NextTools` | Chaining: `items` (the result as `[{ file }]`), `from` (this tool's id), `prefer` (ids first) |
-| `SharedNote` | "for every photo tool" under a shared setting: `chip` |
+| `SharedNote` | "for every photo tool" under a shared setting: `chip`, or `setting` ('csv', 'units') for one that reaches across shelves |
+| `TextIn` | A text to work on: the ruled heading, "Open a .txt", Clear, the area, a .txt dropped on it. `id`, `label`, `value`, `oninput(value, from?)`, `placeholder`, `rows`, `openLabel` (when it takes another file, ".md"), `onfile(file)` for a tool that reads files itself (answers with a problem, or nothing), `file`: one handed over from the home, opened as if dropped (Fix umlauts; the other text tools still read theirs themselves) |
 | `Download` | For a tool that needs a model (`shared/models.mjs`'s `NEEDS`): `<Download tool="<id>" what={{ en: 'Your photos', de: 'Deine Fotos' }}>{#snippet children()}…{/snippet}</Download>` says how big, downloads on a tap with progress, and renders the tool once everything is on the device |
 
 Folio's elements are vendored too (`vendor/ewo/elements/`: `slider.js`, `switch.js`,
@@ -127,7 +139,8 @@ Icons: `@lucide/svelte`, 16–18 px, `aria-hidden="true"`.
   tool that works on each file (Shrink shows how).
 - **Numbers:** `parseNumber(typed)` reads "249,90", "1.234,5", "1,234.5" alike; `formatNumber(n,
   shared.decimal, { min, max, group })`, `formatMoney`, `roundCents`.
-- **Text out:** `copyText(text)` (`save.ts`).
+- **Text out:** `copyText(text)`, and `copyHtml(html, plain, shown)` for formatted text (`save.ts`).
+  No tool calls `navigator.clipboard` itself.
 - **Models** (round 4): the files are listed in `shared/models.mjs` (gathered by `npm run models`
   into `models/`, served from `/models/` with an immutable cache, kept in Cache Storage by
   `lib/models.ts` once `Download` fetched them). `bytesOf(path)` gives a file's bytes.

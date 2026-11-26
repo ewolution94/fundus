@@ -120,7 +120,7 @@ export default {
   async 'on a colour: the JPG ball on white, then on black'({ open, drop, save, choose, assert, page, shot }) {
     await open(PATH);
     await download(page);
-    await choose('Result', 'On a colour');
+    await choose('Make', 'On a colour');
     await drop('models-ball.jpg');
     const white = await save({ timeout: 90_000 });
     assert.equal(white.name, 'models-ball-cutout.jpg');
@@ -139,7 +139,7 @@ export default {
   async 'a sticker: cropped to the mug with a white edge, on transparency'({ open, drop, save, choose, assert, page }) {
     await open(PATH);
     await download(page);
-    await choose('Result', 'Sticker');
+    await choose('Make', 'Sticker');
     await drop('models-mug.png');
     const out = await save({ timeout: 90_000 });
     assert.equal(out.name, 'models-mug-sticker.png');
@@ -221,7 +221,7 @@ export default {
   async 'remembers the result, the colour and the brush, not the photos'({ open, choose, page, assert, drop, engine }) {
     await open(PATH);
     await download(page);
-    await choose('Result', 'On a colour');
+    await choose('Make', 'On a colour');
     await page.getByRole('radio', { name: 'Black' }).click();
     await drop('models-ball.jpg');
     await page.locator('.brush').waitFor({ timeout: 60_000 });
@@ -232,7 +232,7 @@ export default {
       return;
     }
     const on = (group, option) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: option, exact: true }).getAttribute('aria-checked');
-    assert.equal(await on('Result', 'On a colour'), 'true');
+    assert.equal(await on('Make', 'On a colour'), 'true');
     assert.equal(await on('Colour', 'Black'), 'true');
     assert.equal(await page.locator('.brush').count(), 0, 'no photo kept');
     await drop('models-ball.jpg');
@@ -254,7 +254,7 @@ export default {
     await shot('empty-390', 390);
     await drop('models-mug.png');
     await save({ timeout: 90_000 });
-    await choose('Result', 'On a colour');
+    await choose('Make', 'On a colour');
     await save({ timeout: 30_000 });
     await shot('colour-390', 390);
     await fitsPhone();

@@ -280,6 +280,13 @@
   let flick = $state<string | null>(null);
   let picking = $state(false);
 
+  // A draw belongs to the list and the kind it was made from: a new list or kind lets it go, so Copy
+  // never hands out a draw the list on screen didn't make.
+  $effect(() => {
+    void [text, o.draw, o.some, o.teams];
+    if (!untrack(() => picking)) picked = null;
+  });
+
   async function drawList() {
     if (picking || n < 2) return;
     const names = list.names;

@@ -8,6 +8,7 @@
   import { untrack } from 'svelte';
   import { CircleCheck } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
+  import SharedNote from '../../components/kit/SharedNote.svelte';
   import Check from '../../components/kit/Check.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
@@ -76,7 +77,6 @@
       typedHint: 'Numbers, true and false by column; empty is null',
       typedComma: 'Numbers with a decimal comma (4,80), true and false by column; empty is null',
       writes: 'Separator',
-      forCsv: 'for every tool that writes a CSV',
       nowSemicolon: 'Every tool that writes a CSV now uses semicolons',
       nowComma: 'Every tool that writes a CSV now uses commas',
       csvOut: 'Nested objects become dotted columns (address.city), arrays JSON text. UTF-8, no BOM.',
@@ -145,7 +145,6 @@
       typedHint: 'Zahlen, true und false je Spalte; leer ist null',
       typedComma: 'Zahlen mit Dezimalkomma (4,80), true und false je Spalte; leer ist null',
       writes: 'Trennzeichen',
-      forCsv: 'für jedes Werkzeug, das CSV schreibt',
       nowSemicolon: 'Jedes Werkzeug, das CSV schreibt, nimmt jetzt Semikolons',
       nowComma: 'Jedes Werkzeug, das CSV schreibt, nimmt jetzt Kommas',
       csvOut: 'Verschachtelte Objekte werden Spalten mit Punkt (address.city), Arrays JSON-Text. UTF-8, ohne BOM.',
@@ -447,7 +446,7 @@
                 ]}
                 onchange={(v) => setShared('csv', v, v === 'semicolon' ? w('nowSemicolon') : w('nowComma'))}
               />
-              <span class="note">{w('forCsv')}</span>
+              <SharedNote setting="csv" />
             </dd>
           </div>
         {/if}

@@ -34,7 +34,7 @@
 
   const w = words({
     en: {
-      drop: 'Drop a video here, or choose it',
+      drop: 'Drop a video here, or choose one',
       dropHint: 'MP4, MOV (as phones record them) or WebM.',
       another: 'Another video',
       target: 'Target',
@@ -103,17 +103,17 @@
       original: 'Original',
       shrunk: 'Verkleinert',
       already: 'Es hat schon {size}, unter {target}: nichts zu verkleinern. Nimm ein kleineres Ziel.',
-      tooSmall: '{target} ist zu klein für {length} Video: Es braucht mindestens {least}.',
-      tooSmallMute: '{target} ist zu klein für {length} Video: Es braucht mindestens {least}, ohne Ton {mute}.',
-      over: 'Auch etwas kleiner sind es {size}, über {target}: Versuch ein größeres Ziel oder lass den Ton weg.',
+      tooSmall: '{target} ist zu klein für {length} Video: es braucht mindestens {least}.',
+      tooSmallMute: '{target} ist zu klein für {length} Video: es braucht mindestens {least}, ohne Ton {mute}.',
+      over: 'Auch etwas kleiner sind es {size}, über {target}: versuch ein größeres Ziel oder lass den Ton weg.',
       notSmaller: 'Kleiner als die {size}, die es jetzt hat, wird es nicht. Nichts zu speichern.',
       notVideo: '{name} ist kein Video.',
       unreadable: 'Dieser Browser kann {name} nicht öffnen.',
       noVideo: '{name} hat kein Bild: Audio umwandeln nimmt seinen Ton.',
       cantDecode: 'Dieser Browser kann {codec}-Video nicht dekodieren, also {name} nicht verkleinern.',
       cantEncode: 'Dieser Browser kann kein Video kodieren, also nichts verkleinern.',
-      fallback: 'Dieser Browser kann kein H.264 schreiben: Er speichert {codec}, das manche Player nicht abspielen.',
-      noAudioEncoder: 'Dieser Browser kann keinen Ton kodieren: Das Video wird ohne gespeichert.',
+      fallback: 'Dieser Browser kann kein H.264 schreiben: er speichert {codec}, das manche Player nicht abspielen.',
+      noAudioEncoder: 'Dieser Browser kann keinen Ton kodieren: das Video wird ohne gespeichert.',
       failed: '{name} ließ sich nicht verkleinern.',
       typeTarget: 'Gib eine Größe in MB ein, etwa 8 oder 19,5.',
     },
@@ -431,7 +431,7 @@
     </dl>
 
     {#if opened}
-      <SaveButton {outputs} busy={jobs.busy} zipName="videos" tool={tool.id} />
+      <SaveButton {outputs} busy={jobs.busy} tool={tool.id} />
       <!-- Without its sound, only the video tools: the sound ones would find nothing. -->
       <NextTools items={nextItems} from={tool.id} prefer={['trim', 'gif', 'audio']} max={o.mute || !opened.audio ? 2 : 4} />
     {/if}

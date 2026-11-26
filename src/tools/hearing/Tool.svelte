@@ -9,7 +9,8 @@
   import { Play, Square } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import NumIn from '../../components/kit/NumIn.svelte';
-  import { words, locale } from '../../lib/i18n.svelte.ts';
+  import { words } from '../../lib/i18n.svelte.ts';
+  import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { unlockAudio } from '../../lib/sound.ts';
   import { parseNumber, formatNumber } from '../../lib/numbers.ts';
@@ -160,7 +161,7 @@
   let said = $state('');
   let panless = $state(false);
 
-  const mark = $derived(locale() === 'de' ? 'comma' : 'point');
+  const mark = $derived(shared.decimal);
   const hzText = (hz: number) => `${formatNumber(Math.round(hz), mark, { max: 0 })} Hz`;
   const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

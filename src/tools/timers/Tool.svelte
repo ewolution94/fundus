@@ -371,7 +371,7 @@
       </div>
       <div class="acts wide-acts">
         <button type="button" class="btn ink" onclick={startStop}>
-          {#if watchRuns}<Square aria-hidden="true" />{w('stop')}{:else}<Play aria-hidden="true" />{shown > 0 ? w('resume') : w('start')}{/if}
+          {#if watchRuns}<Pause aria-hidden="true" />{w('pause')}{:else}<Play aria-hidden="true" />{shown > 0 ? w('resume') : w('start')}{/if}
         </button>
         <button type="button" class="btn" disabled={!watchRuns && shown === 0} onclick={lapOrReset}>
           {#if watchRuns}<Flag aria-hidden="true" />{w('lap')}{:else}<RotateCcw aria-hidden="true" />{w('reset')}{/if}

@@ -119,6 +119,13 @@
       onremove(box.id);
       return;
     }
+    // Esc lets the box go, as in Redact and Sign; it doesn't leave the tool with the work.
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onchoose(null);
+      (e.currentTarget as HTMLElement).blur();
+      return;
+    }
     const step = (e.shiftKey ? 0.05 : 0.01) * Math.max(width, height);
     const dir: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     const by = dir[e.key];

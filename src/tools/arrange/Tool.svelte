@@ -52,7 +52,7 @@
       later: 'Move later',
       left: 'Turn left',
       right: 'Turn right',
-      delete: 'Delete',
+      delete: 'Remove',
       undo: 'Undo',
       'deleted.one': '{n} page deleted',
       'deleted.other': '{n} pages deleted',
@@ -99,7 +99,7 @@
       later: 'Nach hinten',
       left: 'Nach links drehen',
       right: 'Nach rechts drehen',
-      delete: 'Löschen',
+      delete: 'Entfernen',
       undo: 'Zurück',
       'deleted.one': '{n} Seite gelöscht',
       'deleted.other': '{n} Seiten gelöscht',
@@ -338,7 +338,7 @@
     else if (e.key === 'z' && cmd) {
       undo();
       void refocus();
-    } else if (e.key === 'Escape') selected = new Set();
+    } else if (e.key === 'Escape' && selected.size) selected = new Set();
     else return;
     e.preventDefault();
   }

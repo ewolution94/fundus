@@ -11,7 +11,7 @@
   import Seg from '../../components/kit/Seg.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
-  import { words, locale } from '../../lib/i18n.svelte.ts';
+  import { words, locale, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
@@ -304,7 +304,7 @@
               {#if summary.n > 1}<span class="note">{w('inN', { n: summary.n })}</span>{/if}
               {#if !summary.had}<span class="note">{w('hadNone')}</span>{/if}
             {:else if entries.some((e) => jobs.get(e.file)?.error)}
-              <span class="note bad" role="alert">{w('failed', { name: entries.find((e) => jobs.get(e.file)?.error)!.file.name })}</span>
+              <span class="note bad" role="alert">{w('failed', { name: entries.find((e) => jobs.get(e.file)?.error)!.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
             {:else}
               <span class="note">{w('working', { name: working?.file.name ?? '' })}</span>
             {/if}

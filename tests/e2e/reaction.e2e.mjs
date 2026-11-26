@@ -188,7 +188,7 @@ export default {
     await page.addInitScript(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));
     await words(page, [0]);
     await open('/reaction-time');
-    await sees('Tippe, klicke oder drück die Leertaste zum Start');
+    await sees('Tipp, klick oder drück die Leertaste zum Start');
     await press(page);
     await sees('Warte auf Gelb');
     await press(page);

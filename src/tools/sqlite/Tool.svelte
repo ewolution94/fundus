@@ -9,6 +9,7 @@
   import { untrack } from 'svelte';
   import { Database as DbIcon, Play, Square, ChevronLeft, ChevronRight } from '@lucide/svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
+  import SharedNote from '../../components/kit/SharedNote.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import Grid from './Grid.svelte';
@@ -26,10 +27,10 @@
 
   const w = words({
     en: {
-      drop: 'Drop a SQLite database here',
-      dropHint: '.sqlite, .db or .db3; or tap to pick one',
+      drop: 'Drop a SQLite database here, or choose one',
+      dropHint: '.sqlite, .db or .db3.',
       empty: 'Start an empty database',
-      opening: 'Opening {name} ({size}) …',
+      opening: 'Opening {name} ({size})…',
       big: 'A big file: opening takes a moment, and every change is held in this tab’s memory.',
       huge: 'Over a gigabyte: it may not fit in the browser’s memory.',
       notDb: '{name} isn’t a SQLite database ({why}).',
@@ -66,7 +67,6 @@
       sep_comma: 'Comma',
       nowSemicolon: 'Every tool that writes a CSV now uses semicolons',
       nowComma: 'Every tool that writes a CSV now uses commas',
-      everyCsv: 'For every tool that writes a CSV.',
       rowsOf: '{from}–{to} of {total}',
       noRows: 'No rows.',
       prev: 'Previous page',
@@ -83,8 +83,8 @@
       sqlPh: "SELECT * FROM customers WHERE city = 'Berlin';",
       run: 'Run',
       runHint: 'Ctrl or ⌘ + Enter runs it. Several statements, separated by semicolons, run in turn.',
-      running: 'Running …',
-      stop: 'Stop',
+      running: 'Running…',
+      stop: 'Cancel',
       stopped: 'Stopped. The database is back as it was opened: changes made here since are gone.',
       took: '{ms}',
       resultRows: '{shown} of {total} rows',
@@ -101,10 +101,10 @@
       blob: 'BLOB',
     },
     de: {
-      drop: 'Eine SQLite-Datenbank hier ablegen',
-      dropHint: '.sqlite, .db oder .db3; oder tippen, um eine auszuwählen',
+      drop: 'SQLite-Datenbank hier ablegen oder auswählen',
+      dropHint: '.sqlite, .db oder .db3.',
       empty: 'Mit einer leeren Datenbank beginnen',
-      opening: '{name} ({size}) wird geöffnet …',
+      opening: '{name} ({size}) wird geöffnet…',
       big: 'Eine große Datei: das Öffnen dauert einen Moment, und jede Änderung liegt im Speicher dieses Tabs.',
       huge: 'Über ein Gigabyte: sie passt vielleicht nicht in den Speicher des Browsers.',
       notDb: '{name} ist keine SQLite-Datenbank ({why}).',
@@ -132,28 +132,27 @@
       changes: 'Änderungen',
       inMemory: 'Änderungen bleiben im Speicher dieses Tabs: die geöffnete Datei bleibt unberührt. Sichere die Datenbank, um sie zu behalten.',
       changed: 'Hier geändert. Sichere die Datenbank, um es zu behalten; mit dem Tab ist es weg.',
-      saveDb: 'Datenbank sichern',
-      busy: 'Eine Transaktion ist offen: erst COMMIT oder ROLLBACK, dann sichern.',
+      saveDb: 'Datenbank speichern',
+      busy: 'Eine Transaktion ist offen: erst COMMIT oder ROLLBACK, dann speichern.',
       separator: 'Trennzeichen',
       sep_semicolon: 'Semikolon',
       sep_comma: 'Komma',
       nowSemicolon: 'Jedes Werkzeug, das CSV schreibt, nimmt jetzt Semikolons',
       nowComma: 'Jedes Werkzeug, das CSV schreibt, nimmt jetzt Kommas',
-      everyCsv: 'Für jedes Werkzeug, das CSV schreibt.',
       rowsOf: '{from}–{to} von {total}',
       noRows: 'Keine Zeilen.',
       prev: 'Vorige Seite',
       next: 'Nächste Seite',
       sortBy: 'Nach {column} sortieren',
-      saveCsv: '{name} als CSV sichern',
-      saveJson: '{name} als JSON sichern',
+      saveCsv: '{name} als CSV speichern',
+      saveJson: '{name} als JSON speichern',
       blobs: 'BLOBs kommen als Base64; NULL ist ein leeres CSV-Feld.',
       rowsLabel: 'Zeilen von {name}',
       sqlLabel: 'Auszuführendes SQL',
       sqlPh: "SELECT * FROM customers WHERE city = 'Berlin';",
       run: 'Ausführen',
       runHint: 'Strg oder ⌘ + Enter führt es aus. Mehrere Anweisungen, durch Semikolons getrennt, laufen nacheinander.',
-      running: 'Läuft …',
+      running: 'Läuft…',
       stop: 'Abbrechen',
       stopped: 'Abgebrochen. Die Datenbank ist wieder wie beim Öffnen: Änderungen seither sind weg.',
       resultRows: '{shown} von {total} Zeilen',
@@ -468,7 +467,8 @@
               ]}
               onchange={(v) => setShared('csv', v, v === 'semicolon' ? w('nowSemicolon') : w('nowComma'))}
             />
-            <span class="note">{w('everyCsv')} {w('blobs')}</span>
+            <SharedNote setting="csv" />
+            <span class="note">{w('blobs')}</span>
           </dd>
         </div>
       </dl>

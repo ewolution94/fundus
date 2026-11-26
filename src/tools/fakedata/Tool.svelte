@@ -8,6 +8,7 @@
 <script lang="ts">
   import { RefreshCw } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
+  import SharedNote from '../../components/kit/SharedNote.svelte';
   import Check from '../../components/kit/Check.svelte';
   import NumIn from '../../components/kit/NumIn.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
@@ -45,7 +46,6 @@
       separator: 'Separator',
       sep_semicolon: 'Semicolon',
       sep_comma: 'Comma',
-      forCsv: 'for every tool that writes a CSV',
       nowSemicolon: 'Every tool that writes a CSV now uses semicolons',
       nowComma: 'Every tool that writes a CSV now uses commas',
       fresh: 'New people',
@@ -99,7 +99,6 @@
       separator: 'Trennzeichen',
       sep_semicolon: 'Semikolon',
       sep_comma: 'Komma',
-      forCsv: 'für jedes Werkzeug, das CSV schreibt',
       nowSemicolon: 'Jedes Werkzeug, das CSV schreibt, nimmt jetzt Semikolons',
       nowComma: 'Jedes Werkzeug, das CSV schreibt, nimmt jetzt Kommas',
       fresh: 'Neue Personen',
@@ -274,7 +273,7 @@
                 ]}
                 onchange={(v) => setShared('csv', v, v === 'semicolon' ? w('nowSemicolon') : w('nowComma'))}
               />
-              <span class="note">{w('forCsv')}</span>
+              <SharedNote setting="csv" />
             </dd>
           </div>
         {:else if o.format === 'sql'}

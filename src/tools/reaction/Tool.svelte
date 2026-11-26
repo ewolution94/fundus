@@ -38,7 +38,7 @@
     },
     de: {
       field: 'Reaktionsfeld',
-      start: 'Tippe, klicke oder drück die Leertaste zum Start',
+      start: 'Tipp, klick oder drück die Leertaste zum Start',
       startHint: 'Warte auf Gelb, dann sei schnell.',
       wait: 'Warte auf Gelb…',
       go: 'Jetzt',

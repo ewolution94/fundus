@@ -30,6 +30,7 @@
       toMarkdown: 'Formatted → Markdown',
       views: 'Markdown or preview',
       write: 'Markdown',
+      open: 'Open a .md',
       preview: 'Preview',
       placeholder: '# A heading\n\nSome **bold**, some *italic*, a [link](https://example.com).\n\n- [x] a task done\n- [ ] one to do\n\n| Who | Pays |\n| :-- | --: |\n| Anna | 12,50 |',
       empty: 'Type or paste Markdown: it shows here formatted.',
@@ -65,6 +66,7 @@
       toMarkdown: 'Formatiert → Markdown',
       views: 'Markdown oder Vorschau',
       write: 'Markdown',
+      open: '.md öffnen',
       preview: 'Vorschau',
       placeholder: '# Eine Überschrift\n\nEtwas **fett**, etwas *kursiv*, ein [Link](https://example.com).\n\n- [x] eine erledigte Aufgabe\n- [ ] eine offene\n\n| Wer | Zahlt |\n| :-- | --: |\n| Anna | 12,50 |',
       empty: 'Tipp oder füg Markdown ein: hier erscheint es formatiert.',
@@ -126,8 +128,9 @@
   const title = $derived(titleOf(settled) || 'Markdown');
   const base = $derived(fileName?.replace(/\.(md|markdown|txt|text)$/i, '') || slug(titleOf(settled)) || 'markdown');
   const ending = (s: string) => (s.endsWith('\n') ? s : `${s}\n`);
+  // Only once typing has settled: Save never hands out the text as it was a moment ago.
   const outputs = $derived(
-    !settled.trim()
+    !settled.trim() || settled !== md
       ? null
       : o.save === 'md'
         ? [{ blob: new Blob([ending(settled)], { type: 'text/markdown;charset=utf-8' }), name: `${base}.md` }]
@@ -230,6 +233,7 @@
           label={w('write')}
           value={md}
           rows={18}
+          openLabel={w('open')}
           placeholder={w('placeholder')}
           oninput={(v, from) => {
             md = v;
@@ -279,6 +283,7 @@
             </div>
           </dl>
           <SaveButton {outputs} tool={tool.id} />
+          <NextTools items={settled.trim() && settled === md ? [{ text: settled }] : null} from={tool.id} prefer={['count', 'compare']} />
         </div>
       {/if}
     </div>

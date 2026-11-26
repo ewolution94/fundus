@@ -53,7 +53,7 @@
 
   const w = words({
     en: {
-      drop: 'Drop a MIDI file here, or choose it',
+      drop: 'Drop a MIDI file here, or choose one',
       dropHint: '.mid, .midi, .kar or .rmi. It’s read here and never sent anywhere.',
       another: 'Open another MIDI file',
       reading: 'Reading {name}…',

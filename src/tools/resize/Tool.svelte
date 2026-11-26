@@ -18,7 +18,7 @@
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
   import CropFrame from './CropFrame.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
+  import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { ui } from '../../lib/prefs.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -34,7 +34,7 @@
 
   const w = words({
     en: {
-      drop: 'Drop a photo here, or choose one',
+      drop: 'Drop photos here, or choose them',
       dropHint: 'JPG, HEIC, PNG, WebP. Several at once for one size.',
       add: 'Add photos',
       mode: 'Do',
@@ -74,7 +74,7 @@
       count: '{n} photos',
     },
     de: {
-      drop: 'Ein Foto hier ablegen oder auswählen',
+      drop: 'Fotos hier ablegen oder auswählen',
       dropHint: 'JPG, HEIC, PNG, WebP. Mehrere auf einmal für eine Größe.',
       add: 'Fotos dazu',
       mode: 'Tun',
@@ -486,7 +486,7 @@
               {#if done?.value}
                 <span class="note m">{typeName(done.value.output.blob.type)} · {formatBytes(done.value.output.blob.size, mark)}</span>
               {:else if done?.error}
-                <span class="note bad" role="alert">{w('failed', { name: current.file.name })}</span>
+                <span class="note bad" role="alert">{w('failed', { name: current.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
               {:else if busy}
                 <span class="note">{w('working', { name: current.file.name })}</span>
               {/if}
@@ -498,7 +498,7 @@
           <dd>
             <span class="note saves">
               {savesLine}
-              <button type="button" class="link" onclick={() => (ui.settings = true)}>{w('change')}</button>
+              <button type="button" class="link change" onclick={() => (ui.settings = true)}>{w('change')}</button>
             </span>
             <SharedNote chip="photo" />
           </dd>
@@ -558,12 +558,6 @@
 
   .saves {
     display: inline;
-  }
-
-  .saves .link {
-    margin-left: 6px;
-    font-size: 13px;
-    min-height: 40px;
   }
 
   .pick.on {

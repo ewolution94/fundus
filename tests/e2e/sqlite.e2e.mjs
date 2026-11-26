@@ -186,7 +186,7 @@ export default {
     const box = page.getByLabel('SQL to run', { exact: true });
     await box.fill('WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c');
     await page.getByRole('button', { name: 'Run', exact: true }).click();
-    await page.getByRole('button', { name: 'Stop' }).click({ timeout: 10_000 });
+    await page.getByRole('button', { name: 'Cancel' }).click({ timeout: 10_000 });
     await sees('Stopped. The database is back as it was opened');
     await sees('5 tables, 1 view, 2 indexes');
     assert.equal(await page.getByRole('button', { name: 'Browse gone' }).count(), 0);
@@ -227,7 +227,7 @@ export default {
   async 'in German'({ open, page, drop, sees }) {
     await page.addInitScript(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));
     await open('/open-a-database');
-    await sees('Eine SQLite-Datenbank hier ablegen');
+    await sees('SQLite-Datenbank hier ablegen');
     await drop('dev-shop.sqlite');
     await sees('5 Tabellen, 1 View, 2 Indizes');
     await sees('1–100 von 250');

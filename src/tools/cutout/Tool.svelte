@@ -17,7 +17,7 @@
   import NextTools from '../../components/kit/NextTools.svelte';
   import Download from '../../components/kit/Download.svelte';
   import Brush from './Brush.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
+  import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { ui } from '../../lib/prefs.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -42,6 +42,7 @@
       dropHint: 'JPG, HEIC, PNG, WebP. Several at once, one after the other.',
       add: 'Add photos',
       result: 'Result',
+      make: 'Make',
       transparent: 'Transparent',
       colour: 'On a colour',
       sticker: 'Sticker',
@@ -91,6 +92,7 @@
       dropHint: 'JPG, HEIC, PNG, WebP. Mehrere auf einmal, eins nach dem anderen.',
       add: 'Fotos dazu',
       result: 'Ergebnis',
+      make: 'Machen',
       transparent: 'Transparent',
       colour: 'Auf einer Farbe',
       sticker: 'Sticker',
@@ -474,7 +476,7 @@
           {:else if current}
             <figure class="plate">
               <div class="frame waiting"><img src={current.thumb} alt="" /></div>
-              <figcaption><span aria-live="polite">{finding === current.file ? w('finding', { name: current.file.name }) : starting ? w('starting') : w('reading')}</span></figcaption>
+              <figcaption><span>{currentMade?.error ? w('failed', { name: current.file.name }) : finding === current.file ? w('finding', { name: current.file.name }) : starting ? w('starting') : w('reading')}</span></figcaption>
             </figure>
           {/if}
           {#if current?.work.scaled}<p class="note">{w('capped', { cap: CAP, size: `${current.work.width} × ${current.work.height}` })}</p>{/if}
@@ -503,11 +505,11 @@
       <div class="stack">
         <dl class="spec">
           <div>
-            <dt>{w('result')}</dt>
+            <dt>{w('make')}</dt>
             <dd>
               <Seg
                 large
-                label={w('result')}
+                label={w('make')}
                 value={o.result}
                 options={[
                   { value: 'transparent', label: w('transparent') },
@@ -575,7 +577,7 @@
                   </div>
                   {#if made.noSticker}<span class="note bad">{w('noSticker')}</span>{/if}
                 {:else if currentMade?.error}
-                  <span class="note bad" role="alert">{w('failed', { name: current.file.name })}</span>
+                  <span class="note bad" role="alert">{w('failed', { name: current.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
                 {:else if starting}
                   <span class="note">{w('starting')}</span>
                 {:else if finding === current.file}
@@ -784,8 +786,4 @@
     height: 18px;
   }
 
-  .change {
-    margin-left: 6px;
-    font-size: 13px;
-  }
 </style>

@@ -66,7 +66,7 @@
     },
     de: {
       text: 'Text',
-      placeholder: 'Tipp oder füg ein, was du vorliest.',
+      placeholder: 'Den Text tippen oder einfügen, den du vorliest',
       'words.one': '{n} Wort',
       'words.other': '{n} Wörter',
       speed: 'Tempo',

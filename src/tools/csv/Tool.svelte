@@ -8,6 +8,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
+  import SharedNote from '../../components/kit/SharedNote.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import Check from '../../components/kit/Check.svelte';
@@ -74,9 +75,8 @@
       excel: 'Excel',
       csv: 'CSV',
       writes: 'Separator',
-      forSemicolon: 'With a decimal comma, for Excel in German',
-      forComma: 'With a decimal point, for Excel in English',
-      forCsv: 'for every tool that writes a CSV',
+      forSemicolon: 'With a decimal comma, for Excel in German.',
+      forComma: 'With a decimal point, for Excel in English.',
       nowSemicolon: 'Every tool that writes a CSV now uses semicolons',
       nowComma: 'Every tool that writes a CSV now uses commas',
       excelNote: 'Numbers as numbers, dates as dates, text kept as it is.',
@@ -140,15 +140,14 @@
       'cols.other': '{count} Spalten',
       header: 'Kopfzeile',
       firstRow: 'Erste Zeile ist die Kopfzeile',
-      firstRowHint: 'Ihre Namen stehen über den Spalten',
+      firstRowHint: 'Die Namen darin stehen über den Spalten',
       saveAs: 'Speichern als',
       format: 'Format',
       excel: 'Excel',
       csv: 'CSV',
       writes: 'Trennzeichen',
-      forSemicolon: 'Mit Dezimalkomma, für Excel auf Deutsch',
-      forComma: 'Mit Dezimalpunkt, für Excel auf Englisch',
-      forCsv: 'für jedes Werkzeug, das CSV schreibt',
+      forSemicolon: 'Mit Dezimalkomma, für Excel auf Deutsch.',
+      forComma: 'Mit Dezimalpunkt, für Excel auf Englisch.',
       nowSemicolon: 'Jedes Werkzeug, das CSV schreibt, nimmt jetzt Semikolons',
       nowComma: 'Jedes Werkzeug, das CSV schreibt, nimmt jetzt Kommas',
       excelNote: 'Zahlen als Zahlen, Daten als Daten, Text bleibt, wie er ist.',
@@ -558,7 +557,8 @@
                 ]}
                 onchange={(v) => setShared('csv', v, v === 'semicolon' ? w('nowSemicolon') : w('nowComma'))}
               />
-              <span class="note">{shared.csv === 'semicolon' ? w('forSemicolon') : w('forComma')} · {w('forCsv')}</span>
+              <span class="note">{shared.csv === 'semicolon' ? w('forSemicolon') : w('forComma')}</span>
+              <SharedNote setting="csv" />
             </dd>
           </div>
         {/if}

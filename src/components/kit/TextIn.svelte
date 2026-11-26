@@ -1,9 +1,13 @@
 <!--
   A text to work on: a ruled heading with its label, "Open a .txt" and Clear, and the text area. A
   .txt dropped on the area, or picked, fills it (textfile.ts reads it); anything else gets a clear
-  line. Shared by the text tools (Count words, Clean up text, Compare texts).
+  line. Shared by the text tools (Count words, Clean up text, Compare texts …). A tool that reads its
+  files itself (Fix umlauts guesses the encoding) passes `onfile`, which takes the file and answers
+  with a problem to show, or nothing once the text is in. `file` is one handed over from the home:
+  it opens as if dropped here, with the same lines.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { readText } from '../../lib/textfile.ts';
 
@@ -15,9 +19,14 @@
     placeholder?: string;
     /** Taller on a computer, where the column has room. */
     rows?: number;
+    /** The link that opens a file, when ".txt" isn't the file it takes. */
+    openLabel?: string;
+    onfile?: (file: File) => Promise<string | void>;
+    /** A file handed over from the home, opened once as the tool opens. */
+    file?: File;
   }
 
-  let { id, label, value, oninput, placeholder, rows = 10 }: Props = $props();
+  let { id, label, value, oninput, placeholder, rows = 10, openLabel, onfile, file }: Props = $props();
 
   const w = words({
     en: {
@@ -46,6 +55,12 @@
   async function open(file: File | undefined) {
     if (!file) return;
     problem = '';
+    if (onfile) {
+      const error = await onfile(file);
+      if (error) problem = error;
+      else opened = file.name;
+      return;
+    }
     const read = await readText(file);
     if ('error' in read) {
       problem = w(read.error, { name: file.name });
@@ -63,13 +78,16 @@
     e.preventDefault();
     void open(file);
   }
+
+  const handed = untrack(() => file);
+  if (handed) void open(handed);
 </script>
 
 <div class="text-in">
   <div class="h">
     <label for={id}>{label}</label>
     <em>
-      <button type="button" class="link" onclick={() => input.click()}>{w('open')}</button>
+      <button type="button" class="link" onclick={() => input.click()}>{openLabel ?? w('open')}</button>
       {#if value}<button type="button" class="link" onclick={() => { opened = ''; problem = ''; oninput(''); }}>{w('clear')}</button>{/if}
     </em>
   </div>
@@ -98,7 +116,7 @@
     bind:this={input}
     class="sr"
     type="file"
-    accept=".txt,.text,.md,.csv,.log,text/plain"
+    accept=".txt,.text,.md,.markdown,.csv,.tsv,.log,text/plain,text/csv,text/markdown"
     tabindex="-1"
     aria-hidden="true"
     onchange={() => {

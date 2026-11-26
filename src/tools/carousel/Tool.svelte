@@ -52,7 +52,7 @@
       eachTile: '{n} tiles, each',
       notScaled: 'Under 1080 px: the photo has no more pixels per tile, and it isn’t scaled up.',
       saves: 'Saves',
-      quality: 'JPG · quality {q} · no place, camera or time',
+      quality: 'JPG · quality {q} · without place, camera, time',
       change: 'Change',
       notPhoto: '{name} isn’t a photo this browser can open.',
       reading: 'Reading the photo…',
@@ -61,7 +61,7 @@
       inAll: '{size} in all',
     },
     de: {
-      drop: 'Ein breites Foto hier ablegen oder auswählen',
+      drop: 'Breites Foto hier ablegen oder auswählen',
       dropHint: 'Am besten ein Panorama. JPG, HEIC, PNG, WebP.',
       another: 'Anderes Foto nehmen',
       oneAtATime: 'Ein Foto nach dem anderen: {name} ist offen.',
@@ -85,7 +85,7 @@
       eachTile: '{n} Kacheln, jede',
       notScaled: 'Unter 1080 px: Das Foto hat nicht mehr Pixel pro Kachel, und es wird nicht hochgerechnet.',
       saves: 'Speichert',
-      quality: 'JPG · Qualität {q} · ohne Ort, Kamera und Zeit',
+      quality: 'JPG · Qualität {q} · ohne Ort, Kamera, Zeit',
       change: 'Ändern',
       notPhoto: '{name} ist kein Foto, das dieser Browser öffnen kann.',
       reading: 'Das Foto wird gelesen…',
@@ -522,8 +522,4 @@
     color: var(--ink-2);
   }
 
-  .change {
-    margin-left: 6px;
-    font-size: 13px;
-  }
 </style>

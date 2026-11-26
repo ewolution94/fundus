@@ -86,7 +86,7 @@
       flagFine: 'Richtig: in einer Flagge',
       scriptFine: 'Richtig: im Wort',
       hanFine: 'Richtig: eine Variante',
-      spells: 'Sie ergeben „{text}“',
+      spells: 'Zusammen ergeben sie „{text}“',
       marked: 'Im Text markiert',
       cut: 'Die ersten {n} Stellen sind markiert; der saubere Text hat alle.',
       result: 'Sauberer Text',

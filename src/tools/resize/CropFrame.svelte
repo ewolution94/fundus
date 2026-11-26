@@ -89,6 +89,12 @@
   }
 
   function key(e: KeyboardEvent) {
+    // Esc lets the frame go; a second one leaves the tool.
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      (e.currentTarget as HTMLElement).blur();
+      return;
+    }
     const step = (e.shiftKey ? 0.1 : 0.01) * Math.max(width, height);
     let next: Rect | null = null;
     if (e.key === 'ArrowLeft') next = moveRect(rect, -step, 0, width, height);

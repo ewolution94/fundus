@@ -591,8 +591,4 @@
     color: var(--ink-2);
   }
 
-  .change {
-    margin-left: 6px;
-    font-size: 13px;
-  }
 </style>

@@ -8,7 +8,7 @@
  * device, and a language switch moves the decimal mark along.
  */
 
-import { locale } from './i18n.svelte.ts';
+import { locale, t } from './i18n.svelte.ts';
 import { toast } from '../../vendor/ewo/elements/toaster.js';
 
 export type PhotoFormat = 'same' | 'jpg' | 'png' | 'webp';
@@ -128,7 +128,7 @@ export function reset(key: SharedKey) {
  * A change made inside a tool: it reaches every tool that has the setting, so a toast says so and
  * offers the way back ("Every photo tool now saves WebP · Undo").
  */
-export function setShared<K extends SharedKey>(key: K, value: Shared[K], message?: string, undoLabel = 'Undo') {
+export function setShared<K extends SharedKey>(key: K, value: Shared[K], message?: string, undoLabel = t('tool.undo')) {
   const before = (changed as Record<string, unknown>)[key];
   if (shared[key] === value) return;
   shared[key] = value;

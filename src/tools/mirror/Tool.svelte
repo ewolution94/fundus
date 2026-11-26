@@ -76,7 +76,7 @@
       freeze: 'Einfrieren',
       live: 'Wieder live',
       frozen: 'Ein Standbild, nur im Speicher. Es geht, wenn du loslässt oder gehst.',
-      nothing: 'Nichts wird aufgenommen oder gesichert: das Bild bleibt auf diesem Bildschirm und ist weg, wenn du gehst.',
+      nothing: 'Nichts wird aufgenommen oder gespeichert: das Bild bleibt auf diesem Bildschirm und ist weg, wenn du gehst.',
       view: 'Spiegel',
       still: 'Standbild aus dem Spiegel',
     },

@@ -421,6 +421,14 @@ select {
   text-underline-offset: 3px;
 }
 
+/* "Change" after a tool's saving line opens Settings: 40 px to tap without making the line taller. */
+.link.change {
+  margin-left: 6px;
+  font-size: 13px;
+  padding: 11px 0;
+  margin-block: -11px;
+}
+
 /* Text fields and areas, ruled like the rest. */
 .field {
   width: 100%;

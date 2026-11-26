@@ -7,7 +7,8 @@
 -->
 <script lang="ts">
   import CopyButton from '../../components/kit/CopyButton.svelte';
-  import { words, locale } from '../../lib/i18n.svelte.ts';
+  import { words } from '../../lib/i18n.svelte.ts';
+  import { shared } from '../../lib/settings.svelte.ts';
   import type { Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { GROUPS, CODECS, FEATURES, display, factName, toMarkdown, toJson, type Facts, type Raw, type Labels } from './browser.ts';
@@ -20,7 +21,7 @@
       yes: 'yes',
       no: 'no',
       unknown: 'not told',
-      pending: 'asking …',
+      pending: 'asking…',
       lead: 'The viewport in CSS pixels, at a pixel ratio of {dpr}. Everything here is read from this page as you look at it: nothing is sent, and the copies are for you to paste.',
       screenOf: 'screen {size}',
       markdown: 'Copy as Markdown',
@@ -115,7 +116,7 @@
       yes: 'ja',
       no: 'nein',
       unknown: 'nicht verraten',
-      pending: 'wird gefragt …',
+      pending: 'wird gefragt…',
       lead: 'Der Viewport in CSS-Pixeln, bei einer Pixeldichte von {dpr}. Alles hier liest diese Seite, während du hinschaust: nichts wird gesendet, die Kopien sind zum Einfügen für dich.',
       screenOf: 'Bildschirm {size}',
       markdown: 'Als Markdown kopieren',
@@ -282,7 +283,7 @@
   const markdown = $derived(toMarkdown(facts, { ...labels, read: w('read', { date: stamp().date, offset: String(facts.locale.offset) }) }, ws));
   const json = $derived(toJson(facts, { by: `Fundus F-${tool.no}`, date: stamp().iso }));
 
-  const mark = $derived(locale() === 'de' ? 'comma' : 'point');
+  const mark = $derived(shared.decimal);
   const value = (key: string, v: Raw | undefined) => display(key, v, ws, parts, mark);
   /** A keyword the web defines (dark, reduce, portrait-primary): shown as code, not translated. */
   const KEYWORDS = new Set(['gamut', 'dynamicRange', 'orientation', 'colorScheme', 'reducedMotion', 'contrast', 'reducedTransparency', 'reducedData', 'forcedColors', 'pointer', 'anyPointer', 'hover', 'anyHover', 'displayMode', 'hourCycle', 'languages', 'locale', 'timeZone', 'platform']);

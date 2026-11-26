@@ -51,7 +51,7 @@
 
   const w = words({
     en: {
-      drop: 'Drop sound or a video here, or choose it',
+      drop: 'Drop a sound or a video here, or choose one',
       dropHint: 'Voice memos, M4A, MP3, WAV, FLAC, OGG, or a video’s sound. Several at once.',
       add: 'Add sound',
       format: 'Format',

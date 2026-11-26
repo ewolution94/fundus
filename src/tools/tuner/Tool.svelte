@@ -14,6 +14,7 @@
   import Check from '../../components/kit/Check.svelte';
   import NumIn from '../../components/kit/NumIn.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
+  import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { unlockAudio } from '../../lib/sound.ts';
   import { parseNumber, formatNumber } from '../../lib/numbers.ts';
@@ -35,7 +36,7 @@
       listening: 'Listening. Nothing is recorded.',
       quiet: 'Too quiet: play louder or closer, or lower the gate.',
       idle: 'The microphone stays off until you tap Listen, and stops when you leave.',
-      denied: 'The microphone wasn’t allowed. Allow it in the browser’s settings for this site, then tap Listen again.',
+      denied: 'The microphone wasn’t allowed. Allow it for this site in the browser’s settings, then tap Listen again.',
       noMic: 'No microphone here, or the browser can’t use it.',
       noAudio: 'This browser can’t work with sound.',
       stoppedHidden: 'The microphone stopped while the page was hidden.',
@@ -93,7 +94,7 @@
       listening: 'Hört zu. Nichts wird aufgenommen.',
       quiet: 'Zu leise: spiel lauter oder näher, oder senk die Schwelle.',
       idle: 'Das Mikrofon bleibt aus, bis du auf Zuhören tippst, und geht aus, wenn du gehst.',
-      denied: 'Das Mikrofon wurde nicht erlaubt. Erlaub es in den Einstellungen des Browsers für diese Seite und tipp noch mal auf Zuhören.',
+      denied: 'Das Mikrofon wurde nicht erlaubt. Erlaub es für diese Seite in den Browser-Einstellungen und tipp noch mal auf Zuhören.',
       noMic: 'Hier gibt es kein Mikrofon, oder der Browser kann es nicht nutzen.',
       noAudio: 'Dieser Browser kann nicht mit Ton arbeiten.',
       stoppedHidden: 'Das Mikrofon ist ausgegangen, als die Seite verdeckt war.',
@@ -158,7 +159,7 @@
   const names = $derived<Names>(o.names || (locale() === 'de' ? 'de' : 'en'));
   const a4 = $derived(clampA4(o.a4));
   const strings = $derived(PRESETS[o.preset] ?? []);
-  const mark = $derived(locale() === 'de' ? 'comma' : 'point');
+  const mark = $derived(shared.decimal);
   const PRESET_IDS: Preset[] = ['chromatic', 'guitar', 'bass', 'ukulele', 'violin'];
 
   // ── The tuner ───────────────────────────────────────────────────────────────────────────

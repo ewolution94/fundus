@@ -18,7 +18,7 @@
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
   import Download from '../../components/kit/Download.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
+  import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
@@ -39,7 +39,7 @@
 
   const w = words({
     en: {
-      drop: 'Drop a photo or a screenshot here, or choose it',
+      drop: 'Drop photos or screenshots here, or choose them',
       dropHint: 'A letter, a receipt, a screenshot. JPG, HEIC, PNG, WebP. Several make one text.',
       add: 'Add photos',
       languages: 'Languages',
@@ -66,7 +66,7 @@
       scaled: 'Read at {k}× its size: small text reads better bigger.',
     },
     de: {
-      drop: 'Ein Foto oder einen Screenshot hier ablegen oder auswählen',
+      drop: 'Fotos oder Screenshots hier ablegen oder auswählen',
       dropHint: 'Ein Brief, ein Kassenbon, ein Screenshot. JPG, HEIC, PNG, WebP. Mehrere ergeben einen Text.',
       add: 'Fotos dazu',
       languages: 'Sprachen',
@@ -384,6 +384,8 @@
                     <div class="big"><b>{counts.words}</b><em class="m">{counts.unsure ? `${counts.unsure} ?` : '✓'}</em></div>
                     <span class="note">{counts.unsure ? w('unsure', { n: counts.unsure, all: counts.words }) : w('allSure', { all: counts.words })}</span>
                   {/if}
+                {:else if entries.some((e) => jobs.get(e.file)?.error)}
+                  <span class="note bad" role="alert">{w('failed', { name: entries.find((e) => jobs.get(e.file)?.error)!.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
                 {:else if status}
                   {#if status.what === 'recognising'}
                     <progress max="1" value={status.p}></progress>

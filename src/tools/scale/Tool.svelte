@@ -129,7 +129,9 @@
 
   const code = $derived(o.format === 'tw4' ? toTailwind4(shades, name) : o.format === 'tw3' ? toTailwind3(shades, name) : o.format === 'tokens' ? toTokens(shades, name) : toCss(shades, name));
   const fileName = $derived(o.format === 'tw4' ? `${name}.theme.css` : o.format === 'tw3' ? 'tailwind.config.js' : o.format === 'tokens' ? `${name}.tokens.json` : `${name}.css`);
-  const outputs = $derived([{ blob: new Blob([code], { type: o.format === 'tokens' ? 'application/json' : o.format === 'tw3' ? 'text/javascript' : 'text/css' }), name: fileName }]);
+  /** A colour typed that can't be read: no scale goes out (the one shown is the example's). */
+  const unread = $derived(!!typed.trim() && !parsed);
+  const outputs = $derived(unread ? null : [{ blob: new Blob([code], { type: o.format === 'tokens' ? 'application/json' : o.format === 'tw3' ? 'text/javascript' : 'text/css' }), name: fileName }]);
   const formatNote = $derived(w(o.format === 'tw4' ? 'tw4Note' : o.format === 'tw3' ? 'tw3Note' : o.format === 'tokens' ? 'tokensNote' : 'cssNote'));
 
   /** White or black on a step, whichever stands out more. */
@@ -248,7 +250,7 @@
       />
       <div class="bar">
         <p class="note">{formatNote}</p>
-        <CopyButton variant="button" text={code} />
+        {#if !unread}<CopyButton variant="button" text={code} />{/if}
       </div>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex: a frame that scrolls is reached by the keyboard -->
       <div class="work out" role="region" aria-label={w('output')} tabindex="0"><pre class="mono-out">{code}</pre></div>

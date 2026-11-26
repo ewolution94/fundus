@@ -62,6 +62,7 @@
       german: 'German',
       nowWords: 'Memorable passwords now use {lang} words',
       loading: 'Loading the words…',
+      wordsFailed: 'The word list didn’t load. Are you offline? It needs one visit online first.',
       local: 'Made on this device from its own randomness. Not kept anywhere.',
     },
     de: {
@@ -105,6 +106,7 @@
       german: 'Deutsch',
       nowWords: 'Merkbare Passwörter nehmen jetzt {lang}e Wörter',
       loading: 'Die Wörter laden…',
+      wordsFailed: 'Die Wortliste hat nicht geladen. Bist du offline? Die Liste braucht einmal eine Verbindung.',
       local: 'Auf diesem Gerät aus seinem eigenen Zufall gemacht. Nirgends gespeichert.',
     },
   });
@@ -145,10 +147,15 @@
   // The word lists load when Memorable needs them, each its own file.
   const lang = $derived(shared.passwordWords);
   let lists = $state.raw<{ en?: string[]; de?: string[] }>({});
+  let wordsFailed = $state(false);
   $effect(() => {
     const l = lang;
     if (o.mode !== 'memorable' || lists[l]) return;
-    void (l === 'de' ? import('./words-de.ts') : import('./words-en.ts')).then((m) => (lists = { ...lists, [l]: wordsOf(m.default) }));
+    wordsFailed = false;
+    void (l === 'de' ? import('./words-de.ts') : import('./words-en.ts')).then(
+      (m) => (lists = { ...lists, [l]: wordsOf(m.default) }),
+      () => (wordsFailed = true),
+    );
   });
 
   let fresh = $state(0);
@@ -186,7 +193,7 @@
       <div class="work box">
         <!-- Words break only after a separator; a strong one anywhere. -->
         <output class="pw" class:words={o.mode === 'memorable'} aria-label={w('password')} aria-live="polite"
-          >{#if !password}{w('loading')}{:else if o.mode === 'memorable'}{#each password.split(o.separator) as piece, i}{#if i}{o.separator}<wbr />{/if}{piece}{/each}{:else}{password}{/if}</output
+          >{#if !password}{wordsFailed ? w('wordsFailed') : w('loading')}{:else if o.mode === 'memorable'}{#each password.split(o.separator) as piece, i}{#if i}{o.separator}<wbr />{/if}{piece}{/each}{:else}{password}{/if}</output
         >
       </div>
       <div class="acts">

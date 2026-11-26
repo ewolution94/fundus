@@ -17,7 +17,7 @@
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
   import Download from '../../components/kit/Download.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
+  import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { ui } from '../../lib/prefs.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -355,6 +355,10 @@
 
   const shown = $derived(entries.find((e) => e.file === shownFile) ?? entries.find((e) => jobs.get(e.file)?.value) ?? entries[0]);
   const shownDone = $derived(shown ? jobs.get(shown.file)?.value : undefined);
+  const shownFailed = $derived.by(() => {
+    const error = shown ? jobs.get(shown.file)?.error : undefined;
+    return !!error && !(error instanceof Stopped);
+  });
   let resultUrl = $state<string | null>(null);
   $effect(() => {
     const blob = shownDone?.output.blob;
@@ -483,6 +487,8 @@
                 {#if shownDone}
                   <div class="big"><b>{shownDone.width} × {shownDone.height}</b><s>{shown.width} × {shown.height}</s></div>
                   <span class="note m took">{tookLine(shownDone.run)}{shownDone.run.alpha ? ` · ${w('transparent')}` : ''}</span>
+                {:else if shownFailed}
+                  <span class="note bad" role="alert">{w('failed', { name: shown.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
                 {:else if progress}
                   {@const p = progress}
                   <progress max={p.total} value={p.done}></progress>
@@ -571,8 +577,4 @@
     height: 18px;
   }
 
-  .change {
-    margin-left: 6px;
-    font-size: 13px;
-  }
 </style>

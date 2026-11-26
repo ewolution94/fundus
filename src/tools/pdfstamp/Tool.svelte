@@ -33,6 +33,7 @@
 
   const w = words({
     en: {
+      drawFailed: 'Page {n} couldn’t be drawn.',
       drop: 'Drop a PDF here, or choose one',
       dropHint: 'Page numbers, a stamp, a line on every page.',
       another: 'Open another PDF',
@@ -86,6 +87,7 @@
       onEvery: 'On {n} pages',
     },
     de: {
+      drawFailed: 'Seite {n} ließ sich nicht zeichnen.',
       drop: 'PDF hier ablegen oder auswählen',
       dropHint: 'Seitenzahlen, ein Stempel, eine Zeile auf jeder Seite.',
       another: 'Anderes PDF öffnen',
@@ -105,7 +107,7 @@
       start: 'Start',
       startAt: 'Die erste Seite zählt als',
       skipFirst: 'Nicht auf der ersten Seite',
-      skipHint: 'Sie zählt trotzdem: Auf der zweiten steht {n}.',
+      skipHint: 'Die erste zählt trotzdem: Auf der zweiten steht {n}.',
       stamp: 'Stempel',
       aStamp: 'Ein Stempel auf jeder Seite',
       copy: 'KOPIE',
@@ -213,6 +215,9 @@
     infos = [];
   }
 
+  /** The page that couldn't be drawn, if the one shown is. */
+  let failedPage = $state(-1);
+
   // The page shown, drawn big enough for a phone's sharp screen, once per page.
   $effect(() => {
     const doc = opened?.doc;
@@ -235,7 +240,12 @@
       if (gen !== generation) return;
       views.set(n, URL.createObjectURL(blob));
       if (current === n) viewUrl = views.get(n)!;
-    })().catch(() => undefined);
+    })().catch(() => {
+      // Said on the sheet, rather than an empty page or the last one left standing.
+      if (gen !== generation || current !== n) return;
+      failedPage = n;
+      viewUrl = '';
+    });
   });
 
   onDestroy(close);
@@ -321,7 +331,7 @@
         </nav>
       {/if}
       <figure class="page" style:--ratio={info.width / info.height} aria-label={w('shownPage', { n: current + 1 })}>
-        {#if viewUrl}<img src={viewUrl} alt="" draggable="false" />{/if}
+        {#if viewUrl}<img src={viewUrl} alt="" draggable="false" />{:else if failedPage === current}<p class="note bad drawfail" role="alert">{w('drawFailed', { n: current + 1 })}</p>{/if}
         {#if shownOps}
           <svg viewBox={`0 0 ${info.width} ${info.height}`} aria-hidden="true">
             {#each shownOps.boxes as b, i (i)}
@@ -481,6 +491,11 @@
 </div>
 
 <style>
+  .drawfail {
+    margin: 0;
+    padding: 16px;
+  }
+
   .turn {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

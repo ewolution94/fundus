@@ -31,7 +31,7 @@
 
   const w = words({
     en: {
-      drop: 'Drop a video here, or choose it',
+      drop: 'Drop a video here, or choose one',
       dropHint: 'MP4, MOV (as phones record them) or WebM.',
       another: 'Another video',
       cut: 'Cut',
@@ -347,7 +347,7 @@
     </dl>
 
     {#if opened}
-      <SaveButton {outputs} busy={jobs.busy} zipName="videos" tool={tool.id} />
+      <SaveButton {outputs} busy={jobs.busy} tool={tool.id} />
       <!-- Without its sound, only the video tools: the sound ones would find nothing. -->
       <NextTools items={nextItems} from={tool.id} prefer={['vshrink', 'gif', 'audio']} max={o.mute || !opened.audio ? 2 : 4} />
     {/if}

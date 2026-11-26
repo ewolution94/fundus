@@ -140,7 +140,7 @@ export default {
     await drop('letter.pdf');
     await ready(page, 3);
     await cards(page).nth(1).click();
-    await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'Remove', exact: true }).click();
     await ready(page, 2);
     await sees('1 page deleted');
     await page.getByRole('button', { name: 'Undo', exact: true }).last().click();

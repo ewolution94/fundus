@@ -75,10 +75,13 @@ export async function survey(doc: Doc): Promise<Picture[]> {
     }
   };
 
-  doc.getPages().forEach((page, index) => {
-    const { width, height } = page.getSize();
-    walk(contentOf(lib, page), page.node.Resources(), IDENTITY, true, index, { w: width, h: height }, 0);
-  });
+  // Page by page, with a pause every few, so a long PDF doesn't freeze the page while it's read.
+  const pages = doc.getPages();
+  for (let index = 0; index < pages.length; index++) {
+    const { width, height } = pages[index].getSize();
+    walk(contentOf(lib, pages[index]), pages[index].node.Resources(), IDENTITY, true, index, { w: width, h: height }, 0);
+    if (index % 4 === 3) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
 
   for (const [tag, picture] of found) {
     const sizes = draws.get(tag)!.map(drawnSize);

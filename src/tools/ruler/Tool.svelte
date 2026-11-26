@@ -9,6 +9,7 @@
   import { untrack } from 'svelte';
   import { Minus, Plus, Check as CheckIcon, X, CreditCard, RotateCcw } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
+  import SharedNote from '../../components/kit/SharedNote.svelte';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { formatNumber } from '../../lib/numbers.ts';
@@ -24,7 +25,6 @@
       units: 'Units',
       metric: 'Centimetres',
       imperial: 'Inches',
-      unitsNote: 'Shared with every tool that has units.',
       nowMetric: 'Every tool now puts metric units first',
       nowImperial: 'Every tool now puts imperial units first',
       setting: 'Set with',
@@ -56,7 +56,6 @@
       units: 'Einheiten',
       metric: 'Zentimeter',
       imperial: 'Zoll',
-      unitsNote: 'Gilt für jedes Werkzeug mit Einheiten.',
       nowMetric: 'Jedes Werkzeug nennt jetzt metrische Einheiten zuerst',
       nowImperial: 'Jedes Werkzeug nennt jetzt imperiale Einheiten zuerst',
       setting: 'Eingestellt mit',
@@ -274,6 +273,8 @@
     if (forward(e.key)) setLong(longPx + step);
     else if (backward(e.key)) setLong(longPx - step);
     else if (e.key === 'Enter') done();
+    // Esc leaves the calibration as it was, not the tool.
+    else if (e.key === 'Escape') calibrating = false;
     else return;
     e.preventDefault();
   }
@@ -378,7 +379,7 @@
               ]}
               onchange={(v) => setShared('units', v, v === 'metric' ? w('nowMetric') : w('nowImperial'), t('tool.undo'))}
             />
-            <span class="note">{w('unitsNote')}</span>
+            <SharedNote setting="units" />
           </dd>
         </div>
         <div>

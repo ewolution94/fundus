@@ -7,6 +7,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Seg from '../../components/kit/Seg.svelte';
+  import TextIn from '../../components/kit/TextIn.svelte';
   import Check from '../../components/kit/Check.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
@@ -29,10 +30,8 @@
       spell: 'Spell out',
       text: 'Text',
       open: 'Open a file',
-      clear: 'Clear',
       placeholder: 'Paste text with broken letters like “GrÃ¼ÃŸe”, or drop a .txt or .csv here',
       placeholderSpell: 'Type or paste a text with umlauts, or drop a .txt here',
-      opened: '{name} opened',
       binary: '{name} isn’t a text file.',
       big: '{name} is too big: up to {max} of text.',
       read: 'Read as',
@@ -66,17 +65,15 @@
       spell: 'Ausschreiben',
       text: 'Text',
       open: 'Datei öffnen',
-      clear: 'Leeren',
       placeholder: 'Text mit kaputten Zeichen wie „GrÃ¼ÃŸe“ einfügen, oder eine .txt oder .csv hier ablegen',
       placeholderSpell: 'Text mit Umlauten tippen oder einfügen, oder eine .txt hier ablegen',
-      opened: '{name} geöffnet',
       binary: '{name} ist keine Textdatei.',
       big: '{name} ist zu groß: bis {max} Text.',
       read: 'Gelesen als',
       utf8: 'UTF-8',
       'utf-16': 'UTF-16',
       win: 'Windows-1252',
-      winWhy: 'Ihre Bytes sind kein UTF-8: sie wurde in der alten Windows-Kodierung gespeichert. Neu gespeichert ist sie UTF-8.',
+      winWhy: 'Die Bytes sind kein UTF-8: die Datei wurde in der alten Windows-Kodierung gespeichert. Neu gespeichert ist sie UTF-8.',
       found: 'Gefunden',
       'fixed.one': '{n} Stelle repariert',
       'fixed.other': '{n} Stellen repariert',
@@ -105,32 +102,22 @@
   let text = $state('');
   /** The file the text came from, and how it was read. */
   let from = $state<{ name: string; encoding: Encoding } | null>(null);
-  let problem = $state('');
-  let over = $state(false);
-  let input: HTMLInputElement;
 
-  async function openFile(file: File | undefined) {
-    if (!file) return;
-    problem = '';
-    if (file.size > MAX_TEXT_BYTES) {
-      problem = w('big', { name: file.name, max: formatBytes(MAX_TEXT_BYTES, shared.decimal) });
-      return;
-    }
+  /** Reads a file whatever its encoding; answers with a problem, or nothing once the text is in. */
+  async function openFile(file: File): Promise<string | void> {
+    if (file.size > MAX_TEXT_BYTES) return w('big', { name: file.name, max: formatBytes(MAX_TEXT_BYTES, shared.decimal) });
     const bytes = new Uint8Array(await file.arrayBuffer());
     const utf16 = (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff);
-    if (!utf16 && bytes.subarray(0, 8192).includes(0)) {
-      problem = w('binary', { name: file.name });
-      return;
-    }
+    if (!utf16 && bytes.subarray(0, 8192).includes(0)) return w('binary', { name: file.name });
     const read = decodeFile(bytes);
     text = read.text;
     from = { name: file.name, encoding: read.encoding };
   }
 
-  // What came from the home: a pasted text, or a dropped file.
+  // What came from the home: a pasted text, or a dropped file (TextIn opens it, with its lines).
   const given = untrack(() => texts(items));
   if (given.length) text = given.join('\n\n');
-  else void openFile(untrack(() => files(items))[0]);
+  const handed = given.length ? undefined : untrack(() => files(items))[0];
 
   // A whole book waits for a pause in typing; everyday texts follow every key.
   let settled = $state('');
@@ -171,69 +158,19 @@
 
   <div class="cols">
     <div class="stack">
-      <div class="h">
-        <label for="umlauts-text">{w('text')}</label>
-        <em>
-          <button type="button" class="link" onclick={() => input.click()}>{w('open')}</button>
-          {#if text}
-            <button
-              type="button"
-              class="link"
-              onclick={() => {
-                text = '';
-                from = null;
-                problem = '';
-              }}>{w('clear')}</button
-            >
-          {/if}
-        </em>
-      </div>
-      <textarea
+      <TextIn
         id="umlauts-text"
-        class="field"
-        class:over
-        rows="10"
-        spellcheck="false"
-        placeholder={o.mode === 'repair' ? w('placeholder') : w('placeholderSpell')}
+        label={w('text')}
         value={text}
-        oninput={(e) => {
-          text = e.currentTarget.value;
-          problem = '';
+        openLabel={w('open')}
+        placeholder={o.mode === 'repair' ? w('placeholder') : w('placeholderSpell')}
+        oninput={(value) => {
+          text = value;
           if (!text) from = null;
         }}
-        ondragover={(e) => {
-          if (e.dataTransfer?.types.includes('Files')) {
-            e.preventDefault();
-            over = true;
-          }
-        }}
-        ondragleave={() => (over = false)}
-        ondrop={(e) => {
-          over = false;
-          const file = e.dataTransfer?.files?.[0];
-          if (!file) return;
-          e.preventDefault();
-          void openFile(file);
-        }}
-      ></textarea>
-      <input
-        bind:this={input}
-        class="sr"
-        type="file"
-        accept=".txt,.text,.csv,.tsv,.md,.log,text/plain,text/csv"
-        tabindex="-1"
-        aria-hidden="true"
-        onchange={() => {
-          const file = input.files?.[0];
-          input.value = '';
-          void openFile(file);
-        }}
+        onfile={openFile}
+        file={handed}
       />
-      {#if problem}
-        <p class="note bad" role="alert">{problem}</p>
-      {:else if from && text}
-        <p class="note opened" aria-live="polite">{w('opened', { name: from.name })}</p>
-      {/if}
     </div>
 
     <div class="stack">
@@ -303,35 +240,9 @@
     gap: 18px;
   }
 
-  .h label {
-    min-width: 0;
-  }
-
   .h em {
     display: flex;
     gap: 14px;
-  }
-
-  /* 40 px to tap, without making the heading taller. */
-  .h .link {
-    font-size: 13px;
-    text-transform: none;
-    letter-spacing: 0;
-    padding: 11px 0;
-    margin: -11px 0;
-  }
-
-  textarea {
-    font-family: var(--sans);
-  }
-
-  textarea.over {
-    background: var(--mark);
-    color: var(--mark-ink);
-  }
-
-  .opened {
-    overflow-wrap: anywhere;
   }
 
   .enc {

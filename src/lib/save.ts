@@ -90,3 +90,42 @@ export async function copyText(text: string): Promise<boolean> {
     return ok;
   }
 }
+
+/**
+ * Formatted text on the clipboard: HTML and plain text together, so a mail or Word takes the
+ * formatting and a plain field the text. Where the clipboard can't take HTML, the old way: `shown`
+ * (sanitised HTML the caller trusts on the page) selected and copied; then the plain text alone.
+ */
+export async function copyHtml(html: string, plain: string, shown: string): Promise<'formatted' | 'plain' | 'failed'> {
+  try {
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('no ClipboardItem');
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([plain], { type: 'text/plain' }),
+      }),
+    ]);
+    return 'formatted';
+  } catch {
+    const box = document.createElement('div');
+    box.contentEditable = 'true';
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;white-space:pre-wrap';
+    box.innerHTML = shown;
+    document.body.append(box);
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const sel = getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    sel?.removeAllRanges();
+    box.remove();
+    if (ok) return 'formatted';
+    return (await copyText(plain)) ? 'plain' : 'failed';
+  }
+}

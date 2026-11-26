@@ -12,7 +12,7 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
+  import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared, setShared } from '../../lib/settings.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { perFile } from '../../lib/jobs.svelte.ts';
@@ -28,6 +28,7 @@
 
   const w = words({
     en: {
+      reading: 'Reading the photos…',
       drop: 'Drop photos here, or choose them',
       dropHint: 'JPG, HEIC, PNG, WebP. Several at once.',
       target: 'Target',
@@ -49,6 +50,7 @@
       add: 'Add photos',
     },
     de: {
+      reading: 'Die Fotos werden gelesen…',
       drop: 'Fotos hier ablegen oder auswählen',
       dropHint: 'JPG, HEIC, PNG, WebP. Mehrere auf einmal.',
       target: 'Ziel',
@@ -216,6 +218,7 @@
     {:else}
       <DropWell accept="image/*,.heic,.heif" multiple title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
+    {#if adding}<p class="note" aria-live="polite">{w('reading')}</p>{/if}
     {#each errors as err (err)}<p class="note bad" role="alert">{err}</p>{/each}
   </div>
 
@@ -268,7 +271,7 @@
               </div>
               <span class="note">{detail(first.file, firstDone.value)}</span>
             {:else if firstDone?.error}
-              <span class="note bad" role="alert">{w('failed', { name: first.file.name })}</span>
+              <span class="note bad" role="alert">{w('failed', { name: first.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
             {:else}
               <span class="note" aria-live="polite">{w('working', { name: first.file.name })}</span>
             {/if}

@@ -13,7 +13,7 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
+  import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared, setShared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
@@ -415,7 +415,7 @@
             {:else if pdfFailed}
               <span class="note bad" role="alert">{w('failedPdf')}</span>
             {:else if entries.some((e) => jobs.get(e.file)?.error)}
-              <span class="note bad" role="alert">{w('failed', { name: entries.find((e) => jobs.get(e.file)?.error)!.file.name })}</span>
+              <span class="note bad" role="alert">{w('failed', { name: entries.find((e) => jobs.get(e.file)?.error)!.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
             {:else if workingOn >= 0}
               <span class="note">{w('working', { n: workingOn + 1, total: entries.length })}</span>
             {:else if making}
@@ -485,7 +485,8 @@
   }
 
   .row.chosen {
-    box-shadow: inset 4px 0 0 var(--ink);
+    border-left-width: 5px;
+    padding-left: 4.5px;
   }
 
   .row.over {

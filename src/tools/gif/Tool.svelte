@@ -31,7 +31,7 @@
 
   const w = words({
     en: {
-      drop: 'Drop a video here, or choose it',
+      drop: 'Drop a video here, or choose one',
       dropHint: 'MP4, MOV (as phones record them) or WebM.',
       another: 'Another video',
       format: 'Format',
@@ -368,7 +368,7 @@
     {#if opened}
       {#if failure}<p class="note bad" role="alert">{failure}</p>{/if}
       {#if result}
-        <SaveButton {outputs} zipName="gifs" tool={tool.id} />
+        <SaveButton {outputs} tool={tool.id} />
         <!-- A GIF would lose its motion in the photo tools; the MP4 goes on to the video ones (it has
              no sound for the sound tools). -->
         {#if result.format === 'mp4'}<NextTools items={nextItems} from={tool.id} prefer={['vshrink', 'trim']} max={2} />{/if}

@@ -11,6 +11,7 @@
   import Receipt from '../../components/kit/Receipt.svelte';
   import Line from '../../components/kit/Line.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
+  import NextTools from '../../components/kit/NextTools.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -422,6 +423,7 @@
           </div>
         </dl>
         <SaveButton {outputs} busy={o.format === 'png' && !png && !failed} tool={tool.id} />
+        <NextTools items={outputs ? outputs.map((out) => ({ file: new File([out.blob], out.name, { type: out.blob.type }) })) : null} from={tool.id} prefer={['topdf', 'resize']} />
         {#if failed}<p class="note bad" role="alert">{w('failed')}</p>{/if}
         <p class="note">{w('pngNote')}</p>
       </section>

@@ -54,6 +54,7 @@
       'covered.other': '{on} of {n} blacked out',
       notFound: '“{q}” isn’t in the text.',
       noText: 'This PDF has no text to search, a scan perhaps: draw the boxes.',
+      searchFailed: 'The search stopped on a page it couldn’t read: draw the boxes there.',
       searching: 'Searching page {n} of {total}…',
       removeTerm: 'Remove “{q}” and its boxes',
       onPage: 'Page {n}',
@@ -105,6 +106,7 @@
       'covered.other': '{on} von {n} geschwärzt',
       notFound: '„{q}“ steht nicht im Text.',
       noText: 'Dieses PDF hat keinen Text zum Suchen, vielleicht ein Scan: Zieh die Balken selbst.',
+      searchFailed: 'Die Suche blieb an einer Seite hängen, die sie nicht lesen konnte: Zieh die Balken dort selbst.',
       searching: 'Seite {n} von {total} wird durchsucht…',
       removeTerm: '„{q}“ und seine Balken entfernen',
       onPage: 'Seite {n}',
@@ -281,6 +283,8 @@
         notes = [any ? w('notFound', { q }) : w('noText')];
       }
       query = '';
+    } catch {
+      if (gen === generation) notes = [w('searchFailed')];
     } finally {
       searching = null;
     }
@@ -294,6 +298,9 @@
     const again: Term[] = [];
     try {
       for (const t of terms) again.push({ ...t, found: await search(t.query, v) });
+    } catch {
+      if (gen === generation) notes = [w('searchFailed')];
+      return;
     } finally {
       searching = null;
     }

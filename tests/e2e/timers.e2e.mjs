@@ -166,7 +166,7 @@ export default {
     await page.clock.runFor(3_000);
     await sw(page).getByRole('button', { name: 'Lap' }).click();
     await page.clock.runFor(1_730);
-    await sw(page).getByRole('button', { name: 'Stop' }).click();
+    await sw(page).getByRole('button', { name: 'Pause' }).click();
     assert.equal(await shown(), '0:10.00');
     const lap = (n) => sw(page).locator(`li[data-lap="${n}"]`);
     assert.equal((await lap(1).locator('.time').innerText()).trim(), '0:05.27');
@@ -185,7 +185,7 @@ export default {
     await page.waitForSelector('main[data-ready]');
     await page.clock.runFor(1_000);
     assert.match(await shown(), /^1:16\.\d\d$/);
-    await sw(page).getByRole('button', { name: 'Stop' }).click();
+    await sw(page).getByRole('button', { name: 'Pause' }).click();
     assert.equal(await shown(), '1:16.00');
     await shot('watch-1280', 1280);
     await shot('watch-390', 390);

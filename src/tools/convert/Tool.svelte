@@ -15,7 +15,7 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
+  import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared, setShared, type PhotoFormat } from '../../lib/settings.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { perFile } from '../../lib/jobs.svelte.ts';
@@ -412,7 +412,7 @@
             {:else if svgs.length && !want}
               <span class="note">{w('badWidth', { max: formatNumber(MAX_WIDTH, mark) })}</span>
             {:else if entries.some((e) => jobs.get(e.file)?.error)}
-              <span class="note bad" role="alert">{w('failed', { name: entries.find((e) => jobs.get(e.file)?.error)!.file.name })}</span>
+              <span class="note bad" role="alert">{w('failed', { name: entries.find((e) => jobs.get(e.file)?.error)!.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
             {:else}
               <span class="note" aria-live="polite">{w('working', { name: working?.file.name ?? '' })}</span>
             {/if}

@@ -30,8 +30,8 @@
 
   const w = words({
     en: {
-      drop: 'Drop SVG files here',
-      dropHint: 'or tap to pick them; several at once give a ZIP',
+      drop: 'Drop SVG files here, or choose them',
+      dropHint: 'Several at once.',
       add: 'Add more SVGs',
       pasteLabel: 'SVG markup',
       pastePh: 'Or paste the markup: <svg …>…</svg>',
@@ -40,7 +40,8 @@
       notSvg: '{name} isn’t an SVG.',
       unreadable: 'Line {line}, column {column}: {reason}.',
       unreadableName: '{name} can’t be read: line {line}, column {column}, {reason}.',
-      working: 'Optimising {name} …',
+      failed: 'Couldn’t optimise {name}.',
+      working: 'Optimising {name}…',
       show: 'Show {name}',
       before: 'Before',
       after: 'After',
@@ -79,8 +80,8 @@
       pasted: 'pasted',
     },
     de: {
-      drop: 'SVG-Dateien hier ablegen',
-      dropHint: 'oder tippen, um sie auszuwählen; mehrere auf einmal ergeben ein ZIP',
+      drop: 'SVG-Dateien hier ablegen oder auswählen',
+      dropHint: 'Mehrere auf einmal.',
       add: 'Weitere SVGs hinzufügen',
       pasteLabel: 'SVG-Code',
       pastePh: 'Oder den Code einfügen: <svg …>…</svg>',
@@ -89,7 +90,8 @@
       notSvg: '{name} ist kein SVG.',
       unreadable: 'Zeile {line}, Spalte {column}: {reason}.',
       unreadableName: '{name} lässt sich nicht lesen: Zeile {line}, Spalte {column}, {reason}.',
-      working: '{name} wird optimiert …',
+      failed: '{name} ließ sich nicht optimieren.',
+      working: '{name} wird optimiert…',
       show: '{name} zeigen',
       before: 'Vorher',
       after: 'Nachher',
@@ -117,7 +119,7 @@
       prettyHint: 'Ein Element pro Zeile: lesbar, etwas größer',
       markup: 'Code',
       markupOf: 'Der optimierte Code',
-      cut: 'Zu sehen sind die ersten {size}; Kopieren und Sichern haben alles.',
+      cut: 'Zu sehen sind die ersten {size}; Kopieren und Speichern haben alles.',
       uri: 'Data-URI',
       uriOf: 'Die Data-URI',
       url: 'URL-kodiert',
@@ -209,18 +211,25 @@
   // The worker, started with the first drawing; answers come back by id.
   let worker: Worker | null = null;
   let seq = 0;
-  const waiting = new Map<number, (a: Answer['result']) => void>();
+  const waiting = new Map<number, { resolve: (a: Answer['result']) => void; reject: (e: Error) => void }>();
   function optimise(svg: string, opts: Options): Promise<Answer['result']> {
     if (!worker) {
       worker = new Worker(new URL('./svgo.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e: MessageEvent<Answer>) => {
-        waiting.get(e.data.id)?.(e.data.result);
+        waiting.get(e.data.id)?.resolve(e.data.result);
         waiting.delete(e.data.id);
+      };
+      // A worker that fails lets every waiting file go with a failure; the next one starts afresh.
+      worker.onerror = () => {
+        for (const job of waiting.values()) job.reject(new Error('worker'));
+        waiting.clear();
+        worker?.terminate();
+        worker = null;
       };
     }
     const id = ++seq;
-    return new Promise((resolve) => {
-      waiting.set(id, resolve);
+    return new Promise((resolve, reject) => {
+      waiting.set(id, { resolve, reject });
       worker!.postMessage({ id, svg, options: $state.snapshot(opts) } satisfies Job);
     });
   }
@@ -256,7 +265,7 @@
   const current = $derived(entries.find((e) => e.file === chosen) ?? entries[0]);
   const done = $derived(current ? jobs.get(current.file) : undefined);
   const made = $derived(done?.value);
-  const problem = $derived(done?.error as Problem | undefined);
+  const problem = $derived(done?.error && 'line' in (done.error as object) ? (done.error as Problem) : undefined);
   const beforeBytes = $derived(current ? current.file.size : 0);
 
   let afterUrl = $state<string | null>(null);
@@ -354,6 +363,8 @@
               {#if totals}<span class="note">{w('all', { n: entries.length, before: formatBytes(totals.before, mark), after: formatBytes(totals.after, mark) })}</span>{/if}
             {:else if problem}
               <span class="note bad" role="alert">{w('unreadableName', { name: current.file.name, line: problem.line, column: problem.column, reason: problem.reason })}</span>
+            {:else if done?.error}
+              <span class="note bad" role="alert">{w('failed', { name: current.file.name })}</span>
             {:else}
               <span class="note" aria-live="polite">{w('working', { name: current.file.name })}</span>
             {/if}

@@ -69,7 +69,7 @@ export const TOOLS = [
     gives: { en: 'The same format', de: 'Dasselbe Format' },
     words: ['zuschneiden', 'skalieren', 'crop', 'resize', 'größe', 'size', 'square', 'quadrat', 'profilbild', 'avatar', 'pixel'],
     accepts: ['image/*', '.heic', '.heif'],
-    shared: ['photoFormat', 'quality', 'stripLocation', 'units', 'names'],
+    shared: ['photoFormat', 'quality', 'stripLocation', 'units', 'names', 'zipFrom'],
   },
   {
     id: 'location', chip: 'photo', no: 104, path: 'remove-location',
@@ -362,7 +362,7 @@ export const TOOLS = [
     gives: { en: 'SVG · PNG', de: 'SVG · PNG' },
     words: ['qr', 'wlan', 'wifi', 'barcode', 'scannen', 'scan', 'code', 'visitenkarte', 'vcard', 'kontakt'],
     accepts: ['link', 'image/*'],
-    shared: ['names'],
+    shared: [],
   },
   {
     id: 'password', chip: 'scratch', no: 402, path: 'password',
@@ -493,7 +493,7 @@ export const TOOLS = [
     gives: { en: 'Holidays · leave to take', de: 'Feiertage · Urlaub zum Nehmen' },
     words: ['brückentage', 'bridge days', 'brückentag', 'feiertage', 'holidays', 'public holidays', 'urlaub', 'leave', 'vacation', 'urlaubsplanung', 'urlaub planen', 'plan leave', 'bundesland', 'state', 'ostern', 'easter', 'pfingsten', 'fronleichnam', 'frei', 'days off', 'kalender', 'calendar'],
     accepts: [],
-    shared: ['week'],
+    shared: ['week', 'homeZone'],
   },
   {
     id: 'sun', chip: 'numbers', no: 511, path: 'sun-and-moon',
@@ -503,7 +503,7 @@ export const TOOLS = [
     gives: { en: 'Times · the moon', de: 'Zeiten · der Mond' },
     words: ['sonne', 'sun', 'sonnenaufgang', 'sunrise', 'sonnenuntergang', 'sunset', 'goldene stunde', 'golden hour', 'blaue stunde', 'blue hour', 'dämmerung', 'twilight', 'mond', 'moon', 'vollmond', 'full moon', 'neumond', 'new moon', 'mondphase', 'moon phase', 'tageslicht', 'daylight', 'fotografie', 'photography'],
     accepts: ['date'],
-    shared: [],
+    shared: ['homeZone'],
   },
   // 600 Audio
   {
@@ -544,7 +544,7 @@ export const TOOLS = [
     gives: { en: 'WAV · MP3', de: 'WAV · MP3' },
     words: ['lautheit', 'loudness', 'lufs', 'lautstärke', 'volume', 'normalisieren', 'normalize', 'normalise', 'true peak', 'peak', 'ebu r128', 'r128', 'spotify', 'apple music', 'youtube', 'podcast', 'mastering', 'pegel', 'level', 'dbtp', 'lauter', 'louder'],
     accepts: ['audio/*', 'video/*'],
-    shared: ['names'],
+    shared: ['names', 'zipFrom'],
   },
   {
     id: 'tuner', chip: 'audio', no: 605, path: 'tuner-and-metronome',
@@ -797,7 +797,7 @@ export const TOOLS = [
     gives: { en: 'Rows · CSV · JSON · SQLite', de: 'Zeilen · CSV · JSON · SQLite' },
     words: ['sqlite', 'sqlite3', 'datenbank', 'database', 'db', 'sql', 'query', 'abfrage', 'tabelle', 'table', 'select', 'schema', 'browser', 'viewer', 'export', 'csv', 'json'],
     accepts: ['.sqlite', '.sqlite3', '.db', '.db3', 'application/vnd.sqlite3', 'application/x-sqlite3'],
-    shared: ['csv'],
+    shared: ['csv', 'names'],
   },
   {
     id: 'svgo', chip: 'dev', no: 915, path: 'optimise-an-svg',
@@ -807,7 +807,7 @@ export const TOOLS = [
     gives: { en: 'SVG · data URI', de: 'SVG · Data-URI' },
     words: ['svg', 'svgo', 'optimieren', 'optimise', 'optimize', 'minify', 'minifizieren', 'kleiner', 'smaller', 'data uri', 'data url', 'base64', 'icon', 'vektor', 'vector', 'inkscape', 'figma', 'illustrator', 'css'],
     accepts: ['.svg', 'image/svg+xml', 'svg'],
-    shared: ['names'],
+    shared: ['names', 'zipFrom'],
   },
   {
     id: 'scale', chip: 'dev', no: 916, path: 'colour-scale',

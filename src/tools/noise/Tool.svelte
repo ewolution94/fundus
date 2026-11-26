@@ -10,7 +10,8 @@
 <script lang="ts">
   import { Play, Square } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
-  import { words, locale } from '../../lib/i18n.svelte.ts';
+  import { words } from '../../lib/i18n.svelte.ts';
+  import { shared } from '../../lib/settings.svelte.ts';
   import { formatNumber } from '../../lib/numbers.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { unlockAudio } from '../../lib/sound.ts';
@@ -78,7 +79,7 @@
       off: 'Aus',
       timerNote: 'Minuten. Die letzten 30 Sekunden blenden aus.',
       idle: 'Nichts spielt, bis du auf Abspielen tippst.',
-      making: 'Der Klang entsteht …',
+      making: 'Der Klang entsteht…',
       playing: '{name} spielt.',
       stopsIn: 'Stoppt in',
       fading: 'Blendet aus.',
@@ -122,7 +123,7 @@
     const top = Math.max(...shape.bands);
     return shape.bands.map((d, i) => `${xOf(THIRDS[i]).toFixed(2)},${(Math.min(1, (top - d) / RANGE) * 100).toFixed(2)}`).join(' ');
   });
-  const mark = $derived(locale() === 'de' ? 'comma' : 'point');
+  const mark = $derived(shared.decimal);
   const slopeText = $derived.by(() => {
     const n = Math.round(shape.slope * 2) / 2;
     if (kind === 'rain') {

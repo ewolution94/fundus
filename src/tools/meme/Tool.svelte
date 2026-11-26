@@ -63,7 +63,7 @@
       preview: 'Preview of the meme',
     },
     de: {
-      drop: 'Ein Foto hier ablegen oder auswählen',
+      drop: 'Foto hier ablegen oder auswählen',
       dropHint: 'JPG, HEIC, PNG, WebP. Ein Screenshot geht auch.',
       another: 'Anderes Foto nehmen',
       oneAtATime: 'Ein Foto nach dem anderen: {name} ist offen.',
@@ -484,11 +484,6 @@
     font-family: var(--mono);
     font-size: 13px;
     color: var(--ink-2);
-  }
-
-  .change {
-    margin-left: 6px;
-    font-size: 13px;
   }
 
   dt label {

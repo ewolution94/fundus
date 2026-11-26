@@ -7,6 +7,7 @@
 
 import DOMPurify, { type Config } from 'dompurify';
 import { forMail, localPicture, tidy } from './markdown.ts';
+import { copyHtml } from '../../lib/save.ts';
 
 const BASE: Config = {
   FORBID_TAGS: ['style', 'form', 'audio', 'video', 'source', 'track', 'picture', 'iframe', 'object', 'embed', 'svg', 'math', 'link', 'meta', 'base'],
@@ -64,47 +65,5 @@ export function mailHtml(html: string): string {
   return doc.body.innerHTML;
 }
 
-/**
- * Formatted text on the clipboard: HTML and plain text together, so a mail or Word takes the
- * formatting and a plain field the Markdown. Where the clipboard can't take HTML, the old way: a
- * selection of the formatted text, copied. Returns how it went.
- */
-export async function copyFormatted(html: string, plain: string): Promise<'formatted' | 'plain' | 'failed'> {
-  try {
-    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('no ClipboardItem');
-    await navigator.clipboard.write([
-      new ClipboardItem({
-        'text/html': new Blob([html], { type: 'text/html' }),
-        'text/plain': new Blob([plain], { type: 'text/plain' }),
-      }),
-    ]);
-    return 'formatted';
-  } catch {
-    // Only sanitised HTML with the text's own pictures reaches the page here.
-    const box = document.createElement('div');
-    box.contentEditable = 'true';
-    box.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;white-space:pre-wrap';
-    box.innerHTML = previewHtml(html, 'picture').html;
-    document.body.append(box);
-    const range = document.createRange();
-    range.selectNodeContents(box);
-    const sel = getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(range);
-    let ok = false;
-    try {
-      ok = document.execCommand('copy');
-    } catch {
-      ok = false;
-    }
-    sel?.removeAllRanges();
-    box.remove();
-    if (ok) return 'formatted';
-    try {
-      await navigator.clipboard.writeText(plain);
-      return 'plain';
-    } catch {
-      return 'failed';
-    }
-  }
-}
+/** Formatted text on the clipboard (`copyHtml`), with the Markdown's own pictures in the fallback. */
+export const copyFormatted = (html: string, plain: string) => copyHtml(html, plain, previewHtml(html, 'picture').html);

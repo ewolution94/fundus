@@ -58,11 +58,12 @@
       notPhoto: '{name} isn’t a photo this browser can open.',
       working: 'Hiding it…',
       reading: 'Reading the photo…',
-      failed: 'Couldn’t save {name}.',
+      failed: 'Couldn’t hide the parts in {name}.',
+      another: 'Use another photo',
     },
     de: {
-      drop: 'Ein Foto hier ablegen oder auswählen',
-      dropHint: 'JPG, HEIC, PNG, WebP. Ein Bildschirmfoto geht auch.',
+      drop: 'Foto hier ablegen oder auswählen',
+      dropHint: 'JPG, HEIC, PNG, WebP. Ein Screenshot geht auch.',
       oneAtATime: 'Ein Foto nach dem anderen: {name} ist offen.',
       hint: 'Zieh auf dem Foto, um eine Stelle abzudecken. Zieh ein Feld, um es zu verschieben, an den Ecken für die Größe.',
       hide: 'Verbergen mit',
@@ -90,7 +91,8 @@
       notPhoto: '{name} ist kein Foto, das dieser Browser öffnen kann.',
       working: 'Wird verborgen…',
       reading: 'Das Foto wird gelesen…',
-      failed: '{name} ließ sich nicht speichern.',
+      failed: 'In {name} ließen sich die Stellen nicht verbergen.',
+      another: 'Anderes Foto nehmen',
     },
   });
 
@@ -298,7 +300,7 @@
         {/if}
       </div>
       <FileRow name={photo.file.name} thumb={photo.thumb} meta={`${photo.width} × ${photo.height} · ${formatBytes(photo.file.size, mark)}`} onremove={close} />
-      <DropWell accept="image/*,.heic,.heif" compact title={w('drop')} onfiles={open} />
+      <DropWell accept="image/*,.heic,.heif" compact title={w('another')} onfiles={open} />
     {:else}
       <DropWell accept="image/*,.heic,.heif" title={w('drop')} hint={w('dropHint')} onfiles={open} />
     {/if}
@@ -399,8 +401,4 @@
     font-weight: 600;
   }
 
-  .change {
-    margin-left: 6px;
-    font-size: 13px;
-  }
 </style>

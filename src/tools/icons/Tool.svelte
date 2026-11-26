@@ -397,9 +397,9 @@
           </figure>
         </div>
       {:else if done?.error}
-        <p class="note bad" role="alert">{w('failed')}</p>
+        <p class="note bad">{w('failed')}</p>
       {:else}
-        <p class="note" aria-live="polite">{w('working')}</p>
+        <p class="note">{w('working')}</p>
       {/if}
     {/if}
   </div>
@@ -464,14 +464,14 @@
       {#if picture}
         <div>
           <dt>{w('result')}</dt>
-          <dd>
+          <dd aria-live="polite">
             {#if made}
               <div class="big"><b>{formatBytes(made.zip.blob.size, mark)}</b></div>
               <span class="note">{w('inZip', { n: made.files.length })}</span>
             {:else if done?.error}
-              <span class="note bad">{w('failed')}</span>
+              <span class="note bad" role="alert">{w('failed')}</span>
             {:else}
-              <span class="note" aria-live="polite">{w('working')}</span>
+              <span class="note">{w('working')}</span>
             {/if}
           </dd>
         </div>

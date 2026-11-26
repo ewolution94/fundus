@@ -81,7 +81,7 @@
       v4: 'v4, zufällig',
       v7: 'v7, nach Zeit',
       v4Note: 'Jede aus 122 zufälligen Bits.',
-      v7Note: 'Erst die Zeit in Millisekunden, dann Zufall: Sie sortieren sich in der Reihenfolge, in der sie entstanden.',
+      v7Note: 'Erst die Zeit in Millisekunden, dann Zufall: so sortieren sie sich in der Reihenfolge, in der sie entstanden.',
       count: 'Wie viele',
       clamped: 'Von 1 bis 100: es werden {n}.',
       case: 'Schreibung',

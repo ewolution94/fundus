@@ -176,7 +176,7 @@
             ]}
             onchange={(v) => setShared('units', v, v === 'metric' ? w('nowMetric') : w('nowImperial'), t('tool.undo'))}
           />
-          <SharedNote chip="numbers" />
+          <SharedNote setting="units" />
         </dd>
       </div>
     </dl>

@@ -175,7 +175,7 @@
       {#if !said}
         <p class="note">{w('empty')}</p>
       {:else if 'error' in said}
-        <p class="note bad">{said.error === 'nan' ? w('nan') : w('range', { max: formatMoney(MAX, mark) })}</p>
+        <p class="note bad" role="alert">{said.error === 'nan' ? w('nan') : w('range', { max: formatMoney(MAX, mark) })}</p>
       {:else}
         <p class="text" lang={lang}><span class="answer">{breakable(said.words)}</span></p>
         {#if rounded}<p class="note">{w('rounded')}</p>{/if}
@@ -230,7 +230,7 @@
               <div class="pair"><b class="roman">{fromNumeral.value}</b><CopyButton text={String(fromNumeral.value)} /></div>
               {#if !fromNumeral.valid}<span class="note">{w('usually', { canonical: fromNumeral.canonical })}</span>{/if}
             {:else if fromNumeral}
-              <span class="note bad">{fromNumeral.error === 'letters' ? w('letters') : w('numeralOut')}</span>
+              <span class="note bad" role="alert">{fromNumeral.error === 'letters' ? w('letters') : w('numeralOut')}</span>
             {:else}
               <span class="note">{w('numeralEmpty')}</span>
             {/if}

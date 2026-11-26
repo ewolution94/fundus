@@ -28,7 +28,7 @@
       tilt: 'front to back {b}° · side to side {g}°',
       accel: '{a} m/s² with gravity',
       none: 'No readings arrived: this device has no motion sensors, or the browser doesn’t share them.',
-      denied: 'The sensors weren’t allowed. Allow motion and orientation access for this site in the browser’s settings.',
+      denied: 'The sensors weren’t allowed. Allow motion and orientation access for this site in the browser’s settings, then reload.',
       result: 'orientation {o}, motion {m}',
     },
     de: {
@@ -43,7 +43,7 @@
       tilt: 'vorn–hinten {b}° · seitlich {g}°',
       accel: '{a} m/s² mit Schwerkraft',
       none: 'Keine Messwerte: dieses Gerät hat keine Bewegungssensoren, oder der Browser gibt sie nicht weiter.',
-      denied: 'Die Sensoren wurden nicht erlaubt. Erlaub Bewegung und Ausrichtung für diese Seite in den Browser-Einstellungen.',
+      denied: 'Die Sensoren wurden nicht erlaubt. Erlaub Bewegung und Ausrichtung für diese Seite in den Browser-Einstellungen und lade neu.',
       result: 'Ausrichtung {o}, Bewegung {m}',
     },
   });
@@ -129,7 +129,7 @@
     </div>
   </dl>
   {#if phase === 'listening'}<p class="note" aria-live="polite">{w('listening')}</p>{/if}
-  {#if phase === 'done' && !orient && !moves}<p class="note" role="status">{denied ? w('denied') : w('none')}</p>{/if}
+  {#if phase === 'done' && !orient && !moves}{#if denied}<p class="note bad" role="alert">{w('denied')}</p>{:else}<p class="note" role="status">{w('none')}</p>{/if}{/if}
 {/if}
 
 <style>

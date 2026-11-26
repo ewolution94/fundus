@@ -210,7 +210,13 @@
       problem = w(loaded ? 'noChanges' : 'broken', { name: f.name });
       return;
     }
-    const found = await survey(loaded);
+    let found: Awaited<ReturnType<typeof survey>>;
+    try {
+      found = await survey(loaded);
+    } catch {
+      problem = w('broken', { name: f.name });
+      return;
+    }
     close();
     file = f;
     lib = loaded;
