@@ -26,7 +26,13 @@
   const TEXT = 'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"])';
   // Read once focus has settled: a page leaving drops focus while it's being taken down.
   $effect(() => {
-    const read = () => queueMicrotask(() => (typing = !!document.activeElement?.matches(TEXT)));
+    // The focused element, inside a component's shadow root too (the colour picker's hex field).
+    const deep = () => {
+      let a = document.activeElement;
+      while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+      return a;
+    };
+    const read = () => queueMicrotask(() => (typing = !!deep()?.matches(TEXT)));
     addEventListener('focusin', read);
     addEventListener('focusout', read);
     return () => {

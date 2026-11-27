@@ -38,6 +38,8 @@ async function pdfjsIndex(): Promise<string> {
   return JSON.stringify(files);
 }
 function pdfjsFiles(): Plugin {
+  // The build's own folder: dist/, or a test port's (tests/e2e/run.mjs --prod).
+  let outDir = path.resolve('dist');
   return {
     name: 'fundus-pdfjs-files',
     configureServer(server) {
@@ -60,9 +62,12 @@ function pdfjsFiles(): Plugin {
         }
       });
     },
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
     async closeBundle() {
-      for (const dir of PDFJS_DIRS) await cp(path.join(PDFJS, dir), path.resolve('dist/pdfjs', dir), { recursive: true });
-      await writeFile(path.resolve('dist/pdfjs/index.json'), await pdfjsIndex());
+      for (const dir of PDFJS_DIRS) await cp(path.join(PDFJS, dir), path.join(outDir, 'pdfjs', dir), { recursive: true });
+      await writeFile(path.join(outDir, 'pdfjs/index.json'), await pdfjsIndex());
     },
   };
 }

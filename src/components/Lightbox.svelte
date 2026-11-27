@@ -87,19 +87,23 @@
     </div>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="stage" class:actual bind:clientWidth={stageW} bind:clientHeight={stageH} onclick={(e) => e.target === e.currentTarget && close()} onpointerdown={down} onpointerup={up}>
-      <img
-        src={item.url}
-        alt={item.label}
-        draggable="false"
-        class:sharp={!actual && fitted?.sharp}
-        style:width={!actual && fitted ? `${fitted.w}px` : null}
-        style:height={!actual && fitted ? `${fitted.h}px` : null}
-        ondblclick={() => (actual = !actual)}
-        onload={(e) => {
-          const img = e.currentTarget as HTMLImageElement;
-          size = { w: img.naturalWidth, h: img.naturalHeight };
-        }}
-      />
+      {#if item.url}
+        <img
+          src={item.url}
+          alt={item.label}
+          draggable="false"
+          class:sharp={!actual && fitted?.sharp}
+          style:width={!actual && fitted ? `${fitted.w}px` : null}
+          style:height={!actual && fitted ? `${fitted.h}px` : null}
+          ondblclick={() => (actual = !actual)}
+          onload={(e) => {
+            const img = e.currentTarget as HTMLImageElement;
+            size = { w: img.naturalWidth, h: img.naturalHeight };
+          }}
+        />
+      {:else}
+        <p class="wait" aria-live="polite">{item.failed ? t('lightbox.failed') : t('lightbox.drawing')}</p>
+      {/if}
     </div>
     {#if many}
       <button type="button" class="btn nav prev" onclick={() => step(-1)} aria-label={t('lightbox.prev')}><ChevronLeft aria-hidden="true" /></button>
@@ -199,6 +203,11 @@
     /* Transparent parts on a checkerboard. */
     background: repeating-conic-gradient(#d8d8d4 0 25%, #f4f4f1 0 50%) 0 0 / 16px 16px;
     user-select: none;
+  }
+
+  .wait {
+    color: #a8a8a2;
+    font-size: 14px;
   }
 
   img.sharp {

@@ -6,6 +6,8 @@
  */
 
 export type Source = string | Blob | HTMLCanvasElement | HTMLImageElement | SVGSVGElement;
+/** A piece drawn only when it's shown (a PDF's page at full size): the set opens at once. */
+export type Later = () => Promise<Source>;
 
 export interface Shown {
   url: string;
@@ -13,10 +15,13 @@ export interface Shown {
   label: string;
   /** Made here, so let go of when the lightbox closes. */
   owned: boolean;
+  /** Still to draw; `url` is empty until it is. */
+  later?: Later;
+  failed?: boolean;
 }
 
 export interface Piece {
-  source: Source;
+  source: Source | Later;
   label?: string;
 }
 
@@ -49,9 +54,14 @@ export async function show(pieces: Piece | Piece[], index = 0) {
   const list = Array.isArray(pieces) ? pieces : [pieces];
   const items: Shown[] = [];
   for (const [i, p] of list.entries()) {
+    const label = p.label ?? (list.length > 1 ? String(i + 1) : '');
+    if (typeof p.source === 'function') {
+      items.push({ url: '', owned: false, label, later: p.source });
+      continue;
+    }
     try {
       const { url, owned } = await urlOf(p.source);
-      items.push({ url, owned, label: p.label ?? (list.length > 1 ? String(i + 1) : '') });
+      items.push({ url, owned, label });
     } catch {
       // A piece that can't be shown is left out.
     }
@@ -61,6 +71,26 @@ export async function show(pieces: Piece | Piece[], index = 0) {
   lightbox.items = items;
   lightbox.index = Math.min(Math.max(0, index), items.length - 1);
   lightbox.open = true;
+  void load(lightbox.index);
+}
+
+/** Draws a piece that waits to be drawn; a lightbox closed or reopened meanwhile lets go of it. */
+async function load(i: number) {
+  const item = lightbox.items[i];
+  if (!item?.later) return;
+  const later = item.later;
+  item.later = undefined;
+  try {
+    const { url, owned } = await urlOf(await later());
+    if (lightbox.items[i] !== item) {
+      if (owned) URL.revokeObjectURL(url);
+      return;
+    }
+    item.url = url;
+    item.owned = owned;
+  } catch {
+    if (lightbox.items[i] === item) item.failed = true;
+  }
 }
 
 /** Closes it and lets go of the pictures made for it. */
@@ -70,7 +100,11 @@ export function close() {
   lightbox.open = false;
 }
 
+/** One on or back in a set; the one after that is drawn ahead, so stepping on feels instant. */
 export function step(by: number) {
   const n = lightbox.items.length;
-  if (n > 1) lightbox.index = (lightbox.index + by + n) % n;
+  if (n < 2) return;
+  lightbox.index = (lightbox.index + by + n) % n;
+  void load(lightbox.index);
+  void load((lightbox.index + by + n) % n);
 }

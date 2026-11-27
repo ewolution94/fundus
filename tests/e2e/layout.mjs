@@ -28,9 +28,14 @@ export function audit() {
     return false;
   };
   const hidden = (el) => {
+    // Skipped content (inside a closed <details>, content-visibility: hidden) keeps its boxes in
+    // Chromium but isn't shown.
+    if (el.checkVisibility && !el.checkVisibility()) return true;
     for (let e = el; e && e !== document.body; e = e.parentElement) {
       const s = getComputedStyle(e);
       if (s.visibility === 'hidden' || s.opacity === '0' || s.display === 'none') return true;
+      // The body of a closed <details>: laid out but not shown.
+      if (e.parentElement instanceof HTMLDetailsElement && !e.parentElement.open && e.tagName !== 'SUMMARY') return true;
       // Read out only: a box of a pixel, or clipped to nothing.
       if (s.position === 'absolute' && (s.clip !== 'auto' || s.clipPath.startsWith('inset(50%'))) return true;
       const r = e.getBoundingClientRect();
@@ -41,7 +46,7 @@ export function audit() {
   /** What of a box can be seen: cut by every box above it that clips or scrolls. */
   const visible = (el, r) => {
     let { left, right, top, bottom } = r;
-    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
       const s = getComputedStyle(e);
       if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
       const b = e.getBoundingClientRect();
@@ -52,7 +57,7 @@ export function audit() {
   };
   /** The nearest box that cuts off what sticks out of it sideways, and whether it scrolls instead. */
   const clipper = (el) => {
-    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
       const x = getComputedStyle(e).overflowX;
       if (x === 'auto' || x === 'scroll') return { box: e, scrolls: true };
       if (x === 'hidden' || x === 'clip') return { box: e, scrolls: false };

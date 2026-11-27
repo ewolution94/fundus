@@ -1,5 +1,7 @@
 // F-301 Count words: live counts as you type, emoji and compounds, a dropped .txt, Copy, the home.
 
+import { LANGS, NAME, TEXT, dropNamed, fits, language } from './text-long.mjs';
+
 const val = (page, label) => page.locator('.line', { has: page.locator('.lab', { hasText: new RegExp(`^${label}$`) }) }).locator('.val');
 
 export default {
@@ -92,5 +94,20 @@ export default {
     await open('/count-words');
     await drop('notes.txt');
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with a long text, long words and a long file name, in English and German'(t) {
+    const { open, page, sees, shot } = t;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/count-words');
+      // A book's worth: six-digit counts, hours of reading.
+      await dropNamed(page, `${NAME}.txt`, TEXT.repeat(1200));
+      await sees(NAME);
+      await page.waitForFunction(() => !/…/.test(document.querySelector('main')?.textContent ?? ''));
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+    }
   },
 };

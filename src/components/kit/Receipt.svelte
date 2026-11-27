@@ -38,4 +38,14 @@
     text-transform: uppercase;
     color: var(--ink-2);
   }
+
+  /* A long title or note (a file's name) breaks rather than widen the page. */
+  h3 > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  h3 > span + span {
+    text-align: right;
+  }
 </style>

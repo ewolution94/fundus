@@ -13,6 +13,8 @@
  * back and asks; Leave then goes on to where back was going.
  */
 
+import { untrack } from 'svelte';
+
 export const leave = $state({ work: false, asking: false });
 
 /** The tool's own history entry, kept to put the guard back with the same state. */
@@ -24,9 +26,10 @@ const unload = (e: BeforeUnloadEvent) => {
   e.returnValue = '';
 };
 
-/** There's work in the tool now. */
+/** There's work in the tool now. Reads its own state untracked: an effect may call it (the tool page's
+ *  does), and must not come to depend on what it writes. */
 export function mark() {
-  if (leave.work) return;
+  if (untrack(() => leave.work)) return;
   leave.work = true;
   addEventListener('beforeunload', unload);
   const state = (history.state ?? {}) as Record<string, unknown>;
@@ -38,7 +41,7 @@ export function mark() {
 
 /** The work is gone (the tool closed, or was emptied). The guard entry stays; the router steps over it. */
 export function clear() {
-  if (!leave.work) return;
+  if (!untrack(() => leave.work)) return;
   leave.work = false;
   removeEventListener('beforeunload', unload);
   if (answer) answered(false);
@@ -46,7 +49,7 @@ export function clear() {
 
 /** Is it fine to leave? Yes when there's no work; otherwise the dialog asks, and Leave clears it. */
 export function mayLeave(): Promise<boolean> {
-  if (!leave.work) return Promise.resolve(true);
+  if (!untrack(() => leave.work)) return Promise.resolve(true);
   if (answer) return Promise.resolve(false);
   leave.asking = true;
   return new Promise((resolve) => {

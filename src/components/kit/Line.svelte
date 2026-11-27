@@ -1,8 +1,9 @@
 <!--
   One line of a receipt: what it is, a dotted leader, the value in mono, and Copy. `hl` puts the
   value under the highlighter (the answer), `total` sets the line heavier. A value too long to sit
-  beside its label goes onto a line of its own below it, at the right (a flex row that wraps), and
-  one too long for even that breaks between digits; nothing runs over the label. `wrap` lets a value
+  beside its label goes onto a line of its own below it, at the right, with its Copy (a flex row that
+  wraps); Copy goes under it when even that is too narrow, and a value too long for a line breaks
+  between digits. Nothing runs over the label. `wrap` lets a value
   made of words (a CSS colour code) break at its spaces first, a size smaller on a phone.
 -->
 <script lang="ts">
@@ -25,8 +26,10 @@
 <div class="line" class:answer={hl} class:total class:wrap>
   <span class="lab">{label}</span>
   <span class="lead" aria-hidden="true"></span>
-  <span class="val">{value}</span>
-  {#if copy !== null}<CopyButton text={copy ?? value} />{:else}<span></span>{/if}
+  <span class="end">
+    <span class="val">{value}</span>
+    {#if copy !== null}<CopyButton text={copy ?? value} />{/if}
+  </span>
 </div>
 
 <style>
@@ -44,11 +47,12 @@
     border-bottom: 0;
   }
 
+  /* A label can be typed (a person's name in a bill): one long word breaks rather than widen it. */
   .lab {
     font-size: 15px;
     font-weight: 600;
     min-width: 0;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   /* The leader fills what's left of the label's line; when the value wraps under it, it runs to
@@ -60,8 +64,20 @@
     opacity: 0.6;
   }
 
-  .val {
+  /* The value and its Copy, at the right: together on the label's line when they fit, on a line of
+     their own below it when they don't, Copy under the value when even that is too narrow. */
+  .end {
     margin-left: auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+
+  .val {
     min-width: 0;
     font-family: var(--mono);
     font-size: 15px;
@@ -80,7 +96,7 @@
     }
   }
 
-  .line > :global(:last-child) {
+  .end > :global(:last-child:not(.val)) {
     flex: none;
   }
 

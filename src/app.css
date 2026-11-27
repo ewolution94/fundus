@@ -287,6 +287,10 @@ select {
   letter-spacing: 0;
   color: var(--ink-2);
   font-size: 13px;
+  /* A file's name here breaks rather than widen the page. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 /* The spec: label left in mono caps, the control right, ruled. */
@@ -310,6 +314,8 @@ select {
   font-size: 10px;
   text-transform: uppercase;
   color: var(--ink-2);
+  /* A long German label in the narrow column hyphenates (FEHLER-KORREKTUR) before it breaks anywhere. */
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -380,6 +386,12 @@ select {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.plate figcaption > * {
+  /* A long file name breaks rather than widen the page (a flex item keeps its longest word otherwise). */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .plate figcaption code {

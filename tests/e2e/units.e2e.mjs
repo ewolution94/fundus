@@ -7,6 +7,20 @@ const metricFirst = (page) =>
     if (!localStorage.getItem('fundus:shared')) localStorage.setItem('fundus:shared', JSON.stringify({ units: 'metric', decimal: 'point' }));
   });
 
+const HUGE = '333333333333333';
+/** Every number field on the page, fifteen digits. */
+const fillHuge = async (page) => {
+  for (const f of await page.locator('main input[inputmode="decimal"], main input[inputmode="numeric"]').all()) if (await f.isVisible()) await f.fill(HUGE);
+};
+/** Picks each option of a radio group in turn and runs `then` with it. */
+const eachOf = async (page, group, then) => {
+  const radios = page.getByRole('radiogroup', { name: group }).getByRole('radio');
+  for (let i = 0; i < (await radios.count()); i++) {
+    await radios.nth(i).click();
+    await then(i);
+  }
+};
+
 export default {
   async 'kilometres to everything, miles marked'({ page, open, fill, assert, text, shot }) {
     await metricFirst(page);
@@ -162,5 +176,22 @@ export default {
     await choose('Kind', 'Kitchen');
     await page.getByLabel('Ingredient', { exact: true }).selectOption('powdered');
     await fitsPhone();
+  },
+
+  async 'fits a phone with fifteen digits, every kind and its last unit, in English and German'({ page, open, fitsPhone, shot }) {
+    for (const lang of ['en', 'de']) {
+      await open('/convert-units');
+      await page.evaluate((language) => localStorage.setItem('fundus:prefs', JSON.stringify({ language })), lang);
+      await page.reload();
+      await page.waitForSelector('main[data-ready]');
+      await eachOf(page, lang === 'en' ? 'Kind' : 'Art', async () => {
+        await fillHuge(page);
+        await fitsPhone();
+        const unit = page.locator('main select.pick').first();
+        await unit.selectOption({ index: (await unit.locator('option').count()) - 1 });
+        await fitsPhone();
+      });
+      await shot(`huge-${lang}-390`, 390);
+    }
   },
 };

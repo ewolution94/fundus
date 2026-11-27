@@ -112,8 +112,9 @@ screen region: the choice, or the answer. No other colour, no shadows, no rounde
 | `Seg` | A choice of a few (radios): `label`, `value`, `options [{ value, label, disabled?, title? }]`, `onchange`, `large` for a tool's main mode |
 | `Check` | On or off (a switch): `checked`, `label`, `hint`, `onchange` |
 | `NumIn` | A number to type, big and underlined: `value` (the text as typed), `label`, `unit`, `prefix`, `size` ('big' or 'mid'), `width`, `oninput`. Read it with `parseNumber()` |
-| `Receipt` + `Line` | Results as a receipt: `Line label value copy hl total wrap`; `copy` is what Copy copies (a plain number), `null` for no Copy; `wrap` lets a long value (a CSS colour code) break inside its line |
-| `ColourIn` | A colour to pick: the native picker as a 40 px square swatch with the hex beside it in mono. `value` ('#rrggbb'), `label`, `oninput(hex)`, `id` |
+| `Receipt` + `Line` | Results as a receipt: `Line label value copy hl total wrap`; `copy` is what Copy copies (a plain number), `null` for no Copy. A value too long for its label's line goes below it at the right, and breaks between digits if even that's too narrow; `wrap` lets a value made of words (a CSS colour code) break at its spaces first |
+| `Enlarge` | The lightbox's button (`lib/lightbox.svelte.ts`): a square at the top right of a preview's box (`.plate > .frame` is `position: relative`), `inline` to set it in a row. `of()` gives `{ source, label }` (a URL, Blob, canvas, `<img>` or `<svg>`) or `{ pieces, index }` for a set it steps through. Every preview of a picture, page or drawing has one; where a click on the preview does nothing else, the preview opens it too (Make icons) |
+| `ColourIn` | A colour to pick: one button (swatch, hex in mono, the palette mark) that opens Folio's `<ewo-colour-picker>` in a panel: under it on a computer, the screen's width on a phone; Done, a tap outside or Esc closes it. `value` ('#rrggbb'), `label`, `oninput(hex)`, `id`; `caption` (a word on the button, "Own"), `bare` (no hex, beside a field that shows it), `chosen` (the marker ring), `onopen`. A picker shown inline is `<ewo-colour-picker nofield>` (Colours) |
 | `PlaceIn` | A city to find (one list in `lib/cities.ts`, the search in `lib/places.ts`, other names and spellings too): `label`, `placeholder`, `meta(place)` for its line, `onpick(place, guessedFrom?)`, `zones` (bare IANA zones as places, Time zones), `coords` (typed coordinates, Sun & moon), `id` |
 | `DateIn` (`tools/dates/DateIn.svelte`) | A date, or with `type="time"` a time of day, in the one look: `value`, `label`, `oninput`, `today` + `todayLabel` for a Today link, `hint` for a short line beside it |
 | `CopyButton` | Copy a text: `text`, `variant` ('tag' or 'button') |
@@ -163,14 +164,24 @@ Icons: `@lucide/svelte`, 16–18 px, `aria-hidden="true"`.
   full-screen stage (Flip clock, Teleprompter, Ring light, the device test). `Awake`
   (`awake.svelte.ts`) keeps the screen on while a tool needs it, with its note.
 - **Places:** one city list (`cities.ts`) and its search (`places.ts`), through the kit's `PlaceIn`.
+- **Leaving with work in it asks** (`leave.svelte.ts`, the user's wish of 2026-11-27): the tool page
+  marks work when files come in (chosen, dropped, pasted, handed over) and when a text area is typed
+  in; every way out then asks "Leave …?" (the way back, Esc, the logo, search, the browser's back
+  through a guard history entry, a reload). Put `data-kept` on a text area whose text the tool
+  remembers anyway; call `mark()` for other work that would hurt to lose (people typed into a bill,
+  a drawing). `go(path, { force: true })` hands a result on without asking (NextTools does).
 - **Long work stops the same way:** a Cancel button in the Result row while it runs (Shrink a video
   shows it), then "Stopped." with a button that goes on; files, options and finished results stay,
   no failure is said, and a new file or a changed option starts the work again by itself.
 
 ## Phones and computers alike
 
-- 390 px wide, nothing sticks out sideways (each e2e file ends with a `fitsPhone()` test). Long
-  names wrap or ellipsize (`min-width: 0` on grid children).
+- 390 px wide, everything fits: `fitsPhone()` (each e2e file ends with one) runs the layout audit
+  in `tests/e2e/layout.mjs`: nothing wider than the screen, nothing running out of a box that clips
+  it, no text on top of other text. Give it the long cases: a long German file name, a fifteen-digit
+  number, German words. `node tests/e2e/run.mjs phone` checks every tool empty and with every field
+  filled to excess, in English and German (`--grep "<id>:"` for one). Long names wrap or ellipsize
+  (`min-width: 0` on grid children; `.note` and `.error` break long words by themselves).
 - Fields at 16 px or more on touch screens (`.field` and `NumIn` are), or the iPhone zooms in.
 - Tap targets at least 40 px high. Keyboard: everything reachable, Enter does the obvious.
 - Light and dark both: tokens only.
@@ -188,7 +199,8 @@ Icons: `@lucide/svelte`, 16–18 px, `aria-hidden="true"`.
   (1600 px, Pixel 9 with GPS), `photo.png`, `photo.webp`, `letter.pdf` (3 pages, the last turned
   90°), `annex.pdf` (2 pages), `notes.txt`), `choose(group, option)`, `check(label, on)`,
   `fill(label, value)`, `save({ count })` → `{ name, bytes }` (or a list), `text(selector)`,
-  `sees(text)`, `clipboard()` (Chromium), `fitsPhone()`, `shot(name, width)` (a full-page PNG in
+  `sees(text)`, `clipboard()` (Chromium), `fitsPhone()`, `audit()` (the layout audit's problems at
+  the page's size now), `shot(name, width)` (a full-page PNG in
   `test-results/` to look at), `bytes(name)`, `page` (Playwright), `assert`, `engine`.
   Check the output's bytes (its type with `sniff`, its size with `dimensions`, its metadata with
   `readMeta`, a PDF's pages with pdf-lib), not just that something happened.

@@ -1,3 +1,4 @@
+import { TOOLS } from '../../shared/catalog.mjs';
 // The home's other view, the wall of drawers, and each tool's specimen plate in its head: the switch
 // for a visit and the setting for the view Fundus opens on, every tool's drawer and plate, a drawer's play (hover, the flip clock's other
 // side, reduced motion, a phone's scroll), the plate drawn on when a tool opens, where it sits on a
@@ -41,6 +42,7 @@ export default {
 
     // Settings: open on the wall. The home behind the sheet changes at once.
     await page.keyboard.press(',');
+    await page.getByRole('tab', { name: 'Shelves' }).click();
     const setting = page.getByRole('radiogroup', { name: 'Opening view' });
     assert.equal(await setting.getByRole('radio', { name: 'List' }).getAttribute('aria-checked'), 'true');
     await setting.getByRole('radio', { name: 'Wall' }).click();
@@ -58,7 +60,7 @@ export default {
   'every tool has its drawer, and the shelves close with empty ones': async (t) => {
     const { page, assert } = t;
     await wall(t, { dev: true });
-    assert.equal(await page.locator('[data-drawer]').count(), 79);
+    assert.equal(await page.locator('[data-drawer]').count(), TOOLS.length);
     assert.equal(await page.locator('[data-drawer]:not(:has(svg.i))').count(), 0, 'each has its icon');
     // The cabinet beside the register: six a row at 1280 px, four at 1100, three on a phone.
     for (const [width, cols] of [[1280, 6], [1100, 4], [390, 3]]) {

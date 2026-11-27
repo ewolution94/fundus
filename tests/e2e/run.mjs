@@ -47,11 +47,13 @@ try {
 // The server: Vite's, or the production one on a fresh build.
 let stop;
 if (prod) {
+  // Each port builds into a folder of its own, so runs side by side don't swap one another's build.
+  const outDir = `dist-e2e-${port}`;
   if (!flag('--no-build')) {
     const { build } = await import('vite');
-    await build({ root, logLevel: 'warn' });
+    await build({ root, logLevel: 'warn', build: { outDir, emptyOutDir: true } });
   }
-  const child = spawn(process.execPath, ['server/server.mjs', '--port', String(port)], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
+  const child = spawn(process.execPath, ['server/server.mjs', '--port', String(port), '--dist', outDir], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
   stop = () => child.kill('SIGTERM');
   for (let i = 0; ; i++) {
     try {

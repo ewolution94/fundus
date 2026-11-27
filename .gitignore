@@ -6,3 +6,4 @@
 *.log
 /tests/fixtures/out/
 /models/
+/dist-e2e-*/

@@ -1,5 +1,11 @@
 // F-502 Percent & VAT: typing, the receipt, Copy, the decimal mark, a number from the home.
 
+const HUGE = '333333333333333';
+/** Every number field on the page, fifteen digits. */
+const fillHuge = async (page) => {
+  for (const f of await page.locator('main input[inputmode="decimal"], main input[inputmode="numeric"]').all()) if (await f.isVisible()) await f.fill(HUGE);
+};
+
 export default {
   async 'VAT from a gross amount, typed the German way'({ open, fill, assert, page, text }) {
     await open('/percent-and-vat');
@@ -76,5 +82,22 @@ export default {
     await open('/percent-and-vat');
     await fill('Amount', '1234567,89');
     await fitsPhone();
+  },
+
+  async 'fits a phone with fifteen digits in every field and every sum, in English and German'({ page, open, choose, fitsPhone, shot }) {
+    for (const lang of ['en', 'de']) {
+      await open('/percent-and-vat');
+      await page.evaluate((language) => localStorage.setItem('fundus:prefs', JSON.stringify({ language })), lang);
+      await page.reload();
+      await page.waitForSelector('main[data-ready]');
+      const sums = lang === 'en' ? ['VAT', 'x % of y', 'Change in %'] : ['MwSt.', 'x % von y', 'Änderung in %'];
+      for (const sum of sums) {
+        await choose(lang === 'en' ? 'Sum' : 'Rechnung', sum);
+        if (sum === 'VAT' || sum === 'MwSt.') await choose(lang === 'en' ? 'Rate' : 'Satz', lang === 'en' ? 'Other' : 'Anderer');
+        await fillHuge(page);
+        await fitsPhone();
+      }
+      await shot(`huge-${lang}-390`, 390);
+    }
   },
 };

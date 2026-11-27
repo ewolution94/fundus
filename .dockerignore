@@ -6,3 +6,4 @@ cache
 tests
 *.log
 models
+dist-e2e-*

@@ -30,7 +30,9 @@
   });
 
   function keys(e: KeyboardEvent) {
-    const inField = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
+    // The field the key came from, inside a component's shadow root too (the colour picker's hex).
+    const from = e.composedPath()[0];
+    const inField = from instanceof Element && from.closest('input, textarea, select, [contenteditable]');
     if (e.metaKey || e.ctrlKey || e.altKey || inField) return;
     // A tool's own stage (the teleprompter, the flip clock) has the keys while it's open.
     if (e.defaultPrevented || ui.settings || document.querySelector('[aria-modal="true"], dialog[open]')) return;

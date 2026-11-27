@@ -20,7 +20,9 @@ import { createConfig } from '../vendor/ewo/elements/config-server.js';
 const portFlag = process.argv.indexOf('--port');
 const PORT = Number(portFlag > -1 ? process.argv[portFlag + 1] : (process.env.PORT ?? 8080));
 const HOST = process.env.HOST ?? '0.0.0.0';
-const DIST = path.resolve(fileURLToPath(new URL('../dist', import.meta.url)));
+// The build to serve: dist/, or another folder with --dist (each e2e port builds its own).
+const distFlag = process.argv.indexOf('--dist');
+const DIST = distFlag > -1 ? path.resolve(process.argv[distFlag + 1]) : path.resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 // The models and runtimes a few tools fetch on first use (shared/models.mjs), gathered by
 // scripts/models.mjs. Outside dist/ so the Docker layer that holds them changes only with a model.
 const MODELS = path.resolve(process.env.FUNDUS_MODELS ?? fileURLToPath(new URL('../models', import.meta.url)));
