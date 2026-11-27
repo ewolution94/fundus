@@ -1,25 +1,55 @@
 <!--
   F-401 Make a QR code: a link, guest Wi-Fi, a contact card or plain text, with its error correction;
-  shown big, saved as PNG (crisp, with its quiet zone) or SVG (both made before Save is tapped), the
-  SVG copied. Scan: from a photo (jsQR) or the camera (BarcodeDetector where the browser has it, jsQR
+  black on white, its small modules square, rounded, round or joined in lines, its finder corners
+  square, rounded or round, a photo or an emoji in the middle if wanted (error correction H then);
+  shown big (and in the lightbox), read back with jsQR before it's saved ("Scans", or what to change),
+  saved as PNG (with its quiet zone) or SVG (both made before Save is tapped), the SVG copied. Scan: from a photo (jsQR) or the camera (BarcodeDetector where the browser has it, jsQR
   on the frames elsewhere). A scanned code is shown, never opened. The camera stops when the tool
   closes, Make is picked, or the page is hidden (and says so).
 -->
 <script lang="ts">
   import { untrack, tick } from 'svelte';
+  import { CircleCheck } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import Check from '../../components/kit/Check.svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
+  import FileRow from '../../components/kit/FileRow.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
+  import { shared } from '../../lib/settings.svelte.ts';
+  import { formatBytes } from '../../lib/files.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
   import type { Output } from '../../lib/save.ts';
   import { isPhoto, decode, draw, fit, makeCanvas, toBlob } from '../../lib/images.ts';
   import type { Tool } from '../../lib/catalog.ts';
-  import { link, looksLikeLink, wifi, vcard, matrix, svgPath, svgFile, pixels, scaleFor, parseScanned, scannedText, TooLong, type Ecc, type Auth, type Matrix, type Scanned } from './qr.ts';
+  import {
+    link,
+    looksLikeLink,
+    wifi,
+    vcard,
+    matrix,
+    lookPath,
+    lookSvgFile,
+    logoArea,
+    squareEdges,
+    pixels,
+    scaleFor,
+    parseScanned,
+    scannedText,
+    wellFormed,
+    TooLong,
+    type Ecc,
+    type Auth,
+    type Matrix,
+    type Scanned,
+    type Dots,
+    type Corners,
+    type Look,
+  } from './qr.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
 
@@ -92,6 +122,35 @@
       note: 'Note',
       again: 'Scan another',
       scanned: 'What it holds',
+      dots: 'Dots',
+      corners: 'Corners',
+      square: 'Square',
+      rounded: 'Rounded',
+      round: 'Round',
+      lines: 'Lines',
+      logo: 'Logo',
+      noLogo: 'None',
+      photo: 'Photo',
+      emoji: 'Emoji',
+      dropLogo: 'Drop a photo here, or choose one',
+      emojiField: 'Emoji for the middle',
+      emojiHolder: 'Type an emoji',
+      emojiHint: 'One emoji or letter; the last one typed counts.',
+      opening: 'Opening {name}…',
+      logoPhoto: 'Logo: {name}',
+      eccLogo: 'H while a logo is in the middle: it restores the modules the logo covers.',
+      tooLongLogo: 'Too much for one QR code with a logo: shorten it, or remove the logo.',
+      test: 'Test scan',
+      checking: 'Reading it back…',
+      scans: 'Scans',
+      scansHint: 'Read back on this device just now.',
+      badBoth: 'It doesn’t scan like this: choose Square for {what}, or remove the logo.',
+      badStyle: 'It doesn’t scan like this: choose Square for {what}.',
+      badLogo: 'It doesn’t scan like this: remove the logo, or shorten what it holds.',
+      badPlain: 'It doesn’t scan like this: shorten what it holds, or choose less error correction.',
+      theDots: 'the dots',
+      theCorners: 'the corners',
+      dotsAndCorners: 'the dots and corners',
     },
     de: {
       mode: 'Modus',
@@ -161,14 +220,55 @@
       note: 'Notiz',
       again: 'Noch einen lesen',
       scanned: 'Was er enthält',
+      dots: 'Punkte',
+      corners: 'Ecken',
+      square: 'Eckig',
+      rounded: 'Abgerundet',
+      round: 'Rund',
+      lines: 'Linien',
+      logo: 'Logo',
+      noLogo: 'Keins',
+      photo: 'Foto',
+      emoji: 'Emoji',
+      dropLogo: 'Foto hier ablegen oder auswählen',
+      emojiField: 'Emoji für die Mitte',
+      emojiHolder: 'Emoji tippen',
+      emojiHint: 'Ein Emoji oder ein Buchstabe; das zuletzt getippte zählt.',
+      opening: 'Öffne {name}…',
+      logoPhoto: 'Logo: {name}',
+      eccLogo: 'H, solange ein Logo in der Mitte ist: es stellt die Module wieder her, die das Logo verdeckt.',
+      tooLongLogo: 'Zu viel für einen QR-Code mit Logo: kürz es, oder entferne das Logo.',
+      test: 'Testscan',
+      checking: 'Wird zurückgelesen…',
+      scans: 'Lesbar',
+      scansHint: 'Eben auf diesem Gerät zurückgelesen.',
+      badBoth: 'So lässt er sich nicht lesen: wähl „Eckig“ für {what}, oder entferne das Logo.',
+      badStyle: 'So lässt er sich nicht lesen: wähl „Eckig“ für {what}.',
+      badLogo: 'So lässt er sich nicht lesen: entferne das Logo, oder kürz, was er enthält.',
+      badPlain: 'So lässt er sich nicht lesen: kürz, was er enthält, oder wähl weniger Fehlerkorrektur.',
+      theDots: 'die Punkte',
+      theCorners: 'die Ecken',
+      dotsAndCorners: 'Punkte und Ecken',
     },
   });
 
   type Kind = 'link' | 'wifi' | 'contact' | 'text';
   // What it makes and how are kept; what's typed into it is not.
-  const o = remember('qr', { mode: 'make' as 'make' | 'scan', kind: 'link' as Kind, ecc: 'M' as Ecc, auth: 'WPA' as Auth, format: 'png' as 'png' | 'svg' });
+  const o = remember('qr', {
+    mode: 'make' as 'make' | 'scan',
+    kind: 'link' as Kind,
+    ecc: 'M' as Ecc,
+    auth: 'WPA' as Auth,
+    format: 'png' as 'png' | 'svg',
+    dots: 'square' as Dots,
+    corners: 'square' as Corners,
+    logo: 'none' as 'none' | 'photo' | 'emoji',
+  });
   untrack(() => {
     if (o.format !== 'png' && o.format !== 'svg') o.format = 'png';
+    if (!['square', 'rounded', 'dots', 'lines'].includes(o.dots)) o.dots = 'square';
+    if (!['square', 'rounded', 'round'].includes(o.corners)) o.corners = 'square';
+    if (!['none', 'photo', 'emoji'].includes(o.logo)) o.logo = 'none';
   });
 
   let url = $state('');
@@ -213,38 +313,206 @@
       .replace(/^-+|-+$/g, '')
       .slice(0, 40) || 'code';
 
+  // ── The logo: a photo or an emoji, kept in memory only, drawn once into a square picture ──────
+
+  type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
+  /** A logo ready to draw: the picture, its PNG as a data: URL (the SVG carries it), and its shape. */
+  interface Pic {
+    canvas: AnyCanvas;
+    url: string;
+    aspect: number;
+  }
+  const PIC = 512;
+
+  let photo = $state<(Pic & { name: string; meta: string }) | null>(null);
+  let opening = $state('');
+  let logoProblem = $state('');
+  let emoji = $state('');
+  let emojiPic = $state<Pic | null>(null);
+
+  const dataUrl = (blob: Blob) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+
+  async function picOf(canvas: AnyCanvas): Promise<Pic> {
+    return { canvas, url: await dataUrl(await toBlob(canvas, 'image/png', 1)), aspect: canvas.width / canvas.height };
+  }
+
+  /** Every photo since the last one chosen: an older one still opening doesn't win. */
+  let photoTurn = 0;
+  async function choosePhoto(list: File[]) {
+    const file = list[0];
+    if (!file) return;
+    const turn = ++photoTurn;
+    logoProblem = '';
+    opening = w('opening', { name: file.name });
+    try {
+      if (!(await isPhoto(file))) throw new Error('not a picture');
+      const d = await decode(file);
+      // The whole photo, never cut, its longer side PIC pixels: the code clears what its shape needs.
+      const scale = Math.min(PIC / d.width, PIC / d.height);
+      const canvas = makeCanvas(Math.max(1, Math.round(d.width * scale)), Math.max(1, Math.round(d.height * scale)));
+      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(d.bitmap, 0, 0, canvas.width, canvas.height);
+      const meta = `${formatBytes(file.size, shared.decimal)} · ${d.width} × ${d.height}`;
+      d.bitmap.close();
+      const pic = await picOf(canvas);
+      if (turn !== photoTurn) return;
+      photo = { ...pic, name: file.name, meta };
+    } catch {
+      if (turn !== photoTurn) return;
+      logoProblem = w('notPicture', { name: file.name });
+    } finally {
+      if (turn === photoTurn) opening = '';
+    }
+  }
+
+  function removePhoto() {
+    photoTurn++;
+    photo = null;
+    opening = '';
+    logoProblem = '';
+  }
+
+  /** The last character typed (an emoji with its joiners and skin tone is one): typing another
+   *  replaces it. */
+  function lastGrapheme(text: string): string {
+    const parts = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((p) => p.segment).filter((p) => p.trim());
+    return parts.at(-1) ?? '';
+  }
+
+  function typeEmoji(e: Event & { currentTarget: HTMLInputElement }) {
+    emoji = lastGrapheme(e.currentTarget.value);
+    e.currentTarget.value = emoji;
+  }
+
+  // The emoji drawn as large as the square holds, in the system's colour emoji.
+  $effect(() => {
+    const g = emoji;
+    emojiPic = null;
+    if (!g) return;
+    let live = true;
+    void (async () => {
+      const canvas = makeCanvas(PIC, PIC);
+      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+      const font = (px: number) => `${px}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ${getComputedStyle(document.body).fontFamily}`;
+      ctx.font = font(400);
+      const m = ctx.measureText(g);
+      const w0 = m.actualBoundingBoxLeft + m.actualBoundingBoxRight || 400;
+      const h0 = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent || 400;
+      const px = Math.floor(400 * Math.min((PIC * 0.92) / w0, (PIC * 0.92) / h0));
+      ctx.font = font(px);
+      const n = ctx.measureText(g);
+      ctx.fillStyle = '#000000';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(g, (PIC - (n.actualBoundingBoxRight - n.actualBoundingBoxLeft)) / 2, (PIC + (n.actualBoundingBoxAscent - n.actualBoundingBoxDescent)) / 2);
+      const pic = await picOf(canvas);
+      if (live) emojiPic = pic;
+    })();
+    return () => {
+      live = false;
+    };
+  });
+
+  const logoPic = $derived(o.logo === 'photo' ? photo : o.logo === 'emoji' ? emojiPic : null);
+  const look = $derived<Look>({ dots: o.dots, corners: o.corners, logo: !!logoPic, aspect: logoPic?.aspect ?? 1 });
+  // A logo covers modules: H restores them. The choice made stays for when the logo goes.
+  const ecc = $derived<Ecc>(logoPic ? 'H' : o.ecc);
+
   const code = $derived.by((): { m: Matrix; name: string } | { error: string } | null => {
     if (!payload.text) return null;
     try {
-      return { m: matrix(payload.text, o.ecc), name: `qr-${slug(payload.name)}` };
+      return { m: matrix(payload.text, ecc), name: `qr-${slug(payload.name)}` };
     } catch (error) {
-      return { error: error instanceof TooLong ? w('tooLong') : String(error) };
+      return { error: error instanceof TooLong ? (logoPic ? w('tooLongLogo') : w('tooLong')) : String(error) };
     }
   });
   const made = $derived(code && 'm' in code ? code : null);
-  const svg = $derived(made ? svgFile(made.m) : '');
+  const path = $derived(made ? lookPath(made.m, look) : '');
+  const logoBox = $derived(made && logoPic ? logoArea(made.m, look.aspect).box : null);
+  const svg = $derived(made ? lookSvgFile(made.m, look, logoPic?.url ?? null) : '');
 
-  // The PNG is made a moment after typing stops, so Save hands it out straight from the tap.
+  /** The code on a canvas, `scale` pixels a module: crisp pixels for the plain look, the look's path
+   *  (smoothed) otherwise, the logo on top. */
+  function paint(m: Matrix, l: Look, pic: AnyCanvas | null, scale: number): AnyCanvas {
+    const size = m.size * scale;
+    const canvas = makeCanvas(size, size);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+    if (squareEdges(l) && !l.logo) {
+      const px = pixels(m, scale);
+      ctx.putImageData(new ImageData(px.data, px.width, px.height), 0, 0);
+      return canvas;
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.fillStyle = '#000000';
+    ctx.fill(new Path2D(lookPath(m, l)));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (pic && l.logo) {
+      // The picture fitted into its box, whole and centred (as the SVG's preserveAspectRatio does).
+      const { box } = logoArea(m, l.aspect);
+      const k = Math.min(box.w / pic.width, box.h / pic.height) * scale;
+      const wpx = pic.width * k;
+      const hpx = pic.height * k;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(pic, (box.x + box.w / 2) * scale - wpx / 2, (box.y + box.h / 2) * scale - hpx / 2, wpx, hpx);
+    }
+    return canvas;
+  }
+
+  /** Whether a QR reader gets the text back from these very pixels (jsQR, as Scan reads photos). */
+  async function scans(canvas: AnyCanvas, text: string): Promise<boolean> {
+    const { default: jsQR } = await import('jsqr');
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const hit = jsQR(img.data, canvas.width, canvas.height, { inversionAttempts: 'dontInvert' });
+    return !!hit && scannedText(hit) === wellFormed(text);
+  }
+
+  // The PNG is made a moment after typing stops, and read back, so Save hands it out straight from
+  // the tap and says beforehand whether it scans.
   let png = $state<Output | null>(null);
+  let scan = $state<'checking' | 'ok' | 'bad'>('checking');
   $effect(() => {
     const c = made;
+    const l = look;
+    const pic = logoPic?.canvas ?? null;
+    const text = payload.text;
     png = null;
+    scan = 'checking';
     if (!c) return;
     let live = true;
     const timer = setTimeout(async () => {
-      const scale = scaleFor(c.m.size);
-      const px = pixels(c.m, scale);
-      const canvas = makeCanvas(px.width, px.height);
-      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-      ctx.putImageData(new ImageData(px.data, px.width, px.height), 0, 0);
+      const canvas = paint(c.m, l, pic, scaleFor(c.m.size));
       const blob = await toBlob(canvas, 'image/png', 1);
-      if (live) png = { blob, name: `${c.name}.png` };
+      const ok = await scans(canvas, text).catch(() => false);
+      if (!live) return;
+      png = { blob, name: `${c.name}.png` };
+      scan = ok ? 'ok' : 'bad';
     }, 120);
     return () => {
       live = false;
       clearTimeout(timer);
     };
   });
+
+  /** What to change when it doesn't scan: the look's choices first, then the logo, then the length. */
+  const fix = $derived.by(() => {
+    const styled = [o.dots !== 'square', o.corners !== 'square'];
+    const what = styled[0] && styled[1] ? w('dotsAndCorners') : styled[0] ? w('theDots') : w('theCorners');
+    if ((styled[0] || styled[1]) && logoPic) return w('badBoth', { what });
+    if (styled[0] || styled[1]) return w('badStyle', { what });
+    if (logoPic) return w('badLogo');
+    return w('badPlain');
+  });
+
+  let preview = $state<SVGSVGElement | null>(null);
   // The SVG is ready as soon as the code is: Save hands out whichever is chosen.
   const svgOut = $derived<Output | null>(made ? { blob: new Blob([svg], { type: 'image/svg+xml' }), name: `${made.name}.svg` } : null);
   const outputs = $derived(o.format === 'svg' ? (svgOut ? [svgOut] : null) : png ? [png] : null);
@@ -462,14 +730,25 @@
 
   {#if o.mode === 'make'}
     <div class="cols make">
-      <div class="stack">
-        <figure class="plate">
+      <div class="stack side">
+        <figure class="plate preview">
           <div class="frame code">
             {#if made}
-              <svg viewBox="0 0 {made.m.size} {made.m.size}" shape-rendering="crispEdges" role="img" aria-label={w('codeFor', { what: payload.label })}>
+              <svg
+                bind:this={preview}
+                viewBox="0 0 {made.m.size} {made.m.size}"
+                shape-rendering={squareEdges(look) ? 'crispEdges' : 'geometricPrecision'}
+                role="img"
+                aria-label={w('codeFor', { what: payload.label })}
+                data-dots={look.dots}
+                data-corners={look.corners}
+                data-logo={look.logo ? '' : undefined}
+              >
                 <rect width={made.m.size} height={made.m.size} fill="#fff" />
-                <path d={svgPath(made.m)} fill="#000" />
+                <path d={path} fill="#000" />
+                {#if logoBox && logoPic}<image href={logoPic.url} x={logoBox.x} y={logoBox.y} width={logoBox.w} height={logoBox.h} preserveAspectRatio="xMidYMid meet" />{/if}
               </svg>
+              <Enlarge of={() => (png ? { source: png.blob, label: png.name } : preview ? { source: preview, label: w('codeFor', { what: payload.label }) } : null)} />
             {:else}
               <p class="note blank" class:bad={!!payload.problem || !!(code && 'error' in code)} role={payload.problem || (code && 'error' in code) ? 'alert' : undefined}>
                 {code && 'error' in code ? code.error : payload.problem || emptyLine}
@@ -483,35 +762,50 @@
             </figcaption>
           {/if}
         </figure>
-        {#if made && payload.problem}<p class="note bad" role="alert">{payload.problem}</p>{/if}
         {#if made}
-          <dl class="spec">
-            <div>
-              <dt>{w('format')}</dt>
-              <dd>
-                <Seg
-                  label={w('format')}
-                  value={o.format}
-                  options={[
-                    { value: 'png', label: 'PNG' },
-                    { value: 'svg', label: 'SVG' },
-                  ]}
-                  onchange={(f) => (o.format = f)}
-                />
-              </dd>
+          <div class="stack out">
+            {#if payload.problem}<p class="note bad" role="alert">{payload.problem}</p>{/if}
+            <dl class="spec">
+              <div>
+                <dt>{w('test')}</dt>
+                <dd class="test" data-scan={scan} aria-live="polite">
+                  {#if scan === 'ok'}
+                    <b class="scans"><CircleCheck aria-hidden="true" />{w('scans')}</b>
+                    <span class="note">{w('scansHint')}</span>
+                  {:else if scan === 'bad'}
+                    <p class="note bad" role="alert">{fix}</p>
+                  {:else}
+                    <span class="note">{w('checking')}</span>
+                  {/if}
+                </dd>
+              </div>
+              <div>
+                <dt>{w('format')}</dt>
+                <dd>
+                  <Seg
+                    label={w('format')}
+                    value={o.format}
+                    options={[
+                      { value: 'png', label: 'PNG' },
+                      { value: 'svg', label: 'SVG' },
+                    ]}
+                    onchange={(f) => (o.format = f)}
+                  />
+                </dd>
+              </div>
+            </dl>
+            <SaveButton {outputs} busy={o.format === 'png' && !png} tool={tool.id} />
+            <div class="acts">
+              <CopyButton text={svg} variant="button" label={w('copySvg')} />
             </div>
-          </dl>
-          <SaveButton {outputs} busy={o.format === 'png' && !png} tool={tool.id} />
-          <div class="acts">
-            <CopyButton text={svg} variant="button" label={w('copySvg')} />
+            <NextTools items={nextItems} from={tool.id} prefer={['topdf', 'resize']} />
           </div>
-          <NextTools items={nextItems} from={tool.id} prefer={['topdf', 'resize']} />
         {/if}
       </div>
 
-      <!-- On a phone the fields come first: the code follows what's typed. -->
-      <div class="stack fields">
-        <dl class="spec">
+      <!-- On a phone: what it holds, the code, its look, then Save (the stacks fold into one column). -->
+      <div class="stack side">
+        <dl class="spec fields">
           <div>
             <dt>{w('kind')}</dt>
             <dd>
@@ -590,25 +884,80 @@
               <dd><textarea id="qr-text" class="field" rows="4" placeholder={w('textHolder')} bind:value={plain}></textarea></dd>
             </div>
           {/if}
+        </dl>
+        <dl class="spec look">
+          <div>
+            <dt>{w('dots')}</dt>
+            <dd>
+              <Seg
+                label={w('dots')}
+                value={o.dots}
+                options={[
+                  { value: 'square', label: w('square') },
+                  { value: 'rounded', label: w('rounded') },
+                  { value: 'dots', label: w('round') },
+                  { value: 'lines', label: w('lines') },
+                ]}
+                onchange={(v) => (o.dots = v)}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt>{w('corners')}</dt>
+            <dd>
+              <Seg
+                label={w('corners')}
+                value={o.corners}
+                options={[
+                  { value: 'square', label: w('square') },
+                  { value: 'rounded', label: w('rounded') },
+                  { value: 'round', label: w('round') },
+                ]}
+                onchange={(v) => (o.corners = v)}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt>{w('logo')}</dt>
+            <dd class="logo">
+              <Seg
+                label={w('logo')}
+                value={o.logo}
+                options={[
+                  { value: 'none', label: w('noLogo') },
+                  { value: 'photo', label: w('photo') },
+                  { value: 'emoji', label: w('emoji') },
+                ]}
+                onchange={(v) => (o.logo = v)}
+              />
+              {#if o.logo === 'photo'}
+                {#if photo}
+                  <FileRow name={photo.name} meta={photo.meta} thumb={photo.url} onremove={removePhoto} />
+                {:else}
+                  <DropWell compact accept="image/*,.heic,.heif" title={w('dropLogo')} onfiles={choosePhoto} />
+                {/if}
+                {#if opening}<p class="note" aria-live="polite">{opening}</p>{/if}
+                {#if logoProblem}<p class="note bad" role="alert">{logoProblem}</p>{/if}
+              {:else if o.logo === 'emoji'}
+                <label class="sr" for="qr-emoji">{w('emojiField')}</label>
+                <input id="qr-emoji" class="field emoji" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder={w('emojiHolder')} value={emoji} oninput={typeEmoji} />
+                <span class="note">{w('emojiHint')}</span>
+              {/if}
+            </dd>
+          </div>
           <div>
             <dt>{w('ecc')}</dt>
             <dd>
               <Seg
                 label={w('ecc')}
-                value={o.ecc}
-                options={[
-                  { value: 'L', label: w('eccL') },
-                  { value: 'M', label: w('eccM') },
-                  { value: 'Q', label: w('eccQ') },
-                  { value: 'H', label: w('eccH') },
-                ]}
+                value={ecc}
+                options={(['L', 'M', 'Q', 'H'] as const).map((v) => ({ value: v, label: w(`ecc${v}`), disabled: !!logoPic && v !== 'H' }))}
                 onchange={(e) => (o.ecc = e)}
               />
-              <span class="note">{w('eccHint')}</span>
+              <span class="note">{logoPic ? w('eccLogo') : w('eccHint')}</span>
             </dd>
           </div>
         </dl>
-
       </div>
     </div>
   {:else}
@@ -727,10 +1076,57 @@
     justify-self: start;
   }
 
+  /* On a phone the two stacks fold into one column: what it holds, the code, its look, then Save. */
   @media (max-width: 759px) {
-    .make .fields {
-      order: -1;
+    .make > .side {
+      display: contents;
     }
+
+    .fields {
+      order: 1;
+    }
+
+    .preview {
+      order: 2;
+    }
+
+    .look {
+      order: 3;
+    }
+
+    .out {
+      order: 4;
+    }
+  }
+
+  .test {
+    gap: 2px;
+  }
+
+  .scans {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ok);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .scans :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .logo {
+    justify-items: stretch;
+  }
+
+  .logo > :global(.seg) {
+    justify-self: start;
+  }
+
+  .emoji {
+    width: min(100%, 240px);
   }
 
   .read {

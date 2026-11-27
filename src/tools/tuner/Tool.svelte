@@ -5,7 +5,8 @@
   violin's strings, with A4 anywhere from 415 to 466 Hz and German names (H, B) on a switch. The
   microphone stops when the tool closes or the page hides; nothing is recorded. Beside it a
   metronome: Web Audio clicks placed 100 ms ahead by a 25 ms timer, 30–300 BPM, 1–12 beats a bar,
-  the accent on one, up to four clicks a beat, tap tempo; Space starts and stops it, T taps.
+  the accent on one, up to four clicks a beat, tap tempo; Space starts and stops it, T taps. A tempo
+  handed over (Tap tempo's, F-607, or a number another tool gives) sets the metronome.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -20,12 +21,13 @@
   import { space } from '../../lib/space.ts';
   import { Awake } from '../../lib/awake.svelte.ts';
   import { parseNumber, formatNumber } from '../../lib/numbers.ts';
-  import type { Item } from '../../lib/inbox.svelte.ts';
+  import { texts, type Item } from '../../lib/inbox.svelte.ts';
+  import { clear } from '../../lib/leave.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { A4_DEFAULT, A4_MAX, A4_MIN, GATES, IN_TUNE, PRESETS, Steady, clampA4, label, needle, read, rmsDb, sounding, yin, type Gate, type Names, type Preset, type Reading } from './tuner.ts';
   import { AHEAD, AHEAD_HIDDEN, MAX_BEATS, MAX_BPM, MAX_SUBDIVISIONS, MIN_BPM, Schedule, TIMER_MS, clampBeats, clampBpm, clampSub, tap, tapBpm, tempoName, type Click } from './metronome.ts';
 
-  let { tool: _tool, items: _items }: { tool: Tool; items: Item[] } = $props();
+  let { tool: _tool, items }: { tool: Tool; items: Item[] } = $props();
 
   const w = words({
     en: {
@@ -459,10 +461,11 @@
     lit = null;
   }
 
-  function tapIn() {
+  function tapIn(e: Event) {
     // The tap is a gesture: the context may start here (iOS).
     unlockAudio({ playback: true });
-    taps = tap(taps, performance.now() / 1000);
+    // The moment of the tap itself, not of this handler: a busy page would stretch the gaps.
+    taps = tap(taps, e.timeStamp / 1000);
     const v = tapBpm(taps);
     if (v) setBpm(v);
   }
@@ -475,7 +478,7 @@
       if (e.metaKey || e.ctrlKey || e.altKey || inField(e) || e.defaultPrevented || e.repeat) return;
       if (e.key !== 't' && e.key !== 'T') return;
       e.preventDefault();
-      tapIn();
+      tapIn(e);
     };
     addEventListener('keydown', down);
     return () => removeEventListener('keydown', down);
@@ -507,6 +510,18 @@
 
   const centsText = $derived(reading ? `${reading.cents > 0.5 ? '+' : reading.cents < -0.5 ? '−' : '±'}${Math.round(Math.abs(reading.cents))}` : '');
   const hzText = $derived(reading ? `${formatNumber(reading.hz, mark, { min: 1, max: 1, group: false })} Hz` : '– Hz');
+
+  // A tempo handed over (Tap tempo's, or a number another tool gives) sets the metronome, which then
+  // comes into view; a number outside 30–300 is let be. Only a setting: nothing leaving would lose.
+  const givenBpm = untrack(() => texts(items).map((s) => parseNumber(s.trim())).find((v) => Number.isFinite(v) && v >= MIN_BPM && v <= MAX_BPM));
+  if (untrack(() => items.length)) clear();
+  if (givenBpm !== undefined) setBpm(givenBpm);
+  let metronomeHead = $state<HTMLElement>();
+  $effect(() => {
+    if (givenBpm === undefined || !metronomeHead) return;
+    const box = metronomeHead.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight * 0.6) metronomeHead.scrollIntoView({ block: 'start' });
+  });
 </script>
 
 {#snippet lockNote()}
@@ -606,7 +621,7 @@
   </section>
 
   <section class="stack" aria-labelledby="tu-metronome">
-    <h2 class="h" id="tu-metronome">{w('metronome')}<em>{tempoName(bpm)}</em></h2>
+    <h2 class="h" id="tu-metronome" bind:this={metronomeHead}>{w('metronome')}<em>{tempoName(bpm)}</em></h2>
 
     <div class="tempo">
       <button type="button" class="btn step" aria-label={w('slower')} disabled={bpm <= MIN_BPM} onclick={() => setBpm(bpm - 1)}><Minus aria-hidden="true" /></button>

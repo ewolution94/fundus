@@ -1,0 +1,6 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <path d="M6 31H42V41H6Z"/>
+  <circle class="f" cx="12" cy="36" r="1.5"/><circle class="f" cx="20" cy="36" r="1.5"/><circle class="f" cx="28" cy="36" r="1.5"/><circle class="f" cx="36" cy="36" r="1.5"/>
+  <path class="s2 taptempo-b" d="M12 22.5L15.5 26M36 22.5L32.5 26"/>
+  <path class="o taptempo-f" d="M20 4V27A4 4 0 0 0 28 27V4"/>
+</svg>

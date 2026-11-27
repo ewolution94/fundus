@@ -1,6 +1,7 @@
 // The metronome's timing, without the sound: a lookahead scheduler's arithmetic (a timer every 25 ms
 // asks for every click due in the next 100 ms, each placed on the audio clock), the bar, the accent and
-// the subdivisions, tap tempo, and the tempo's Italian name. Plain TypeScript, tested in node.
+// the subdivisions, tap tempo, and the tempo's Italian name. Plain TypeScript, tested in node. Tap
+// tempo (F-607) reads its taps here too: more of them, the odd one left out, and how sure it is.
 
 export const MIN_BPM = 30;
 export const MAX_BPM = 300;
@@ -94,11 +95,12 @@ export const TAP_RESET = 2;
 /** The tempo comes from the last this many taps. */
 export const TAPS = 4;
 
-/** The taps kept after one at `now` (seconds): the last four, or a fresh start after a pause. */
-export function tap(taps: number[], now: number): number[] {
+/** The taps kept after one at `now` (seconds): the last `keep` (four for the metronome), or a fresh
+ *  start after a pause. */
+export function tap(taps: number[], now: number, keep = TAPS): number[] {
   const last = taps.at(-1);
   if (last === undefined || now - last > TAP_RESET || now <= last) return [now];
-  return [...taps, now].slice(-TAPS);
+  return [...taps, now].slice(-keep);
 }
 
 /** The tempo the taps give (whole BPM in range), or null with fewer than two. */
@@ -107,6 +109,51 @@ export function tapBpm(taps: number[]): number | null {
   const span = taps[taps.length - 1] - taps[0];
   if (span <= 0) return null;
   return clampBpm(60 / (span / (taps.length - 1)));
+}
+
+/** Tap tempo keeps this many taps: eight gaps. */
+export const TAPS_READ = 9;
+/** A gap further than this from the middle one is a missed or doubled tap, and left out (from three
+ *  gaps on: with two, neither can be told to be the odd one). */
+export const OUTLIER = 0.25;
+
+export interface TapReading {
+  /** Beats per minute, not rounded. */
+  bpm: number;
+  /** How far the average may be off (its standard error), in BPM; null with a single gap. */
+  error: number | null;
+  /** How much the taps wander: the gaps' standard deviation in milliseconds; null with a single gap. */
+  jitter: number | null;
+  /** The gaps counted, and the ones left out. */
+  used: number;
+  dropped: number;
+}
+
+/** What the taps say: the tempo from the gaps between them, a missed or doubled tap left out. */
+export function readTaps(taps: number[]): TapReading | null {
+  const gaps = taps.slice(1).map((t, i) => t - taps[i]).filter((g) => g > 0);
+  if (!gaps.length) return null;
+  let kept = gaps;
+  if (gaps.length >= 3) {
+    // The middle gap (the lower of two middles: a gap that was really tapped) is the yardstick.
+    const middle = [...gaps].sort((a, b) => a - b)[Math.floor((gaps.length - 1) / 2)];
+    kept = gaps.filter((g) => Math.abs(g - middle) <= OUTLIER * middle);
+  }
+  const mean = kept.reduce((a, b) => a + b, 0) / kept.length;
+  const bpm = 60 / mean;
+  const dropped = gaps.length - kept.length;
+  if (kept.length < 2) return { bpm, error: null, jitter: null, used: kept.length, dropped };
+  const sd = Math.sqrt(kept.reduce((a, g) => a + (g - mean) ** 2, 0) / (kept.length - 1));
+  return { bpm, error: (bpm * (sd / mean)) / Math.sqrt(kept.length), jitter: sd * 1000, used: kept.length, dropped };
+}
+
+export type Steadiness = 'steady' | 'fair' | 'uneven';
+
+/** How steady the taps are: their spread against the beat, within 3 % steady, within 7 % fair. */
+export function steadiness(r: TapReading): Steadiness | null {
+  if (r.jitter === null) return null;
+  const spread = r.jitter / 1000 / (60 / r.bpm);
+  return spread <= 0.03 ? 'steady' : spread <= 0.07 ? 'fair' : 'uneven';
 }
 
 // ── Words ───────────────────────────────────────────────────────────────────────────────

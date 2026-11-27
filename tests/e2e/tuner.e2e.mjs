@@ -186,11 +186,47 @@ export default {
     await sees('Adagio');
     await page.getByRole('button', { name: 'Faster' }).click();
     assert.equal(await page.getByLabel('Beats per minute').inputValue(), '73');
-    for (let i = 0; i < 3; i++) {
-      await page.getByRole('button', { name: 'Tap', exact: true }).click();
-      if (i < 2) await page.waitForTimeout(500);
-    }
-    near(assert, Number(await page.getByLabel('Beats per minute').inputValue()), 120, 8, 'tapped');
+    // Three taps 500 ms apart, sent with their time stamps (a click's own time counts, not when it
+    // was handled): 120 BPM.
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Tap');
+      const start = performance.now() - 1000;
+      for (let i = 0; i < 3; i++) {
+        const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        Object.defineProperty(e, 'timeStamp', { value: start + i * 500 });
+        button?.dispatchEvent(e);
+      }
+    });
+    assert.equal(await page.getByLabel('Beats per minute').inputValue(), '120', 'tapped');
+  },
+
+  async 'a tempo handed over from Tap tempo sets the metronome, in view; nothing to lose on leaving'({ page, open, assert, sees, base }) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open('/tap-tempo');
+    // Nine taps 750 ms apart, sent with their time stamps: 80 BPM.
+    await page.evaluate(() => {
+      const pad = document.querySelector('.taptempo .pad');
+      const start = performance.now() - 8 * 750;
+      for (let i = 0; i < 9; i++) {
+        const e = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'touch', isPrimary: true });
+        Object.defineProperty(e, 'timeStamp', { value: start + i * 750 });
+        pad.dispatchEvent(e);
+      }
+    });
+    await page.getByRole('button', { name: 'Metronome at this tempo' }).click();
+    await page.waitForSelector('main[data-ready][data-tool="tuner"]');
+    await sees('From F-607 Tap tempo');
+    assert.equal(await page.getByLabel('Beats per minute', { exact: true }).inputValue(), '80');
+    await page.waitForTimeout(200);
+    const head = await page.locator('#tu-metronome').boundingBox();
+    assert.ok(head.y >= 0 && head.y < 844 * 0.6, `the metronome in view on a phone: its head at ${head.y}`);
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('fundus:tool:tuner') ?? '{}').bpm);
+    assert.equal(kept, 80, 'kept, as a tempo set by hand is');
+    // A tempo isn't work: back goes straight back, no "Leave …?".
+    await page.goBack();
+    await page.waitForURL(`${base}/tap-tempo`);
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('dialog[open]').count(), 0);
   },
 
   async 'German'({ page, open, sees }) {

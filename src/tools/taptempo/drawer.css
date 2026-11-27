@@ -1,0 +1,18 @@
+/* F-607 Tap tempo: the finger lifts and taps the pad twice, on the beat, a flash at each tap. */
+.drawers .t:has(.taptempo-f) { --d: 1.2s; }
+.drawers .play .taptempo-f { animation-name: drawer-taptempo-f; }
+.drawers .play .taptempo-b { animation-name: drawer-taptempo-b; }
+@keyframes drawer-taptempo-f {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0, 0.3, 1); }
+  20% { transform: translateY(-7px); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  34% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0, 0.3, 1); }
+  54% { transform: translateY(-7px); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  68%, 100% { transform: translateY(0); }
+}
+@keyframes drawer-taptempo-b {
+  0% { opacity: 1; }
+  10%, 33% { opacity: 0; }
+  35% { opacity: 1; }
+  44%, 67% { opacity: 0; }
+  69%, 100% { opacity: 1; }
+}

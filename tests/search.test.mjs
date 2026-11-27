@@ -29,6 +29,12 @@ test('finds a tool by number, name, synonym in either language, or what it does'
   assert.equal(top('yaml'), 'yaml');
   assert.equal(top('hexadezimal'), 'bases');
   assert.equal(top('601'), 'audio');
+  assert.equal(top('tap tempo'), 'taptempo');
+  assert.equal(top('tempo tippen'), 'taptempo');
+  assert.equal(top('bpm messen'), 'taptempo');
+  assert.equal(top('klopfen'), 'taptempo');
+  assert.equal(top('metronom'), 'tuner');
+  assert.equal(top('607'), 'taptempo');
   assert.deepEqual(findTools('', TOOLS), []);
 });
 
@@ -39,7 +45,7 @@ test('folds accents and German letters', () => {
 
 test('every tool has a unique id, number and address', () => {
   for (const key of ['id', 'no', 'path']) assert.equal(new Set(TOOLS.map((t) => t[key])).size, TOOLS.length, key);
-  assert.equal(TOOLS.length, 79);
+  assert.equal(TOOLS.length, 80);
 });
 
 test('knows what a pasted text is', () => {

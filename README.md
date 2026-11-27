@@ -3,7 +3,7 @@
 Everyday tools that run on your device: photos, PDFs, text, numbers, time, audio and video. Nothing you put in
 leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 
-- **A parts index.** Sixty-one tools in eight shelves, each with an article number whose hundreds are
+- **A parts index.** Sixty-two tools in eight shelves, each with an article number whose hundreds are
   its shelf (F-102 Shrink a photo, F-502 Percent & VAT), what it takes and what it gives. A developer
   shelf of eighteen more (900) waits behind a switch in Settings.
 - **Drop anything on the home.** A photo, a PDF, a video, a sound, a MIDI file, a table, a database, a text, a link or a number,
