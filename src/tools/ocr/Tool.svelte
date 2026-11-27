@@ -5,8 +5,10 @@
   light text on a dark ground (dark mode, a title bar) turned dark on light (ocr.ts), then read; the
   picture shows the lines it found, marked. The text is put together from
   Tesseract's words, the unsure ones marked; several photos make one text, each after its name (a tap
-  on a row shows that one). Cancel lets the reader go, keeping the photos; Go on starts another.
-  Copy, Save as .txt, or go on with the text. The languages are kept; photos and text never are.
+  on a row shows that one), and opens large with its lines boxed (the lightbox steps through every
+  photo read). Cancel lets the reader go, keeping the photos; Go on starts another. Copy, Save as
+  .txt, or go on with the text (into Clean up text first, which then takes out the clutter). The
+  languages are kept; photos and text never are.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -19,6 +21,7 @@
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
   import Download from '../../components/kit/Download.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -49,6 +52,7 @@
       both: 'Both',
       langHint: 'Both reads either, a little slower.',
       picture: 'The lines it found, boxed',
+      enlarge: 'Show {name} large',
       text: 'Text',
       copy: 'Copy the text',
       unsure: 'Dotted: not sure, worth a look ({n} of {all} words).',
@@ -79,6 +83,7 @@
       both: 'Beide',
       langHint: 'Beide liest beides, etwas langsamer.',
       picture: 'Die gefundenen Zeilen, eingerahmt',
+      enlarge: '{name} groß zeigen',
       text: 'Text',
       copy: 'Text kopieren',
       unsure: 'Gepunktet: unsicher, lohnt einen Blick ({n} von {all} Wörtern).',
@@ -297,7 +302,8 @@
     return { unsure: u, words: n };
   });
   const outputs = $derived(text.trim() && entries[0] ? [{ blob: new Blob([text], { type: 'text/plain;charset=utf-8' }), name: outName(entries[0].file.name, 'text', 'txt', shared.names) }] : null);
-  const nextItems = $derived(text.trim() ? [{ text }] : null);
+  // Marked as read from a photo: Clean up text then switches Remove clutter on for it.
+  const nextItems = $derived(text.trim() ? [{ text, from: 'ocr' }] : null);
 
   const shown = $derived(entries.find((e) => e.file === shownFile) ?? entries[0]);
   const shownRead = $derived(shown ? jobs.get(shown.file)?.value : undefined);
@@ -315,6 +321,57 @@
 
   const mark = $derived(shared.decimal);
   const lines = (r: Read) => r.paragraphs.flatMap((p) => p.lines);
+  /** A line's box on the picture, a little off the letters. */
+  const boxOf = (l: ReturnType<typeof lines>[number]) => {
+    const pad = (l.bbox.y1 - l.bbox.y0) * 0.25;
+    return { x: l.bbox.x0 - pad, y: l.bbox.y0 - pad, width: l.bbox.x1 - l.bbox.x0 + 2 * pad, height: l.bbox.y1 - l.bbox.y0 + 2 * pad };
+  };
+
+  // Each photo read, with its lines boxed as the preview shows them, for the lightbox: drawn when it's
+  // first shown there, then kept with its reading.
+  const boxed = new WeakMap<Read, Promise<Blob>>();
+  async function drawBoxed(r: Read): Promise<Blob> {
+    const bitmap = await createImageBitmap(r.seen);
+    const c = makeCanvas(r.width, r.height);
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    g.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    // The preview's strokes at the size the lightbox fits the picture to (about 1,000 px).
+    const k = Math.max(1, Math.max(r.width, r.height) / 1000);
+    for (const l of lines(r)) {
+      const b = boxOf(l);
+      g.setLineDash([]);
+      g.globalAlpha = 0.85;
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 3 * k;
+      g.strokeRect(b.x, b.y, b.width, b.height);
+      g.globalAlpha = 1;
+      g.strokeStyle = '#121212';
+      g.lineWidth = 1.25 * k;
+      g.setLineDash([5 * k, 3 * k]);
+      g.strokeRect(b.x, b.y, b.width, b.height);
+    }
+    return toBlob(c, 'image/jpeg', 0.9);
+  }
+  const boxedOf = (r: Read) => {
+    let p = boxed.get(r);
+    if (!p) {
+      p = drawBoxed(r);
+      boxed.set(r, p);
+      p.catch(() => boxed.delete(r));
+    }
+    return p;
+  };
+
+  /** Every photo read, for the lightbox, starting at the one shown. */
+  function gallery() {
+    const read = entries.flatMap((e) => {
+      const r = jobs.get(e.file)?.value;
+      return r ? [{ e, r }] : [];
+    });
+    if (!read.length) return null;
+    return { pieces: read.map(({ e, r }) => ({ source: () => boxedOf(r), label: e.file.name })), index: Math.max(0, read.findIndex((x) => x.e === shown)) };
+  }
 
   function meta(e: Entry): string {
     const size = `${e.width} × ${e.height} · ${formatBytes(e.file.size, mark)}`;
@@ -341,21 +398,21 @@
         {#if entries.length}
           {#if shown}
             <figure class="plate">
-              <div class="frame" role="img" aria-label={w('picture')}>
+              <div class="frame">
                 {#if shownRead && seenUrl}
-                  <div class="seen" style:--ratio={shownRead.width / shownRead.height}>
+                  <div class="seen" role="img" aria-label={w('picture')} style:--ratio={shownRead.width / shownRead.height}>
                     <img src={seenUrl} alt="" />
                     <svg viewBox="0 0 {shownRead.width} {shownRead.height}" preserveAspectRatio="none" aria-hidden="true">
                       {#each lines(shownRead) as l, i (i)}
-                        {@const pad = (l.bbox.y1 - l.bbox.y0) * 0.25}
-                        {@const r = { x: l.bbox.x0 - pad, y: l.bbox.y0 - pad, width: l.bbox.x1 - l.bbox.x0 + 2 * pad, height: l.bbox.y1 - l.bbox.y0 + 2 * pad }}
+                        {@const r = boxOf(l)}
                         <rect class="halo" {...r} />
                         <rect class="line" {...r} />
                       {/each}
                     </svg>
                   </div>
+                  <Enlarge of={gallery} label={w('enlarge', { name: shown.file.name })} />
                 {:else}
-                  <img class="waiting" src={shown.thumb} alt="" />
+                  <img class="waiting" src={shown.thumb} alt={shown.file.name} />
                 {/if}
               </div>
               <figcaption>

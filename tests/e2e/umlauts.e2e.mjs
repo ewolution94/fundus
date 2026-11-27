@@ -2,6 +2,8 @@
 // saved as UTF-8 and checked byte for byte; text broken twice; Spell out with file names; Copy; the
 // kept mode; text from the home.
 
+import { LANGS, LINK, NAME, WORD, dropNamed, fits, language } from './text-long.mjs';
+
 const out = (page) => page.locator('pre.out');
 
 export default {
@@ -134,5 +136,29 @@ export default {
     await choose('Mode', 'Spell out');
     await check('Safe for file names', true);
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with long words, lines and a long file name, in English and German'(t) {
+    const { open, page, sees, shot } = t;
+    // Broken twice over, in one long line; and a Windows-1252 file.
+    const broken = `${WORD} ${LINK} Ã„rger Ã¼ber ${WORD.replace(/ü/g, 'Ã¼').replace(/ä/g, 'Ã¤')}${WORD.replace(/ü/g, 'Ã¼')}\n`;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/fix-umlauts');
+      await dropNamed(page, `${NAME}.txt`, broken);
+      await sees(NAME);
+      await page.locator('pre.out mark.fix').first().waitFor();
+      await fits(t);
+      await open('/fix-umlauts');
+      await page.locator('input[type=file]').first().setInputFiles({ name: `${NAME}-windows.txt`, mimeType: 'text/plain', buffer: Buffer.from(`${WORD} Größe ${WORD}${WORD}\n`, 'latin1') });
+      await sees(`${NAME}-windows.txt`);
+      await fits(t);
+      // Spell out, safe for file names.
+      await page.locator('[role=radiogroup]').first().getByRole('radio').nth(1).click();
+      await page.getByRole('switch').first().click();
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+    }
   },
 };

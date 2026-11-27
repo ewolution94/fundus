@@ -1,7 +1,29 @@
 // F-302 Clean up text: a dropped .txt through the steps, the line saying what changed, the saved
-// .txt's bytes, case, duplicates and sorting, Copy, the remembered steps.
+// .txt's bytes, case, duplicates and sorting, Copy, the remembered steps, the clutter a photo's text
+// brings (the invitation the user read with Text from a photo), long words and names on a phone.
+
+import { LANGS, NAME, TEXT, WORD, language, dropNamed, fits } from './text-long.mjs';
 
 const out = (page) => page.locator('pre.out');
+
+const INVITATION = `TEAM ASSETS PRÄSENTIERT °® .
+= \\ /
+®
+Weihnachts-
+Wichteln
+° eo Ld Ld
+Du bist herzlich eingeladen! .
+WANN wo BUDGET
+03.12.2026 OTTO Campus 15€
+Lasst uns gemeinsam eine magische, besinnliche Zeit °
+voller Freude, Gemeinschaft und Überraschungen
+erleben!
+[J
+[J
+— © © ) © © |
+\\ 00 Fr a
+\\ = / ü | GN)
+Wir freuen uns auf dich!`;
 
 export default {
   async 'the sample notes: spaces, empty lines and quotes, saved as a .txt'({ open, drop, check, save, page, assert, sees, shot }) {
@@ -96,10 +118,49 @@ export default {
     assert.equal(await page.getByLabel('Text', { exact: true }).inputValue(), '');
   },
 
+  async 'remove clutter: the invitation from a photo keeps its words; off by default, kept once chosen'({ open, fill, check, page, assert, sees }) {
+    await open('/clean-up-text');
+    assert.equal(await page.getByRole('switch', { name: /Remove clutter/ }).getAttribute('aria-checked'), 'false', 'off by default');
+    await fill('Text', INVITATION);
+    await check('Remove clutter', true);
+    assert.equal(
+      await out(page).innerText(),
+      'TEAM ASSETS PRÄSENTIERT\nWeihnachts-\nWichteln\nDu bist herzlich eingeladen!\nWANN wo BUDGET\n03.12.2026 OTTO Campus 15€\nLasst uns gemeinsam eine magische, besinnliche Zeit\nvoller Freude, Gemeinschaft und Überraschungen\nerleben!\nWir freuen uns auf dich!',
+    );
+    await sees('8 lines of clutter, 4 stray symbols');
+    // Joined: the word split at the line's end keeps its capital and its hyphen.
+    await check('Join stray line breaks', true);
+    assert.ok((await out(page).innerText()).startsWith('TEAM ASSETS PRÄSENTIERT Weihnachts-Wichteln Du bist'));
+    await page.reload();
+    await page.waitForSelector('main[data-ready]');
+    assert.equal(await page.getByRole('switch', { name: /Remove clutter/ }).getAttribute('aria-checked'), 'true', 'a choice of its own is kept');
+    assert.equal(await page.getByText('this time only').count(), 0);
+  },
+
+  async 'join: a lowercase continuation loses its hyphen'({ open, fill, check, page, assert }) {
+    await open('/clean-up-text');
+    await fill('Text', 'voller Freude, Gemein-\nschaft und Über-\nraschungen');
+    await check('Join stray line breaks', true);
+    assert.equal(await out(page).innerText(), 'voller Freude, Gemeinschaft und Überraschungen');
+  },
+
   async 'fits a phone'({ open, drop, check, fitsPhone }) {
     await open('/clean-up-text');
     await drop('notes.txt');
     await check('Join stray line breaks', true);
     await fitsPhone();
+  },
+
+  async 'fits a phone with long words, lines and a long file name, in English and German'(t) {
+    const { open, page, check, sees, shot } = t;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/clean-up-text');
+      await dropNamed(page, `${NAME}.txt`, `${TEXT}\n${INVITATION}\n${WORD}`);
+      await sees(NAME);
+      for (const label of lang === 'de' ? ['Zeichensalat entfernen', 'Verirrte Umbrüche verbinden', 'Gerade Anführungszeichen und Striche'] : ['Remove clutter', 'Join stray line breaks', 'Plain quotes and dashes']) await check(label, true);
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+    }
   },
 };

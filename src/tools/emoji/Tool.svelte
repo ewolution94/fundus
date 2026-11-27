@@ -2,7 +2,8 @@
   F-309 Emoji picker: every emoji in Unicode's groups, found by a word in either language, a
   :shortcode:, a code point or the emoji itself (emoji.ts). A tap copies it at once and adds it to the
   line, to copy several together; the chosen one shows its names and its codes. Kept: the skin tone
-  and the last ones picked (options, not content). The line is never kept.
+  and the last ones picked (options, not content). The line is never kept: from its second emoji on,
+  leaving asks first (the first one is on the clipboard already).
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
@@ -13,6 +14,7 @@
   import { locale, t, words } from '../../lib/i18n.svelte.ts';
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
+  import { mark, clear } from '../../lib/leave.svelte.ts';
   import { copyText } from '../../lib/save.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { toast } from '../../../vendor/ewo/elements/toaster.js';
@@ -126,6 +128,8 @@
   const other = $derived<Lang>(lang === 'de' ? 'en' : 'de');
 
   let query = $state(untrack(() => texts(items))[0]?.trim().slice(0, 60) ?? '');
+  // A text from the home is only what to look for: nothing that leaving would lose.
+  if (untrack(() => items.length)) clear();
   const found = $derived(query.trim() ? search(list, query, lang) : null);
 
   interface Section {
@@ -147,6 +151,8 @@
   // What was tapped: the entry and the very text copied (in the tone it had).
   let chosen = $state<{ entry: Emoji; text: string } | null>(null);
   let line = $state('');
+  /** Emoji in the line: one is on the clipboard already, two or more are work that leaving would lose. */
+  let inLine = 0;
   let flash = $state(0);
   let said = $state('');
   let toneOpen = $state(false);
@@ -181,6 +187,7 @@
     const copying = copyText(text);
     chosen = { entry, text };
     line += text;
+    if (++inLine === 2) mark();
     o.recent = [entry.emoji, ...o.recent.filter((s) => s !== entry.emoji)].slice(0, 24);
     if (await copying) {
       flash++;
@@ -188,6 +195,13 @@
       clearTimeout(flashTimer);
       flashTimer = setTimeout(() => (flash = 0), 1400);
     } else toast(t('tool.copyFailed'), { tone: 'bad' });
+  }
+
+  /** The line emptied: nothing left to lose (the tool takes nothing else in). */
+  function clearLine() {
+    line = '';
+    inLine = 0;
+    clear();
   }
 
   async function copyLine() {
@@ -348,7 +362,7 @@
         <span class="tray-label m">{w('line')}</span>
         <output class="line" aria-label={w('line')} bind:this={lineOut}>{line}</output>
         <button type="button" class="tray-btn" onclick={copyLine}>{w('copyLine')}</button>
-        <button type="button" class="tray-x" aria-label={w('clearLine')} title={w('clearLine')} onclick={() => (line = '')}><X aria-hidden="true" /></button>
+        <button type="button" class="tray-x" aria-label={w('clearLine')} title={w('clearLine')} onclick={clearLine}><X aria-hidden="true" /></button>
       </div>
     {:else if wide.current}
       <p class="note">{w('lineHint')}</p>

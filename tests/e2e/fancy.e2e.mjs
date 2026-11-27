@@ -2,6 +2,8 @@
 // letters, a fancy text from the home made plain again (and restyled from it), nothing stored, and a
 // long text that wraps on a phone.
 
+import { LANGS, LINE, NAME, WORD, dropNamed, fits, language } from './text-long.mjs';
+
 const row = (page, id) => page.locator(`[data-style=${id}] .shown`);
 
 export default {
@@ -117,5 +119,18 @@ export default {
     await fitsPhone();
     await fill('Text', '𝓗𝓮𝓵𝓵𝓸');
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with long words, lines and a long file name, in English and German'(t) {
+    const { open, page, sees, shot } = t;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/fancy-text');
+      await dropNamed(page, `${NAME}.txt`, `${LINE}\n${WORD}`);
+      await sees(NAME);
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+    }
   },
 };

@@ -6,6 +6,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LANGS, NAME, TEXT as LONG, WORD, dropNamed, fits, language } from './text-long.mjs';
 
 const results = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../test-results');
 const dark = process.argv.includes('--dark');
@@ -131,7 +132,9 @@ export default {
     await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Start', null, { timeout: 2000 });
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'visible');
     assert.equal(await page.getByLabel('Text', { exact: true }).inputValue(), TEXT, 'the text is still there');
+    // A second Esc leaves the tool: with the typed text in it, after asking.
     await page.keyboard.press('Escape');
+    await page.locator('dialog.leave').getByRole('button', { name: 'Leave', exact: true }).click();
     await page.waitForSelector('main[data-tool="prompter"]', { state: 'detached' });
   },
 
@@ -343,5 +346,31 @@ export default {
     const box = await stage(page).boundingBox();
     assert.deepEqual([box.x, box.y, box.width, box.height], [0, 0, 390, 844], 'the stage covers the window');
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with long words, lines and a long file name, in English and German'(t) {
+    const { open, page, sees, shot, assert } = t;
+    await noFullscreen(page);
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/teleprompter');
+      await dropNamed(page, `${NAME}.txt`, `${LONG}\n${WORD}${WORD}\n${LONG}`);
+      await sees(NAME);
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+      // On the stage, at a phone's size, the biggest letters: the long words break, nothing runs out.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('[role=radiogroup]').first().getByRole('radio').last().click();
+      await page.locator('button.btn.main').first().click();
+      const box = page.locator('[role=dialog][aria-modal=true]');
+      await box.waitFor();
+      await page.keyboard.press('Space');
+      const wide = await page.evaluate(() => document.querySelector('.roll')?.scrollWidth ?? 0);
+      assert.ok(wide <= 390, `the text is ${wide} px wide on a 390 px stage`);
+      await page.keyboard.press('Escape');
+      await box.waitFor({ state: 'hidden' });
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
   },
 };

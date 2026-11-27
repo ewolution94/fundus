@@ -2,6 +2,8 @@
 // (counted, listed, marked in place, cleaned to the exact text, copied), a pasted text with a
 // Cyrillic letter, no-break spaces and the kept switch, emoji left alone, text from the home.
 
+import { LANGS, LINE, NAME, WORD, dropNamed, fits, language } from './text-long.mjs';
+
 const CLEAN = 'IBAN DE89 3704 0044 0532 0130 00, Vertrag, 10:00 AM, ok, Paypal\n';
 
 export default {
@@ -131,5 +133,22 @@ export default {
     await fill('Text', 'https://example.com/' + 'a\u200bb\u00adc\u202e'.repeat(40) + '\u{e0068}\u{e0069}'.repeat(20));
     await shot('long-phone', 390);
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with long words, lines and a long file name, in English and German'(t) {
+    const { open, page, sees, shot } = t;
+    // Hidden characters inside long words, a look-alike letter, no-break spaces.
+    const text = `${LINE.replace(/ /g, '\u00a0')}\n${WORD.replace(/s/g, 's\u200b')}\u202e${WORD}\u202c раураl ${WORD}\u00ad${WORD}\n`;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/invisible-characters');
+      await dropNamed(page, `${NAME}.txt`, text);
+      await sees(NAME);
+      await fits(t);
+      await page.getByRole('switch').first().click();
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+    }
   },
 };

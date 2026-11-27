@@ -3,6 +3,8 @@
 // saved as .md and as a page; a Google Docs paste the other way, opened formatted again; the
 // phone's choice of Markdown or Preview; Markdown pasted on the home, and a file it refuses.
 
+import { LANGS, LINK, NAME, WORD, dropNamed, fits, language } from './text-long.mjs';
+
 const preview = (page) => page.locator('[data-out="preview"]');
 
 const PASTED_MD =
@@ -200,5 +202,45 @@ export default {
     await drop('text4-notes.md');
     await sees('text4-notes.md opened');
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with long words, lines, a table and a long file name, in English and German'(t) {
+    const { open, page, sees, shot } = t;
+    const md = `# ${WORD}\n\n${WORD} [${WORD}](${LINK}) ${LINK}\n\n| ${WORD} | Betrag |\n| --- | ---: |\n| ${WORD}${WORD} | 1.234.567.890,12 € |\n\n\`\`\`\n${WORD} ${LINK} ${WORD}\n\`\`\`\n\n- [ ] ${WORD}\n> ${WORD}${WORD}\n\n\`${WORD}${WORD}\`\n`;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/markdown');
+      // The way is kept: back to Markdown first.
+      await page.locator('[role=radiogroup]').first().getByRole('radio').first().click();
+      await dropNamed(page, `${NAME}.md`, md, 'text/markdown');
+      await sees(NAME);
+      await page.locator('[data-out="preview"] table').waitFor();
+      await fits(t);
+      // On the phone, the preview on its own.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('[role=radiogroup]').nth(1).getByRole('radio').nth(1).click();
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      // The other way: HTML typed in.
+      await page.locator('[role=radiogroup]').first().getByRole('radio').nth(1).click();
+      await page.locator('#markdown-html').fill(`<h2>${WORD}</h2><p>${WORD} <a href="${LINK}">${LINK}</a></p><table><tr><th>${WORD}</th><td>${WORD}${WORD}</td></tr></table>`);
+      await page.locator('[data-out="markdown"]').waitFor();
+      await fits(t);
+    }
+  },
+
+  async 'formatted text pasted is work: leaving asks first'({ open, choose, page, assert }) {
+    await open('/markdown');
+    await choose('Way', 'Formatted → Markdown');
+    await pasteHtml(page, '#markdown-html', '<h2>Plan</h2><p>Bring <b>coffee</b>.</p>');
+    await page.locator('[data-out="markdown"]').waitFor();
+    await page.locator('.crumbs a.back').click();
+    const dialog = page.locator('dialog.leave');
+    await dialog.waitFor({ state: 'visible', timeout: 3000 });
+    await dialog.getByRole('button', { name: 'Stay', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok((await page.locator('[data-out="markdown"]').innerText()).includes('**coffee**'));
   },
 };

@@ -1,7 +1,7 @@
 <!--
   F-302 Clean up text: steps switched on, applied top to bottom in a fixed order (clean.ts), the
   result with Copy and Save as .txt, and a line saying what changed. The steps are kept; the text
-  is not.
+  is not. Text handed on from Text from a photo comes with Remove clutter on, for that visit only.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -19,7 +19,8 @@
   import type { Tool } from '../../lib/catalog.ts';
   import { clean, anyStep, type CaseMode, type SortMode, type Changes } from './clean.ts';
 
-  let { tool, items }: { tool: Tool; items: Item[] } = $props();
+  // `from`: the tool the text was handed on from (chaining), when the tool page says so.
+  let { tool, items, from: cameFrom = null }: { tool: Tool; items: Item[]; from?: string | null } = $props();
 
   const w = words({
     en: {
@@ -36,6 +37,10 @@
       join: 'Join stray line breaks',
       joinHint: 'Wrapped lines become paragraphs; blank lines and lists stay',
       empty: 'Remove empty lines',
+      clutterRow: 'Clutter',
+      clutter: 'Remove clutter',
+      clutterHint: 'Lines without a real word, and stray symbols, as a photo’s text has them',
+      fromPhoto: 'On for this text from the photo, this time only.',
       caseRow: 'Case',
       keep: 'As is',
       upper: 'UPPER',
@@ -62,6 +67,10 @@
       'n_trimmed.other': '{n} lines trimmed',
       'n_spaces.one': '{n} double space',
       'n_spaces.other': '{n} double spaces',
+      'n_clutter.one': '{n} line of clutter',
+      'n_clutter.other': '{n} lines of clutter',
+      'n_stray.one': '{n} stray symbol',
+      'n_stray.other': '{n} stray symbols',
       'n_joined.one': '{n} line break joined',
       'n_joined.other': '{n} line breaks joined',
       'n_empty.one': '{n} empty line',
@@ -87,6 +96,10 @@
       join: 'Verirrte Umbrüche verbinden',
       joinHint: 'Umbrochene Zeilen werden Absätze; Leerzeilen und Listen bleiben',
       empty: 'Leere Zeilen entfernen',
+      clutterRow: 'Zeichensalat',
+      clutter: 'Zeichensalat entfernen',
+      clutterHint: 'Zeilen ohne echtes Wort und verirrte Zeichen, wie sie Text aus einem Foto hat',
+      fromPhoto: 'Für diesen Text aus dem Foto an, nur dieses Mal.',
       caseRow: 'Schreibung',
       keep: 'Wie es ist',
       upper: 'GROSS',
@@ -113,6 +126,10 @@
       'n_trimmed.other': '{n} Zeilen getrimmt',
       'n_spaces.one': '{n} doppeltes Leerzeichen',
       'n_spaces.other': '{n} doppelte Leerzeichen',
+      'n_clutter.one': '{n} Zeile Zeichensalat',
+      'n_clutter.other': '{n} Zeilen Zeichensalat',
+      'n_stray.one': '{n} verirrtes Zeichen',
+      'n_stray.other': '{n} verirrte Zeichen',
       'n_joined.one': '{n} Umbruch verbunden',
       'n_joined.other': '{n} Umbrüche verbunden',
       'n_empty.one': '{n} leere Zeile',
@@ -131,6 +148,7 @@
     quotes: false,
     trim: true,
     spaces: true,
+    clutter: false,
     join: false,
     empty: false,
     case: 'keep' as CaseMode,
@@ -140,6 +158,13 @@
 
   let text = $state('');
   let from = $state<string | null>(null);
+
+  // Text read from a photo comes with Remove clutter on, for this visit only (the tool page names the
+  // tool it came from; Text from a photo also marks its text): the switch shows it with a note, and a
+  // tap on it is a choice like any other, kept.
+  const fromPhoto = untrack(() => cameFrom === 'ocr' || items.some((i) => 'text' in i && (i as { from?: string }).from === 'ocr'));
+  let visit = $state<boolean | null>(fromPhoto && !untrack(() => o.clutter) ? true : null);
+  const steps = $derived({ ...o, clutter: visit ?? o.clutter });
 
   // Text pasted on the home goes in once; a file dropped there opens in the box as if dropped on it
   // (its name comes back with the text, for the saved file's).
@@ -159,13 +184,13 @@
     return () => clearTimeout(timer);
   });
 
-  const result = $derived(clean(settled, { ...o }, locale()));
+  const result = $derived(clean(settled, steps, locale()));
   const output = $derived(result.text);
 
-  const ORDER: (keyof Changes)[] = ['quotes', 'trimmed', 'spaces', 'joined', 'empty', 'cased', 'dupes', 'sorted'];
+  const ORDER: (keyof Changes)[] = ['quotes', 'trimmed', 'spaces', 'clutter', 'stray', 'joined', 'empty', 'cased', 'dupes', 'sorted'];
   const said = $derived.by(() => {
     if (!settled.trim()) return { line: w('emptyIn'), done: false };
-    if (!anyStep(o)) return { line: w('noSteps'), done: false };
+    if (!anyStep(steps)) return { line: w('noSteps'), done: false };
     const parts = ORDER.filter((k) => result.changes[k] > 0).map((k) => w(`n_${k}`, { n: result.changes[k] }));
     return parts.length ? { line: parts.join(', '), done: true } : { line: w('nothing'), done: false };
   });
@@ -202,6 +227,21 @@
         <dd>
           <Check checked={o.trim} label={w('trim')} hint={w('trimHint')} onchange={(v) => (o.trim = v)} />
           <Check checked={o.spaces} label={w('spaces')} hint={w('spacesHint')} onchange={(v) => (o.spaces = v)} />
+        </dd>
+      </div>
+      <div>
+        <dt>{w('clutterRow')}</dt>
+        <dd>
+          <Check
+            checked={steps.clutter}
+            label={w('clutter')}
+            hint={w('clutterHint')}
+            onchange={(v) => {
+              visit = null;
+              o.clutter = v;
+            }}
+          />
+          {#if visit}<span class="note">{w('fromPhoto')}</span>{/if}
         </dd>
       </div>
       <div>

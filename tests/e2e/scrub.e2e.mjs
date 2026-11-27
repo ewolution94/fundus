@@ -2,6 +2,8 @@
 // chatbot's answer put back; a kind switched off and a finding kept; the switches remembered and
 // the text not; the English e-mail pasted on the home.
 
+import { LANGS, LINE, NAME, WORD, dropNamed, fits, language } from './text-long.mjs';
+
 const clean = (page) => page.locator('pre[data-out="clean"]');
 
 const LETTER_CLEAN = `[PERSON 1]
@@ -127,5 +129,23 @@ export default {
     await open('/clean-before-a-chatbot');
     await fill('Text', 'Anna Müller, Musterstraße 12, 10115 Berlin, IBAN DE89 3704 0044 0532 0130 00, anna.mueller@example.de, a-very-long-unbroken-word-that-must-wrap-somewhere-inside-the-column-of-the-phone');
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with long words, lines and a long file name, in English and German'(t) {
+    const { open, page, sees, shot } = t;
+    const text = `Sehr geehrte Frau Dr. Anna-Katharina Müller-Lüdenscheidt-Wolkenstein,\nIBAN DE89 3704 0044 0532 0130 00, anna-katharina.mueller-luedenscheidt-wolkenstein@${WORD.toLowerCase()}.example.de, +49 170 1234567,\nGrundstücksverkehrsgenehmigungsstraße 123, 10115 Berlin\n${LINE}\n`;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/clean-before-a-chatbot');
+      await dropNamed(page, `${NAME}.txt`, text);
+      await sees(NAME);
+      await page.locator('#scrub-also').fill(`${WORD}, Donaudampfschifffahrtsgesellschaft`);
+      await page.locator('pre[data-out="clean"]').waitFor();
+      await page.locator('#scrub-answer').fill((await page.locator('pre[data-out="clean"]').innerText()) + `\n${WORD}`);
+      await page.locator('pre[data-out="back"]').waitFor();
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+    }
   },
 };

@@ -2,6 +2,8 @@
 // a tap that copies at once, the skin tone kept, the recent ones after a reload, the line, the codes,
 // the group index, the keyboard, German, and a phone.
 
+import { LANGS, WORD, fits, language } from './text-long.mjs';
+
 const FIND = 'Find an emoji';
 const cells = (page) => page.locator('.sections button.cell');
 const firstCell = (page) => cells(page).first().textContent();
@@ -221,5 +223,52 @@ export default {
     await fitsPhone();
     await fill(FIND, 'family man woman girl boy');
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with a long search and a long line, in English and German'(t) {
+    const { open, page, shot } = t;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await open('/emoji-picker');
+      // Thirty taps: the line holds more than the tray shows.
+      for (let i = 0; i < 30; i++) await cells(page).nth(i * 7).click();
+      await fits(t);
+      await page.locator('main input[type=search], main input[type=text]').first().fill(`${WORD} https://example.com/a/very/long/path`);
+      await page.waitForTimeout(200);
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+  },
+
+  async 'leaving asks once the line holds two emoji, not for one or a search'({ open, page, assert }) {
+    const dialog = page.locator('dialog.leave');
+    const back = () => page.locator('.crumbs a.back').click();
+    // A text from the home is only what to look for.
+    await open('/');
+    await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.setData('text/plain', 'dog');
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
+    });
+    await page.locator('main a[href="/emoji-picker"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await cells(page).first().click();
+    await back();
+    await page.waitForURL((url) => url.pathname === '/');
+    assert.equal(await dialog.isVisible(), false, 'one emoji is on the clipboard already');
+    await open('/emoji-picker');
+    await cells(page).nth(0).click();
+    await cells(page).nth(1).click();
+    await back();
+    await dialog.waitFor({ state: 'visible', timeout: 3000 });
+    await dialog.getByRole('button', { name: 'Stay', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    // Cleared, there's nothing to lose.
+    await page.getByRole('button', { name: 'Clear the line' }).click();
+    await back();
+    await page.waitForURL((url) => url.pathname === '/');
   },
 };

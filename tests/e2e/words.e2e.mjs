@@ -162,4 +162,28 @@ export default {
     await choose('Words in', 'English');
     await fitsPhone();
   },
+
+  async 'fits a phone with fifteen digits and long words in every field, in English and German'({ open, page, fill, choose, fitsPhone, sees, shot }) {
+    for (const lang of ['en', 'de']) {
+      await open('/amount-in-words');
+      await page.evaluate((language) => localStorage.setItem('fundus:prefs', JSON.stringify({ language })), lang);
+      await page.reload();
+      await page.waitForSelector('main[data-ready]');
+      const de = lang === 'de';
+      // Past the range: said, not drawn.
+      await fill(de ? 'Betrag' : 'Amount', '333333333333333');
+      await fill(de ? 'Zahl zu römisch' : 'Number to Roman', '333333333333333');
+      await fill(de ? 'Römische Zahl' : 'Roman numeral', 'MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM');
+      await sees(de ? 'Bis 999' : 'Up to 999');
+      await fitsPhone();
+      // The longest that's said, in both word languages, the cheque form too.
+      await fill(de ? 'Betrag' : 'Amount', '777777777777,77');
+      await fill(de ? 'Römische Zahl' : 'Roman numeral', 'Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung');
+      for (const words of ['Deutsch', 'English']) {
+        await choose(de ? 'Worte auf' : 'Words in', words);
+        await fitsPhone();
+      }
+      await shot(`long-${lang}-390`, 390);
+    }
+  },
 };

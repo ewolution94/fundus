@@ -1,9 +1,12 @@
 // F-112 Text from a photo: Tesseract's files download on a tap (only GETs of its own /models/ files),
 // then a German banking screenshot is read word for word (umlauts, the IBAN, the price), with its
-// lines boxed; Copy, Save as .txt and the text going on into Clean up text; English only, kept; two
-// photos make one text with their names between; a photo on its side reads after a quarter turn.
+// lines boxed; Copy, Save as .txt and the text going on into Clean up text (offered first, with
+// Remove clutter on for that visit); the photos large in the lightbox; English only, kept; two photos
+// make one text with their names between; a photo on its side reads after a quarter turn; a long file
+// name on a phone, in English and German.
 
 import { filesFor } from '../../shared/models.mjs';
+import { LANGS, NAME, language, fits } from './text-long.mjs';
 
 const PATH = '/text-from-a-photo';
 
@@ -119,6 +122,48 @@ export default {
     await row('models-note.png').click();
     assert.equal(await row('models-note.png').getAttribute('aria-pressed'), 'true');
     assert.equal(await row('models-text.png').getAttribute('aria-pressed'), 'false');
+    // Large, the one shown first, then a step to the other.
+    await page.getByRole('button', { name: 'Show models-note.png large' }).click();
+    const box = page.locator('dialog.lightbox');
+    await box.getByText('2 of 2').waitFor();
+    await box.getByText('models-note.png').waitFor();
+    await box.getByRole('button', { name: 'Next' }).click();
+    await box.getByText('1 of 2').waitFor();
+    await box.getByText('models-text.png').waitFor();
+    await page.waitForFunction(() => (document.querySelector('dialog.lightbox img')?.naturalWidth ?? 0) > 0);
+    await box.getByRole('button', { name: 'Close' }).click();
+    await box.waitFor({ state: 'hidden' });
+  },
+
+  async 'the photo opens large, its lines boxed'({ open, drop, assert, page, shot }) {
+    await open(PATH);
+    await download(page);
+    await drop('models-text.png');
+    await readText(page);
+    await page.getByRole('button', { name: 'Show models-text.png large' }).click();
+    const box = page.locator('dialog.lightbox');
+    await box.waitFor();
+    await page.waitForFunction(() => (document.querySelector('dialog.lightbox img')?.naturalWidth ?? 0) > 0);
+    const shown = await page.evaluate(() => {
+      const img = document.querySelector('dialog.lightbox img');
+      // The picture as read (scaled up when small), with the boxes drawn in: dark dashes off the grey.
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let colour = 0;
+      for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 40) colour++;
+      return { w: img.naturalWidth, h: img.naturalHeight, colour };
+    });
+    const seen = await page.locator('.seen img').evaluate((img) => ({ w: img.naturalWidth, h: img.naturalHeight }));
+    assert.deepEqual({ w: shown.w, h: shown.h }, seen, 'the picture as read, at its size');
+    assert.equal(shown.colour, 0, 'grey, as read');
+    await shot('lightbox-1280', 1280);
+    await page.keyboard.press('Escape');
+    await box.waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).pathname, PATH, 'Esc closes the lightbox, not the tool');
   },
 
   async 'Cancel stops the reading and keeps the photo, with no failure; Go on reads it'({ open, drop, assert, page, sees }) {
@@ -160,16 +205,30 @@ export default {
     for (const line of GERMAN) assert.ok(text.includes(line), `reads "${line}" in:\n${text}`);
   },
 
-  async 'the text goes on into Clean up text'({ open, drop, page, assert }) {
+  async 'the text goes on into Clean up text, offered first, with Remove clutter on for that visit'({ open, drop, page, assert, sees, shot }) {
     await open(PATH);
     await download(page);
     await drop('models-note.png');
     await readText(page);
-    await page.getByRole('navigation', { name: 'Go on with the result' }).getByRole('link', { name: /Clean up text/ }).click();
+    const next = page.getByRole('navigation', { name: 'Go on with the result' }).getByRole('link');
+    await next.first().waitFor();
+    assert.match(await next.first().innerText(), /Clean up text/, 'offered first');
+    await next.first().click();
     await page.waitForSelector('main[data-ready]');
     assert.equal(new URL(page.url()).pathname, '/clean-up-text');
     const value = await page.locator('textarea').first().inputValue();
     assert.ok(value.includes('Meeting notes'), value);
+    const clutter = page.getByRole('switch', { name: /Remove clutter/ });
+    assert.equal(await clutter.getAttribute('aria-checked'), 'true', 'on for the text from the photo');
+    await sees('On for this text from the photo, this time only.');
+    await shot('into-clean-390', 390);
+    assert.ok((await page.locator('pre.out').innerText()).includes('Meeting notes'));
+    assert.notEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('fundus:tool:clean') ?? '{}').clutter), true, 'not kept');
+    // Another visit starts as the switch was.
+    await page.goto(new URL('/clean-up-text', page.url()).href);
+    await page.waitForSelector('main[data-ready]');
+    assert.equal(await page.getByRole('switch', { name: /Remove clutter/ }).getAttribute('aria-checked'), 'false');
+    assert.equal(await page.getByText('this time only').count(), 0);
   },
 
   async 'not a photo: says so'({ open, drop, page, sees }) {
@@ -177,6 +236,29 @@ export default {
     await download(page);
     await drop('notes.txt');
     await sees('isn’t a photo');
+  },
+
+  async 'fits a phone with a long file name, in English and German'(t) {
+    const { open, page, bytes, shot, engine } = t;
+    const png = Buffer.from(await bytes('models-note.png'));
+    // Playwright's WebKit loses Cache Storage at the next page load (see reloaded()), so there the
+    // gate comes back for the second language and can't be passed: German only, the longer labels.
+    for (const lang of engine === 'webkit' ? ['de'] : LANGS) {
+      await language(page, lang);
+      await open(PATH);
+      // The download gate the first time, in either language.
+      await page.locator('input[type=file], button:text-matches("^Download |herunterladen$")').first().waitFor({ state: 'attached', timeout: 30_000 });
+      const gate = page.getByRole('button', { name: /^Download |herunterladen$/ });
+      if (await gate.count()) await gate.click();
+      await page.locator('input[type=file]').first().waitFor({ state: 'attached', timeout: 60_000 });
+      await page.locator('input[type=file]').first().setInputFiles([
+        { name: `${NAME}.png`, mimeType: 'image/png', buffer: png },
+        { name: `${NAME}-zweite-Seite.png`, mimeType: 'image/png', buffer: png },
+      ]);
+      await page.waitForFunction((name) => document.querySelector('pre.out')?.textContent?.includes(`${name}-zweite-Seite.png`), NAME, { timeout: 120_000 });
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+    }
   },
 
   async 'fits a phone'({ open, drop, page, fitsPhone, shot }) {

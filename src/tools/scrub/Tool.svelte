@@ -244,7 +244,7 @@
 
   {#if r.entities.length}
     <section class="stack a-list" aria-label={w('list')}>
-      <h2 class="h">{w('list')} <em>{w('listNote')}</em></h2>
+      <h2 class="h list-head">{w('list')} <em>{w('listNote')}</em></h2>
       <ul class="found">
         {#each listed as e (e.key)}
           <li><Check checked={!keep.includes(e.key)} label={e.value} hint={detail(e)} onchange={(v) => toggle(e, v)} /></li>
@@ -317,6 +317,12 @@
     font-size: 19px;
     font-weight: 800;
     letter-spacing: -0.02em;
+  }
+
+  /* The note goes under the heading, at the right, when both don't fit on one line (German, a phone). */
+  .list-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
   }
 
   .found {

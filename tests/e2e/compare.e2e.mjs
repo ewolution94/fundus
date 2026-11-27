@@ -3,6 +3,7 @@
 
 import { writeFile } from 'node:fs/promises';
 import { applyPatch } from 'diff';
+import { LANGS, NAME, TEXT, WORD, dropNamed, fits, language } from './text-long.mjs';
 
 const after = (page) => page.locator('section.pane[data-side="after"]');
 const before = (page) => page.locator('section.pane[data-side="before"]');
@@ -120,5 +121,22 @@ export default {
     await drop('notes.txt', 0);
     await drop('compare-notes-v2.txt', 1);
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with long words, lines and long file names, in English and German'(t) {
+    const { open, page, sees, shot } = t;
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/compare-texts');
+      await dropNamed(page, `${NAME}.txt`, TEXT, 'text/plain', 0);
+      await dropNamed(page, `${NAME}-zweite-Fassung.txt`, `${TEXT.replace('Ende', `${WORD}Ende`)}\n${WORD}\n`, 'text/plain', 1);
+      await sees(`${NAME}-zweite-Fassung.txt`);
+      await page.locator('section.pane[data-side="after"] ins').first().waitFor();
+      await fits(t);
+      await page.locator('[role=radiogroup]').first().getByRole('radio').nth(1).click();
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+    }
   },
 };

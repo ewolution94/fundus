@@ -74,7 +74,7 @@
       faster: 'Schneller',
       wpm: '{n} W./Min.',
       wpmLong: '{n} Wörter pro Minute',
-      size: 'Schriftgröße',
+      size: 'Textgröße',
       margin: 'Rand',
       narrow: 'Schmal',
       wide: 'Breit',

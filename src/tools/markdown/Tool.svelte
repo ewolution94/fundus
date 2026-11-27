@@ -14,6 +14,7 @@
   import TextIn from '../../components/kit/TextIn.svelte';
   import { words, locale, t } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
+  import { mark } from '../../lib/leave.svelte.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
   import { toast } from '../../../vendor/ewo/elements/toaster.js';
   import type { Tool } from '../../lib/catalog.ts';
@@ -163,6 +164,8 @@
       htmlIn = html;
       pasted = true;
       plainPasted = false;
+      // Taken from the paste, so the box never sees typing: the work is marked here.
+      mark();
       return;
     }
     const plain = e.clipboardData?.getData('text/plain') ?? '';
@@ -514,9 +517,12 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A cell keeps its words whole (a number never breaks between digits, "Betrag" stays one word):
+     a table too wide for a phone scrolls sideways instead. */
   .preview :global(:where(th, td)) {
     border: 1px solid var(--rule);
     padding: 5px 9px;
+    overflow-wrap: break-word;
   }
 
   .preview :global(th) {

@@ -6,6 +6,7 @@
 import { writeFile } from 'node:fs/promises';
 import { readSheet } from 'read-excel-file/node';
 import { unzipSync, strFromU8 } from 'fflate';
+import { LANGS, NAME, WORD, dropNamed, fits, language } from './text-long.mjs';
 
 const xlsx = async (bytes) => readSheet(Buffer.from(bytes));
 // The BOM stays in the text, so the tests see it.
@@ -375,5 +376,24 @@ export default {
     await open('/csv-and-excel');
     await fill('Paste rows', `${'very-long-header-name;'.repeat(12)}\n${'x'.repeat(400)};${'1,5;'.repeat(11)}`);
     await fitsPhone();
+  },
+
+
+  async 'fits a phone with long headers, long cells and a long file name, in English and German'(t) {
+    const { open, page, sees, shot } = t;
+    const rows = [`Buchungstag;${WORD};Verwendungszweck;Betrag`, ...Array.from({ length: 6 }, (_, i) => `0${i + 1}.11.2026;${WORD}${i};https://example.com/a/very/long/path/that/keeps/going/and/going?with=query&and=more;-1.234,5${i}`)].join('\r\n');
+    for (const lang of LANGS) {
+      await language(page, lang);
+      await open('/csv-and-excel');
+      await dropNamed(page, `${NAME}.csv`, rows, 'text/csv');
+      await sees(NAME);
+      await fits(t);
+      await page.locator('[role=radiogroup]').filter({ has: page.getByRole('radio', { name: /CSV/ }) }).first().getByRole('radio', { name: /CSV/ }).click();
+      await fits(t);
+      await shot(`long-${lang}-390`, 390);
+      await open('/csv-and-excel');
+      await page.locator('#csv-paste').fill(rows.replace(/;/g, '\t'));
+      await fits(t);
+    }
   },
 };
