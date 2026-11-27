@@ -22,6 +22,8 @@
   import { perFile } from '../../lib/jobs.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { decode, encode, isPhoto, makeCanvas, preview, fit } from '../../lib/images.ts';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import { formatBytes, kindOf, isSvg, outName, stem, type Kind } from '../../lib/files.ts';
   import { svgSize, isSvgText, holdsHtml, needsFonts, scaleTo, drawSvg, paintSvg, SvgError } from '../../lib/svg.ts';
   import type { Output } from '../../lib/save.ts';
@@ -318,6 +320,14 @@
   const tags = $derived(linkTags(!!picture?.svg));
   const iconsText = manifestIcons();
 
+  /** Every icon made, for the lightbox: the favicon's sizes, then the PNGs, each named. */
+  function gallery(m: NonNullable<typeof made>): Piece[] {
+    return [
+      ...FAVICON_SIZES.map((s) => ({ source: url(m.shows[`favicon-${s}`]), label: `favicon.ico · ${s} px` })),
+      ...ICONS.map((icon) => ({ source: url(m.shows[icon.name]), label: `${icon.name} · ${icon.size} px` })),
+    ];
+  }
+
   // Object URLs for the preview, made as it shows them; the ones a newer result replaced go.
   const urls = new Map<Blob, string>();
   function url(blob: Blob | undefined): string {
@@ -499,18 +509,29 @@
   {/if}
 
   {#if made}
+    {@const pieces = gallery(made)}
     <section class="stack wide" aria-label={w('realSize')}>
-      <h2 class="h">{w('realSize')}</h2>
+      <div class="head">
+        <h2 class="h">{w('realSize')}</h2>
+        <Enlarge inline of={() => ({ pieces, index: pieces.length - 1 })} />
+      </div>
+      <!-- Each icon opens large too: the lightbox steps through all of them. -->
       <div class="sizes">
         <figure>
           <div class="icos">
-            {#each FAVICON_SIZES as s (s)}<img src={url(made.shows[`favicon-${s}`])} width={s} height={s} alt={`favicon.ico, ${s} px`} />{/each}
+            {#each FAVICON_SIZES as s, i (s)}
+              <button type="button" class="zoom" onclick={() => show(pieces, i)} aria-label={`favicon.ico, ${s} px`}>
+                <img src={url(made.shows[`favicon-${s}`])} width={s} height={s} alt="" />
+              </button>
+            {/each}
           </div>
           <figcaption class="m">favicon.ico · {FAVICON_SIZES.join(' · ')}</figcaption>
         </figure>
-        {#each ICONS as icon (icon.name)}
+        {#each ICONS as icon, i (icon.name)}
           <figure>
-            <img src={url(made.shows[icon.name])} width={icon.size} height={icon.size} alt={`${icon.name}, ${icon.size} px`} />
+            <button type="button" class="zoom" onclick={() => show(pieces, FAVICON_SIZES.length + i)} aria-label={`${icon.name}, ${icon.size} px`}>
+              <img src={url(made.shows[icon.name])} width={icon.size} height={icon.size} alt="" />
+            </button>
             <figcaption class="m">{icon.name} · {icon.size}</figcaption>
           </figure>
         {/each}
@@ -696,6 +717,22 @@
 
   .copy {
     display: flex;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .zoom {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+    max-width: 100%;
   }
 
   .sizes {

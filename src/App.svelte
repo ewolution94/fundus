@@ -4,6 +4,8 @@
   import ToolPage from './components/ToolPage.svelte';
   import Settings from './components/Settings.svelte';
   import Licences from './components/Licences.svelte';
+  import LeaveDialog from './components/LeaveDialog.svelte';
+  import Lightbox from './components/Lightbox.svelte';
   import { route, go, home, nav } from './lib/router.svelte.ts';
   import { toolByPath } from './lib/catalog.ts';
   import { ui } from './lib/prefs.svelte.ts';
@@ -31,7 +33,7 @@
     const inField = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
     if (e.metaKey || e.ctrlKey || e.altKey || inField) return;
     // A tool's own stage (the teleprompter, the flip clock) has the keys while it's open.
-    if (e.defaultPrevented || ui.settings || document.querySelector('[aria-modal="true"]')) return;
+    if (e.defaultPrevented || ui.settings || document.querySelector('[aria-modal="true"], dialog[open]')) return;
     if (e.key === '/') {
       e.preventDefault();
       ui.search = true;
@@ -39,6 +41,8 @@
       e.preventDefault();
       ui.settings = true;
     } else if (e.key === 'Escape' && page !== 'home' && !ui.search) {
+      // Taken here, or the browser reads the same Esc as closing the dialog that asks about leaving.
+      e.preventDefault();
       home();
     }
   }
@@ -62,6 +66,8 @@
   {/if}
 {/key}
 <Settings />
+<LeaveDialog />
+<Lightbox />
 <ewo-toaster position="bottom"></ewo-toaster>
 
 <style>

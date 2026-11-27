@@ -72,7 +72,7 @@
   function open(tool: Tool, e: MouseEvent) {
     e.preventDefault();
     inbox.put(items ?? [], { for: tool.id, from });
-    go(href(tool));
+    go(href(tool), { force: true });
   }
 </script>
 

@@ -1,7 +1,9 @@
 <!--
   One line of a receipt: what it is, a dotted leader, the value in mono, and Copy. `hl` puts the
-  value under the highlighter (the answer), `total` sets the line heavier. `wrap` lets a long value
-  (a CSS colour code) break inside its line, a size smaller on a phone, instead of running off it.
+  value under the highlighter (the answer), `total` sets the line heavier. A value too long to sit
+  beside its label goes onto a line of its own below it, at the right (a flex row that wraps), and
+  one too long for even that breaks between digits; nothing runs over the label. `wrap` lets a value
+  made of words (a CSS colour code) break at its spaces first, a size smaller on a phone.
 -->
 <script lang="ts">
   import CopyButton from './CopyButton.svelte';
@@ -29,10 +31,11 @@
 
 <style>
   .line {
-    display: grid;
-    grid-template-columns: auto minmax(12px, 1fr) auto auto;
-    gap: 10px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
+    column-gap: 10px;
+    row-gap: 2px;
     padding: 11px 0;
     border-bottom: 1px dashed var(--rule);
   }
@@ -45,30 +48,40 @@
     font-size: 15px;
     font-weight: 600;
     min-width: 0;
+    overflow-wrap: break-word;
   }
 
+  /* The leader fills what's left of the label's line; when the value wraps under it, it runs to
+     the edge, pointing down at it. */
   .lead {
+    flex: 1 1 12px;
     align-self: center;
     border-bottom: 1.5px dotted var(--ink-2);
     opacity: 0.6;
   }
 
   .val {
+    margin-left: auto;
+    min-width: 0;
     font-family: var(--mono);
     font-size: 15px;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    text-align: right;
+    overflow-wrap: anywhere;
   }
 
   .wrap .val {
-    white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   @media (max-width: 419px) {
     .wrap .val {
       font-size: 13px;
     }
+  }
+
+  .line > :global(:last-child) {
+    flex: none;
   }
 
   .answer .val {

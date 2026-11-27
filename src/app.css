@@ -98,6 +98,9 @@ body {
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.45;
+  /* A word longer than its box (a file name, a long number, a pasted link) breaks rather than runs
+     out of it. Boxes sized by their content still need min-width: 0 to let it. */
+  overflow-wrap: break-word;
 }
 
 a {
@@ -190,6 +193,10 @@ select {
 .note {
   font-size: 13px;
   color: var(--ink-2);
+  /* A note often quotes what was typed or dropped ("No city called …"): a long word breaks in it,
+     and in a flex or grid row it can shrink below that word's width. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .note.bad {
@@ -599,6 +606,8 @@ select.field {
 }
 
 .error {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 10px 12px;
   border: 1.5px solid var(--bad);
   color: var(--bad);

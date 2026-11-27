@@ -19,6 +19,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { audit } from './layout.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const fixtures = path.join(root, 'tests/fixtures/out');
@@ -212,18 +213,17 @@ function helpers(page, id) {
       if (width !== size.width) await page.setViewportSize(size);
       return file;
     },
-    /** At 390 px wide nothing may stick out sideways. */
+    /** At 390 px wide nothing may stick out sideways, run out of its box or sit on other text
+     *  (tests/e2e/layout.mjs). */
     async fitsPhone() {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);
-      const over = await page.evaluate(() => {
-        const width = document.documentElement.clientWidth;
-        const wide = [...document.querySelectorAll('main *')].filter((el) => el.getBoundingClientRect().right > width + 1);
-        return { scroll: document.documentElement.scrollWidth, width, wide: wide.slice(0, 3).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`) };
-      });
-      assert.ok(over.scroll <= over.width, `wider than the phone: ${over.scroll} > ${over.width} (${over.wide.join(', ')})`);
+      const problems = await page.evaluate(audit);
+      assert.deepEqual(problems, [], `doesn't fit a phone:\n${problems.join('\n')}`);
       await page.setViewportSize({ width: 1280, height: 900 });
     },
+    /** The same check as it stands, at the size the page has now: the problems, for a sweep. */
+    audit: () => page.evaluate(audit),
   };
   return t;
 }
