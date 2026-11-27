@@ -11,6 +11,8 @@
   import Seg from '../../components/kit/Seg.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import type { Piece } from '../../lib/lightbox.svelte.ts';
   import { words, locale, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -226,6 +228,12 @@
 
   const hasHeic = $derived(entries.some((e) => redrawn(e.kind)));
   const working = $derived(entries.find((e) => !jobs.get(e.file)));
+
+  /** For the lightbox: each photo, the clean copy once it's made (a HEIC's is a JPG, which every
+   *  browser draws), as it came in until then; a HEIC only once it's made. */
+  const sourceOf = (e: Entry) => jobs.get(e.file)?.value?.blob ?? (e.kind === 'heic' ? null : e.file);
+  const pieces = (): Piece[] => entries.flatMap((e) => (sourceOf(e) ? [{ source: sourceOf(e)!, label: e.file.name }] : []));
+  const at = (i: number) => entries.slice(0, i).filter(sourceOf).length;
 </script>
 
 <div class="cols">
@@ -242,7 +250,11 @@
             thumb={e.thumb}
             meta={done ? `${formatBytes(e.file.size, mark)} → ${formatBytes(done.blob.size, mark)}` : formatBytes(e.file.size, mark)}
             onremove={() => remove(i)}
-          />
+          >
+            {#snippet actions()}
+              {#if sourceOf(e)}<Enlarge inline label={`${t('lightbox.open')}: ${e.file.name}`} of={() => ({ pieces: pieces(), index: at(i) })} />{/if}
+            {/snippet}
+          </FileRow>
           {#if facts.length}
             <dl class="facts">
               {#each facts as key (key)}

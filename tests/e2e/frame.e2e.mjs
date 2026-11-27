@@ -3,6 +3,7 @@
 // 16:9, a see-through corner, JPG, the phone frame, the browser bar, the ground from its edges.
 
 import { dimensions, sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');
 
@@ -182,4 +183,20 @@ export default {
     await shot('desktop', 1280);
     await fitsPhone();
   },
+
+  async 'the framed screenshot opens large as it’s saved'({ open, drop, save, assert, page }) {
+    await open('/screenshot-frame');
+    await drop('screenshot.png');
+    const out = await save();
+    const big = await enlarged(page);
+    assert.match(big.what, new RegExp(out.name.replace('.', '\\.')));
+    assert.ok(big.size[0] > 1000, `${big.size}`);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/screenshot-frame');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'screenshot.png', 'png', 'image/png')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

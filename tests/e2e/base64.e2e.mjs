@@ -2,6 +2,7 @@
 // data: URL, Base64 back to a file (bytes compared), a paste on the home.
 
 import { sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const TEXT = 'Grüße aus Köln 👋 ?>';
 const B64 = Buffer.from(TEXT).toString('base64');
@@ -159,4 +160,23 @@ export default {
     await fill('Base64', `${'QUJD'.repeat(300)}*`);
     await fitsPhone();
   },
+
+  async 'the file decoded opens large'({ open, choose, assert, page, bytes }) {
+    await open('/base64');
+    await choose('Direction', 'Base64 → file');
+    await page.getByLabel('Base64', { exact: true }).fill(Buffer.from(await bytes('photo.webp')).toString('base64'));
+    await page.locator('.plate img').waitFor();
+    const shown = await page.locator('.plate img').evaluate((img) => [img.naturalWidth, img.naturalHeight]);
+    const { what, size } = await enlarged(page);
+    assert.match(what, /decoded\.webp/);
+    assert.deepEqual(size, shown);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t, language) => {
+    await t.open('/base64');
+    await t.page.getByRole('radio', { name: language === 'de' ? 'Datei → Base64' : 'File → Base64', exact: true }).click();
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'photo.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('.out pre').waitFor();
+    await t.fitsPhone();
+  }),
 };

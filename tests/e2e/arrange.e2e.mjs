@@ -5,6 +5,7 @@
 import { unzipSync } from 'fflate';
 import { PDFDocument, PDFArray, PDFName, decodePDFRawStream } from 'pdf-lib';
 import { samples, listen } from './pdfimg.e2e.mjs';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 /** Each page of a PDF: the first line of text on it, its /Rotate, its size, and whether it holds a picture. */
 export async function facts(bytes) {
@@ -266,4 +267,34 @@ export default {
     await cards(page).nth(1).click();
     await fitsPhone();
   },
+
+  async 'the pages open large as a set, from the one selected, turned as they’ll be saved'({ open, drop, assert, page, shot }) {
+    await open('/arrange-a-pdf');
+    await drop(['letter.pdf', 'annex.pdf']);
+    await ready(page, 5);
+    const first = await enlarged(page, 0, shot);
+    assert.match(first.what, /1 of 5/);
+    assert.equal(Math.max(...first.size), 2000);
+    assert.ok(first.size[1] > first.size[0], `upright: ${first.size}`);
+    await cards(page).nth(1).click();
+    await page.getByRole('button', { name: 'Turn right' }).click();
+    const turned = await enlarged(page);
+    assert.match(turned.what, /2 of 5/);
+    assert.ok(turned.size[0] > turned.size[1], `turned: ${turned.size}`);
+    // Stepping on draws the next page when it's shown.
+    await page.locator('main button.enlarge').click();
+    await page.locator('dialog.lightbox img').waitFor();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => /3 of 5/.test(document.querySelector('dialog.lightbox .what')?.textContent ?? ''));
+    await page.waitForFunction(() => document.querySelector('dialog.lightbox img')?.naturalWidth > 0);
+    await page.keyboard.press('Escape');
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/arrange-a-pdf');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'letter.pdf', 'pdf', 'application/pdf'), await longNamed(t, 'annex.pdf', 'pdf', 'application/pdf')]);
+    await ready(t.page, 5);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

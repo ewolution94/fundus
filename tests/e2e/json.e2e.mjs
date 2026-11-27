@@ -2,6 +2,7 @@
 // in and saved, Copy, what's remembered, a paste on the home.
 
 import { writeFile } from 'node:fs/promises';
+import { LONG, phoneTests } from './preview.mjs';
 
 const DATA = { name: 'Fundus', tools: [901, 902.5, { deep: [true, false, null], z: 1, a: 'ä€👋' }], empty: {}, none: [] };
 const MIN = JSON.stringify(DATA);
@@ -147,4 +148,11 @@ export default {
     await fill('JSON', `{"a": ${'9'.repeat(400)}x}`);
     await fitsPhone();
   },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/format-json');
+    await t.page.locator('input[type=file]').first().setInputFiles([{ name: `${LONG}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ a: 1, b: [1, 2, 3], c: { d: 'e' } })) }]);
+    await t.page.getByText(`${LONG}.json ·`).waitFor();
+    await t.fitsPhone();
+  }),
 };

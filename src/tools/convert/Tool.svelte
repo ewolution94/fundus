@@ -15,6 +15,8 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared, setShared, type PhotoFormat } from '../../lib/settings.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
@@ -71,6 +73,8 @@
       capped: 'Kept at {size} px: browsers draw no bigger.',
       html: '{name}: this SVG holds HTML inside, which browsers won’t turn into pixels.',
       fonts: 'Text in {name} uses this device’s fonts: fonts it links to aren’t loaded.',
+      before: 'Before · {name}',
+      after: 'After · {name}',
     },
     de: {
       drop: 'Fotos hier ablegen oder auswählen',
@@ -111,6 +115,8 @@
       capped: 'Bleibt bei {size} px: größer zeichnen Browser nicht.',
       html: '{name}: Dieses SVG enthält HTML, das Browser nicht in Pixel umwandeln.',
       fonts: 'Text in {name} nutzt die Schriften dieses Geräts: verlinkte Schriften werden nicht geladen.',
+      before: 'Vorher · {name}',
+      after: 'Nachher · {name}',
     },
   });
 
@@ -299,6 +305,28 @@
   const firstSvg = $derived(svgs[0]);
   const firstTo = $derived(firstSvg?.svg && want ? scaleTo(firstSvg.svg.size, want) : null);
   const capped = $derived(want ? svgs.map((e) => scaleTo(e.svg!.size, want)).find((t) => t.capped) : undefined);
+
+  /** For the lightbox: one photo before and after; several, each as it comes out (or as it came in
+   *  while it's being made). A HEIC as it came in only shows where the browser draws HEIC itself. */
+  function pieces(): Piece[] {
+    const shown = (e: Entry) => (e.kind === 'heic' ? null : e.file);
+    if (entries.length === 1) {
+      const e = entries[0];
+      const after = jobs.get(e.file)?.value?.blob;
+      const before = shown(e);
+      return [
+        ...(before ? [{ source: before, label: after ? w('before', { name: e.file.name }) : e.file.name }] : []),
+        ...(after ? [{ source: after, label: w('after', { name: e.file.name }) }] : []),
+      ];
+    }
+    return entries.flatMap((e) => {
+      const source = sourceOf(e);
+      return source ? [{ source, label: e.file.name }] : [];
+    });
+  }
+  const sourceOf = (e: Entry) => jobs.get(e.file)?.value?.blob ?? (e.kind === 'heic' ? null : e.file);
+  /** Where a photo is in that set: after the ones before it that can be shown. */
+  const at = (i: number) => entries.slice(0, i).filter(sourceOf).length;
 </script>
 
 <div class="cols">
@@ -306,7 +334,11 @@
     {#if entries.length}
       {#if entries.length === 1}
         <figure class="plate">
-          <div class="frame"><img src={entries[0].thumb} alt={entries[0].file.name} /></div>
+          <div class="frame">
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+            <img class="zoom" src={entries[0].thumb} alt={entries[0].file.name} onclick={() => show(pieces(), pieces().length - 1)} />
+            <Enlarge of={() => ({ pieces: pieces(), index: pieces().length - 1 })} />
+          </div>
           <figcaption>
             <code>{entries[0].width} × {entries[0].height}</code>
             <span>{formatBytes(entries[0].file.size, mark)} {kindLabel(entries[0].kind)}</span>
@@ -317,7 +349,11 @@
         <h2 class="h">{w('count', { n: entries.length })}</h2>
       {/if}
       {#each entries as e, i (e.file)}
-        <FileRow name={e.file.name} thumb={e.thumb} meta={rowMeta(e)} onremove={() => remove(i)} />
+        <FileRow name={e.file.name} thumb={e.thumb} meta={rowMeta(e)} onremove={() => remove(i)}>
+          {#snippet actions()}
+            {#if entries.length > 1}<Enlarge inline label={`${t('lightbox.open')}: ${e.file.name}`} of={() => ({ pieces: pieces(), index: at(i) })} />{/if}
+          {/snippet}
+        </FileRow>
       {/each}
       <DropWell accept="image/*,.heic,.heif,.svg" multiple compact title={w('add')} onfiles={add} />
     {:else}
@@ -429,6 +465,10 @@
 </div>
 
 <style>
+  .zoom {
+    cursor: zoom-in;
+  }
+
   .up {
     font-family: var(--mono);
     font-size: 13px;

@@ -18,6 +18,7 @@
   import type { Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { Voice } from './voice.ts';
+  import { mark as markWork } from '../../lib/leave.svelte.ts';
   import {
     START_HZ,
     MAX_HZ,
@@ -240,6 +241,8 @@
     live = hz;
     const list = [...runs[o.ear], { hz, top: reachedTop }];
     runs[o.ear] = list;
+    // Runs heard are work: leaving now asks first.
+    markWork();
     said = w('recorded', { ear: w(o.ear), n: list.length, hz: reachedTop ? w('top') : hzText(roundHz(hz)) });
     const result = resultOf(list);
     if (result) said += `. ${w(o.ear)}: ${result.top ? w('top') : hzText(roundHz(result.hz))}`;

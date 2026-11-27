@@ -14,9 +14,11 @@
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
   import BoxEditor from './BoxEditor.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import type { Piece } from '../../lib/lightbox.svelte.ts';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
-  import { ui } from '../../lib/prefs.svelte.ts';
+  import { openSettings } from '../../components/settings/sections.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { decode, draw, encode, canEncode, preview, isPhoto, extOf, fit, targetType } from '../../lib/images.ts';
@@ -58,6 +60,8 @@
       notPhoto: '{name} isn’t a photo this browser can open.',
       working: 'Hiding it…',
       reading: 'Reading the photo…',
+      before: 'Before · {name}',
+      after: 'After · {name}',
       failed: 'Couldn’t hide the parts in {name}.',
       another: 'Use another photo',
     },
@@ -91,6 +95,8 @@
       notPhoto: '{name} ist kein Foto, das dieser Browser öffnen kann.',
       working: 'Wird verborgen…',
       reading: 'Das Foto wird gelesen…',
+      before: 'Vorher · {name}',
+      after: 'Nachher · {name}',
       failed: 'In {name} ließen sich die Stellen nicht verbergen.',
       another: 'Anderes Foto nehmen',
     },
@@ -265,6 +271,19 @@
   const outputs = $derived(current && settled.length ? [current] : null);
   const nextItems = $derived(current ? [{ file: new File([current.blob], current.name, { type: current.blob.type }) }] : null);
 
+  /** For the lightbox: the photo as it came in, and with its boxes once the result is made (the
+   *  editor itself stays for drawing). A HEIC as it came in only shows where the browser draws HEIC
+   *  itself, so it's left out. */
+  function pieces(): Piece[] {
+    if (!photo) return [];
+    const name = photo.file.name;
+    const before = photo.kind === 'heic' ? null : photo.file;
+    return [
+      ...(before ? [{ source: before, label: current ? w('before', { name }) : name }] : []),
+      ...(current ? [{ source: current.blob, label: w('after', { name }) }] : []),
+    ];
+  }
+
   const typeName = (t: string) => (t === 'image/png' ? 'PNG' : t === 'image/webp' ? 'WebP' : 'JPG');
   const savesLine = $derived.by(() => {
     const parts = [typeName(type)];
@@ -298,6 +317,7 @@
         {:else}
           <p class="note">{w('hint')}</p>
         {/if}
+        {#if pieces().length}<Enlarge inline of={() => ({ pieces: pieces(), index: pieces().length - 1 })} />{/if}
       </div>
       <FileRow name={photo.file.name} thumb={photo.thumb} meta={`${photo.width} × ${photo.height} · ${formatBytes(photo.file.size, mark)}`} onremove={close} />
       <DropWell accept="image/*,.heic,.heif" compact title={w('another')} onfiles={open} />
@@ -367,7 +387,7 @@
       <div>
         <dt>{w('saves')}</dt>
         <dd>
-          <span class="note">{savesLine} <button type="button" class="link change" onclick={() => (ui.settings = true)}>{w('change')}</button></span>
+          <span class="note">{savesLine} <button type="button" class="link change" onclick={() => openSettings('photos')}>{w('change')}</button></span>
           <SharedNote chip="photo" />
         </dd>
       </div>
@@ -389,11 +409,17 @@
   .bar {
     display: flex;
     align-items: center;
+    gap: 12px;
     min-height: 40px;
   }
 
   .bar .btn {
     min-height: 40px;
+  }
+
+  .bar :global(.enlarge) {
+    flex: none;
+    margin-left: auto;
   }
 
   .count {

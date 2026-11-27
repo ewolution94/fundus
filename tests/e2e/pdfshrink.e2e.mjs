@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { PDFDocument, PDFName, PDFRawStream, PDFDict } from 'pdf-lib';
 import { textOf } from './booklet.e2e.mjs';
 import { samples, opensWithBusyLine, slowBitmaps } from './pdfimg.e2e.mjs';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 /** Every picture in a PDF: its dictionary's say and its bytes. */
 async function picturesOf(bytes) {
@@ -267,4 +268,30 @@ export default {
     await choose('Shrink', 'To a size');
     await fitsPhone();
   },
+
+  async 'the photo shown opens large, before and after of each a step apart'({ open, drop, assert, page, sees }) {
+    await open('/shrink-a-pdf');
+    await drop('pdf4-photos.pdf');
+    await sees('3 made smaller', 40_000);
+    await page.locator('.frame img').waitFor();
+    const after = await enlarged(page);
+    assert.match(after.what, /2 of 6/);
+    assert.match(after.what, /After · Photo 1 of 3/);
+    await page.locator('main .frame').click();
+    await page.locator('dialog.lightbox img').waitFor();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(() => /Before · Photo 1 of 3/.test(document.querySelector('dialog.lightbox .what')?.textContent ?? ''));
+    await page.waitForFunction(() => document.querySelector('dialog.lightbox img')?.naturalWidth > 0);
+    const before = await page.locator('dialog.lightbox img').evaluate((img) => img.naturalWidth);
+    assert.ok(before > after.size[0], `before ${before} px is larger than after ${after.size[0]} px`);
+    await page.keyboard.press('Escape');
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/shrink-a-pdf');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'pdf4-photos.pdf', 'pdf', 'application/pdf')]);
+    await t.page.locator('.frame img').waitFor({ timeout: 40_000 });
+    await t.page.locator('button.save:not([disabled])').waitFor({ timeout: 40_000 });
+    await t.fitsPhone();
+  }),
 };

@@ -4,6 +4,7 @@
 import { unzipSync } from 'fflate';
 import { readMeta } from '../../src/lib/exif.ts';
 import { dimensions, sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 export default {
   async 'a 1.9 MB JPG comes out under 500 KB, without its place'({ open, drop, choose, save, assert, sees }) {
@@ -90,4 +91,28 @@ export default {
     await save();
     await fitsPhone();
   },
+
+  async 'one photo opens large after and before; several on the one tapped'({ open, drop, save, assert, page }) {
+    await open('/shrink-a-photo');
+    await drop('photo.jpg');
+    await save();
+    const after = await enlarged(page);
+    assert.match(after.what, /2 of 2/);
+    assert.match(after.what, /After · photo\.jpg/);
+    await page.locator('main .plate img').click();
+    await page.locator('dialog.lightbox img').waitFor();
+    await page.keyboard.press('Escape');
+    await drop(['mid.jpg', 'photo.png']);
+    await save({ count: 3 });
+    const second = await enlarged(page, 2);
+    assert.match(second.what, /2 of 3/);
+    assert.match(second.what, /mid\.jpg/);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/shrink-a-photo');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'photo.jpg', 'jpg', 'image/jpeg'), await longNamed(t, 'mid.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

@@ -3,6 +3,7 @@
 // the home, German.
 
 import { writeFile } from 'node:fs/promises';
+import { LONG, longNamed, phoneTests } from './preview.mjs';
 
 const CONFIG_JSON = JSON.stringify(
   [
@@ -150,4 +151,11 @@ export default {
     await fill('YAML', `a: "${'y'.repeat(400)}`);
     await fitsPhone();
   },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/yaml-to-json');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'config.yaml', 'yaml', 'application/yaml')]);
+    await t.page.getByText(`${LONG}.yaml ·`).waitFor();
+    await t.fitsPhone();
+  }),
 };

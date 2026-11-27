@@ -15,10 +15,12 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import Download from '../../components/kit/Download.svelte';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
-  import { ui } from '../../lib/prefs.svelte.ts';
+  import { openSettings } from '../../components/settings/sections.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { perFile } from '../../lib/jobs.svelte.ts';
@@ -372,6 +374,22 @@
     return p.revoke;
   });
 
+  /** For the lightbox: each photo as the model saw it and as it came out, so a step compares them;
+   *  it opens on the one shown, Before or After as the plate shows it. */
+  function pieces(): { pieces: Piece[]; index: number } {
+    const list: Piece[] = [];
+    let index = 0;
+    for (const e of entries) {
+      const before = sources.get(e.file);
+      const after = jobs.get(e.file)?.value?.output.blob;
+      if (e === shown) index = list.length + (before && after && view === 'after' ? 1 : 0);
+      if (before) list.push({ source: before, label: `${w('before')} · ${e.file.name}` });
+      if (after) list.push({ source: after, label: `${w('after')} · ${e.file.name}` });
+    }
+    return { pieces: list, index };
+  }
+  const enlargeable = $derived(entries.some((e) => sources.get(e.file)));
+
   const bigOnes = $derived(entries.filter((e) => e.over));
   const typeName = (t: string) => (t === 'image/png' ? 'PNG' : t === 'image/webp' ? 'WebP' : 'JPG');
   const savesLine = $derived.by(() => {
@@ -406,14 +424,16 @@
         {#if entries.length}
           {#if shown}
             <figure class="plate">
-              <div class="frame detail" role="img" aria-label={w('detail')}>
+              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+              <div class="frame detail" class:zoom={enlargeable} onclick={() => enlargeable && show(pieces().pieces, pieces().index)}>
                 {#if view === 'after' && resultUrl && shownDone}
-                  <img class="at" src={resultUrl} alt="" style:width="{shownDone.width}px" style:height="{shownDone.height}px" />
+                  <img class="at" src={resultUrl} alt={w('detail')} style:width="{shownDone.width}px" style:height="{shownDone.height}px" />
                 {:else if view === 'before' && shownDone && sources.get(shown.file)}
-                  <img class="at soft" src={sources.get(shown.file)} alt="" style:width="{shownDone.width}px" style:height="{shownDone.height}px" />
+                  <img class="at soft" src={sources.get(shown.file)} alt={w('detail')} style:width="{shownDone.width}px" style:height="{shownDone.height}px" />
                 {:else}
-                  <img class="whole" src={shown.thumb} alt="" />
+                  <img class="whole" src={shown.thumb} alt={shown.file.name} />
                 {/if}
+                {#if enlargeable}<Enlarge of={pieces} />{/if}
               </div>
               <figcaption>
                 {#if shownDone}<code>{shown.width} × {shown.height} → {shownDone.width} × {shownDone.height}</code>{:else}<code>{shown.width} × {shown.height}</code>{/if}
@@ -517,7 +537,7 @@
           <div>
             <dt>{w('saves')}</dt>
             <dd>
-              <span class="note">{savesLine} <button type="button" class="link change" onclick={() => (ui.settings = true)}>{w('change')}</button></span>
+              <span class="note">{savesLine} <button type="button" class="link change" onclick={() => openSettings('photos')}>{w('change')}</button></span>
               <SharedNote chip="photo" />
             </dd>
           </div>
@@ -545,6 +565,10 @@
     max-width: none;
     max-height: none;
     translate: -50% -50%;
+  }
+
+  .zoom {
+    cursor: zoom-in;
   }
 
   .detail .soft {

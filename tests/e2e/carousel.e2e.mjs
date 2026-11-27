@@ -5,6 +5,7 @@
 import { unzipSync } from 'fflate';
 import { readMeta } from '../../src/lib/exif.ts';
 import { dimensions, sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');
 
@@ -120,4 +121,28 @@ export default {
     await shot('desktop', 1280);
     await fitsPhone();
   },
+
+  async 'the photo opens large; a tile opens the tiles as a set, from that one'({ open, drop, save, assert, page, shot }) {
+    await open('/carousel-slicer');
+    await drop('panorama.jpg');
+    await save({ count: 4 });
+    const whole = await enlarged(page, 0);
+    assert.match(whole.what, /panorama\.jpg/);
+    const tiles = await enlarged(page, 1, shot);
+    assert.match(tiles.what, /1 of 4 panorama-1\.jpg/);
+    assert.deepEqual(tiles.size, [960, 1200]);
+    await page.getByRole('button', { name: 'Enlarge: Tile 3 of 4' }).click();
+    await page.locator('dialog.lightbox img').waitFor();
+    assert.match(await page.locator('dialog.lightbox .what').innerText(), /3 of 4/);
+    await page.keyboard.press('ArrowRight');
+    assert.match(await page.locator('dialog.lightbox .what').innerText(), /4 of 4/);
+    await page.keyboard.press('Escape');
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/carousel-slicer');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'panorama.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

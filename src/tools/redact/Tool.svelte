@@ -16,6 +16,7 @@
   import Check from '../../components/kit/Check.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -25,6 +26,7 @@
   import type { Tool } from '../../lib/catalog.ts';
   import { readPdf, problemOf, closePdf, pageInfos, drawPage, canvasBlob, release, breathe, Thumbs, nearView, type Opened, type PageInfo } from '../../lib/pdfpages.ts';
   import { pixelSize } from '../pdfimg/pdfimg.ts';
+  import { pagePieces, resultPieces } from '../pdfimg/large.ts';
   import { joinRuns, findAll, findBoxes, snippet, dragBox, moveBox, resizeBox, pixelBox, DPIS, type Box, type Run, type Joined, type Viewport, type Measure, type Dpi } from './redact.ts';
   import { assemble, type Part } from './write.ts';
 
@@ -66,6 +68,7 @@
       finger: 'Draw with a finger',
       fingerHint: 'Off: a finger scrolls.',
       addBox: 'Add a box',
+      enlarge: 'Enlarge page {n}',
       pageOf: 'Page {n} of {total}',
       box: 'Box on page {n}: drag to move it, the corner resizes it; arrow keys move it, Alt and arrow keys resize it, Delete removes it',
       found: 'Found on page {n}',
@@ -122,6 +125,7 @@
       finger: 'Mit dem Finger zeichnen',
       fingerHint: 'Aus: Der Finger scrollt.',
       addBox: 'Balken dazu',
+      enlarge: 'Seite {n} vergrößern',
       pageOf: 'Seite {n} von {total}',
       box: 'Balken auf Seite {n}: Ziehen verschiebt ihn, die Ecke ändert die Größe; Pfeiltasten verschieben, Alt und Pfeiltasten ändern die Größe, Entf entfernt',
       found: 'Fundstelle auf Seite {n}',
@@ -517,6 +521,15 @@
   // ── The redacted PDF, written before Save is tapped ─────────────────────────────────────────
 
   let outputs = $state.raw<Output[] | null>(null);
+
+  /** For the lightbox: the pages as they'll be saved, blacked out, once the PDF is rebuilt; as they
+   *  came in until then. Each drawn large when it's shown; it opens on page `p`. */
+  function enlarged(p: number) {
+    if (!opened) return null;
+    const label = (i: number) => w('pageOf', { n: i + 1, total: infos.length });
+    const pieces = outputs?.[0] ? resultPieces(outputs[0].blob, infos.length, label) : pagePieces(opened.doc, infos.map((_, i) => ({ index: i, label: label(i) })));
+    return { pieces, index: p };
+  }
   let writing = $state(false);
   let writeFailed = $state(false);
   let progress = $state<string | null>(null);
@@ -661,7 +674,10 @@
           <section class="pg">
             <div class="pghead">
               <span class="m">{w('pageOf', { n: p + 1, total: infos.length })}</span>
-              <button type="button" class="btn small" onclick={() => addBox(p)}><SquarePlus aria-hidden="true" />{w('addBox')}</button>
+              <span class="pgacts">
+                <button type="button" class="btn small" onclick={() => addBox(p)}><SquarePlus aria-hidden="true" />{w('addBox')}</button>
+                <Enlarge inline label={w('enlarge', { n: p + 1 })} of={() => enlarged(p)} />
+              </span>
             </div>
             <!-- Drawing is the pointer's; the keyboard adds a box with the button above. -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -869,6 +885,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pgacts {
+    display: flex;
+    align-items: center;
     gap: 8px;
   }
 

@@ -17,10 +17,12 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import CropFrame from './CropFrame.svelte';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
-  import { ui } from '../../lib/prefs.svelte.ts';
+  import { openSettings } from '../../components/settings/sections.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { decode, draw, encode, canEncode, preview, isPhoto, extOf, fit } from '../../lib/images.ts';
@@ -73,6 +75,8 @@
       reading: 'Reading the photo…',
       failed: 'Couldn’t resize {name}.',
       count: '{n} photos',
+      before: 'Before · {name}',
+      after: 'After · {name}',
     },
     de: {
       drop: 'Fotos hier ablegen oder auswählen',
@@ -114,6 +118,8 @@
       reading: 'Das Foto wird gelesen…',
       failed: '{name} ließ sich nicht ändern.',
       count: '{n} Fotos',
+      before: 'Vorher · {name}',
+      after: 'Nachher · {name}',
     },
   });
 
@@ -383,6 +389,21 @@
     return parts.join(' · ');
   });
 
+  /** For the lightbox: one photo as it came in and as it comes out (cropped, at its new size); several,
+   *  each as it comes out, or as it came in while it's being made. A HEIC as it came in shows as its
+   *  big preview, which every browser draws. */
+  const asIs = (e: Entry) => (e.kind === 'heic' ? e.view : e.file);
+  const sourceOf = (e: Entry) => resultOf(e)?.value?.output.blob ?? asIs(e);
+  function pieces(): Piece[] {
+    if (entries.length === 1) {
+      const e = entries[0];
+      const after = resultOf(e)?.value?.output.blob;
+      return [{ source: asIs(e), label: after ? w('before', { name: e.file.name }) : e.file.name }, ...(after ? [{ source: after, label: w('after', { name: e.file.name }) }] : [])];
+    }
+    return entries.map((e) => ({ source: sourceOf(e), label: e.file.name }));
+  }
+  const at = () => (entries.length === 1 ? pieces().length - 1 : Math.min(selected, entries.length - 1));
+
   const presetLabel = (id: PresetId) => (id === 'free' ? w('free') : id === 'profile' ? w('profile') : o.turned && preset(id).turns ? id.split(':').reverse().join(':') : id);
 </script>
 
@@ -408,10 +429,15 @@
             <code>{current.width} × {current.height}</code>
             {#if live?.crop}<span>→ {live.crop.w} × {live.crop.h}{#if live.width !== live.crop.w} → {live.width} × {live.height}{/if}</span>{/if}
             <span>{entries.length > 1 ? w('cropping', { name: current.file.name }) : w('dragHint')}</span>
+            <Enlarge inline of={() => ({ pieces: pieces(), index: at() })} />
           </p>
         {:else}
           <figure class="plate">
-            <div class="frame"><img src={current.view} alt={current.file.name} /></div>
+            <div class="frame">
+              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+              <img class="zoom" src={current.view} alt={current.file.name} onclick={() => show(pieces(), at())} />
+              <Enlarge of={() => ({ pieces: pieces(), index: at() })} />
+            </div>
             <figcaption>
               <code>{current.width} × {current.height}</code>
               <span>{formatBytes(current.file.size, mark)}</span>
@@ -497,7 +523,7 @@
           <dd>
             <span class="note saves">
               {savesLine}
-              <button type="button" class="link change" onclick={() => (ui.settings = true)}>{w('change')}</button>
+              <button type="button" class="link change" onclick={() => openSettings('photos')}>{w('change')}</button>
             </span>
             <SharedNote chip="photo" />
           </dd>
@@ -523,6 +549,14 @@
     flex-wrap: wrap;
     gap: 4px 10px;
     font-size: 12px;
+  }
+
+  .caption :global(.enlarge) {
+    margin-left: auto;
+  }
+
+  .zoom {
+    cursor: zoom-in;
   }
 
   .caption code {

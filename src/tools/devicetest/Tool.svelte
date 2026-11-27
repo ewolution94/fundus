@@ -20,6 +20,7 @@
   import Cameras from './Cameras.svelte';
   import Vibration from './Vibration.svelte';
   import Motion from './Motion.svelte';
+  import { mark } from '../../lib/leave.svelte.ts';
   import { CHECKS, nextOpen, summary, ratioText, type CheckId, type Status } from './devicetest.ts';
 
   const w = words({
@@ -161,6 +162,8 @@
 
   async function verdict(id: CheckId, s: Status) {
     statuses[id] = s;
+    // A checklist under way is work: nothing keeps it, so leaving asks first.
+    mark();
     if (s === 'problem') {
       await tick();
       document.getElementById(`dt-note-${id}`)?.focus();

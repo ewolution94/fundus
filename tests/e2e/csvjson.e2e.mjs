@@ -3,6 +3,7 @@
 // the shared separator, mistakes with their place, Copy, what's remembered, a paste on the home.
 
 import { writeFile } from 'node:fs/promises';
+import { LONG, longNamed, phoneTests } from './preview.mjs';
 
 const out = (page) => page.locator('.out pre').evaluate((el) => el.textContent);
 const decode = (bytes) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
@@ -236,5 +237,13 @@ export default {
     await fill('CSV or JSON', `${'h,'.repeat(60)}h\n${'1,'.repeat(60)}"${'z'.repeat(500)}`);
     await fitsPhone();
   },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/csv-to-json');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'shop.csv', 'csv', 'text/csv')]);
+    await t.page.getByText(LONG).first().waitFor();
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };
 

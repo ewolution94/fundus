@@ -15,6 +15,8 @@
   import NumIn from '../../components/kit/NumIn.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show } from '../../lib/lightbox.svelte.ts';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -25,6 +27,7 @@
   import type { Tool } from '../../lib/catalog.ts';
   import { readPdf, problemOf, closePdf, pageInfos, drawPage, canvasBlob, release, type Opened, type PageInfo } from '../../lib/pdfpages.ts';
   import { formatDate } from '../sign/sign.ts';
+  import { pagePieces, resultPieces } from '../pdfimg/large.ts';
   import { layoutPage, numberFor, writable, numberText, INKS, STAMPS, OPACITIES, type Spot, type NumberFormat, type StampKind, type StampPlace, type Ink, type Measure } from './pdfstamp.ts';
   import { stampPdf, helvetica, type Plan } from './write.ts';
   import Spots from './Spots.svelte';
@@ -302,6 +305,19 @@
   // ── The stamped PDF, written before Save is tapped ──────────────────────────────────────────
 
   let outputs = $state.raw<Output[] | null>(null);
+
+  /** For the lightbox: the pages as they'll be saved, stamped, once the PDF is written; as they came
+   *  in until then. Each drawn large when it's shown; it opens on the page shown here. */
+  function enlarged() {
+    if (!opened) return null;
+    const label = (i: number) => w('pageOf', { n: i + 1, total: infos.length });
+    const pieces = outputs?.[0] ? resultPieces(outputs[0].blob, infos.length, label) : pagePieces(opened.doc, infos.map((_, i) => ({ index: i, label: label(i) })));
+    return { pieces, index: current };
+  }
+  function open() {
+    const what = enlarged();
+    if (what) void show(what.pieces, what.index);
+  }
   let writing = $state(false);
   let writeFailed = $state(false);
 
@@ -354,7 +370,9 @@
           <button type="button" class="btn ic" disabled={current === infos.length - 1} onclick={() => (current += 1)} aria-label={w('next')} title={w('next')}><ChevronRight aria-hidden="true" /></button>
         </nav>
       {/if}
-      <figure class="page" style:--ratio={info.width / info.height} aria-label={w('shownPage', { n: current + 1 })}>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+      <figure class="page zoom" style:--ratio={info.width / info.height} aria-label={w('shownPage', { n: current + 1 })} onclick={open}>
+        <Enlarge of={enlarged} />
         {#if viewUrl}<img src={viewUrl} alt="" draggable="false" />{:else if failedPage === current}<p class="note bad drawfail" role="alert">{w('drawFailed', { n: current + 1 })}</p>{/if}
         {#if shownOps}
           <svg viewBox={`0 0 ${info.width} ${info.height}`} aria-hidden="true">
@@ -551,6 +569,10 @@
     aspect-ratio: var(--ratio);
     background: var(--paper);
     outline: 1px solid var(--ink);
+  }
+
+  .zoom {
+    cursor: zoom-in;
   }
 
   .page img,

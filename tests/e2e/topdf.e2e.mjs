@@ -3,6 +3,7 @@
 
 import { PDFDocument, PDFName, decodePDFRawStream } from 'pdf-lib';
 import { mmToPt } from '../../src/tools/topdf/topdf.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 /** Every page: its size, its image (pixels, filter) and where the image is drawn. */
 async function read(bytes) {
@@ -151,4 +152,24 @@ export default {
     await shot('fit-390', 390);
     await fitsPhone();
   },
+
+  async 'the pages open large as a set, from the one shown'({ open, drop, save, assert, page, shot }) {
+    await open('/photos-to-pdf');
+    await drop(['mid.jpg', 'photo.png', 'photo.webp']);
+    await save();
+    await page.getByRole('button', { name: /^Page 2:/ }).click();
+    const second = await enlarged(page, 0, shot);
+    assert.match(second.what, /2 of 3/);
+    assert.match(second.what, /Page 2 · photo\.png/);
+    // A Letter page (the shared page size for en-US), turned for the wide photo, its long side 1400 px.
+    assert.equal(second.size[0], 1400);
+    assert.ok(Math.abs(second.size[0] / second.size[1] - 11 / 8.5) < 0.01, `${second.size}`);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/photos-to-pdf');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'mid.jpg', 'jpg', 'image/jpeg'), await longNamed(t, 'photo.png', 'png', 'image/png')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

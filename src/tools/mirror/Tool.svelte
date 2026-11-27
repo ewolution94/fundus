@@ -10,6 +10,8 @@
   import { Camera, Snowflake, Play, Square } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import Check from '../../components/kit/Check.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import { words } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
@@ -174,6 +176,20 @@
     still.getContext('2d')?.drawImage(video, 0, 0, s.width, s.height);
   }
 
+  /** For the lightbox: the still as it was seen, turned like the mirror when it's flipped (a copy in
+   *  memory, gone with the lightbox). */
+  function stillPiece(): Piece | null {
+    if (!still?.width) return null;
+    if (!o.flip) return { source: still, label: w('still') };
+    const copy = document.createElement('canvas');
+    copy.width = still.width;
+    copy.height = still.height;
+    const ctx = copy.getContext('2d')!;
+    ctx.scale(-1, 1);
+    ctx.drawImage(still, -still.width, 0);
+    return { source: copy, label: w('still') };
+  }
+
   /** The still goes: its pixels are cleared, and the canvas with them. */
   function letGo() {
     if (still) {
@@ -206,7 +222,9 @@
         <!-- svelte-ignore a11y_media_has_caption -->
         <video bind:this={video} playsinline muted autoplay aria-label={w('view')} class:gone={frozen} style:transform></video>
         {#if frozen}
-          <canvas bind:this={still} class="still" aria-label={w('still')} style:transform></canvas>
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <canvas bind:this={still} class="still" aria-label={w('still')} style:transform onclick={() => stillPiece() && show(stillPiece()!)}></canvas>
+          <Enlarge of={stillPiece} />
         {/if}
       {:else}
         <div class="idle">
@@ -276,6 +294,10 @@
 
 <style>
   /* The glass: the camera's picture, dark around it. */
+  .still {
+    cursor: zoom-in;
+  }
+
   .glass {
     position: relative;
     display: grid;

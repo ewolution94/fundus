@@ -13,11 +13,13 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import ColourIn from '../../components/kit/ColourIn.svelte';
   import Grounds from './Grounds.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
-  import { ui } from '../../lib/prefs.svelte.ts';
+  import { openSettings } from '../../components/settings/sections.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { decode, draw, encode, preview, isPhoto, extOf, fit, makeCanvas } from '../../lib/images.ts';
@@ -382,6 +384,9 @@
   const outputs = $derived(current ? [current.output] : null);
   const nextItems = $derived(current ? [{ file: new File([current.output.blob], current.output.name, { type: current.output.blob.type }) }] : null);
 
+  /** For the lightbox: the framed screenshot as it's saved once it's made, the preview until then. */
+  const piece = (): Piece | null => (current ? { source: current.output.blob, label: current.output.name } : view && picture ? { source: view, label: picture.file.name } : null);
+
   const groundOptions = $derived(
     [
       ...GRADIENTS.map((g) => ({ id: g.id, label: w(g.id as 'paper'), paint: groundPaint(g.id, null, '') })),
@@ -397,7 +402,11 @@
   <div class="stack">
     {#if picture}
       <figure class="plate">
-        <div class="frame" role="img" aria-label={w('preview')}><canvas bind:this={view} class:see-through={!ground}></canvas></div>
+        <div class="frame">
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+          <div class="shot zoom" role="img" aria-label={w('preview')} onclick={() => piece() && show(piece()!)}><canvas bind:this={view} class:see-through={!ground}></canvas></div>
+          <Enlarge of={piece} />
+        </div>
         <figcaption>
           <code>{plan ? `${plan.width} × ${plan.height}` : ''}</code>
           <span>{picture.file.name}</span>
@@ -514,7 +523,7 @@
             onchange={(v) => (o.format = v)}
           />
           {#if type === 'image/jpeg'}
-            <span class="note">{w('quality', { q: shared.quality })} <button type="button" class="link change" onclick={() => (ui.settings = true)}>{w('change')}</button></span>
+            <span class="note">{w('quality', { q: shared.quality })} <button type="button" class="link change" onclick={() => openSettings('photos')}>{w('change')}</button></span>
             <SharedNote chip="photo" />
           {:else if !ground && o.format === 'jpg'}
             <span class="note">{w('jpgNone')}</span>
@@ -558,5 +567,16 @@
     color: var(--ink);
   }
 
+  .zoom {
+    cursor: zoom-in;
+  }
+
+  /* The preview's box: as wide as the plate lets the canvas be, centred in it. */
+  .shot {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
 
 </style>

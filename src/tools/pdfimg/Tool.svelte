@@ -11,6 +11,9 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show } from '../../lib/lightbox.svelte.ts';
+  import { pagePieces } from './large.ts';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared, setShared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -259,6 +262,18 @@
     };
   });
 
+  /** For the lightbox: the photos as they're saved, once they're made; until then every page drawn
+   *  large as it's shown. It opens on page `n`, or the first. */
+  function enlarged(n = 0) {
+    if (!opened) return null;
+    if (outputs && outputs.length === targets.length) return { pieces: outputs.map((x) => ({ source: x.blob, label: x.name })), index: Math.max(0, targets.indexOf(n)) };
+    return { pieces: pagePieces(opened.doc, infos.map((_, i) => ({ index: i, label: w('page', { n: i + 1 }) }))), index: Math.max(0, n - 1) };
+  }
+  function open(n: number) {
+    const what = enlarged(n);
+    if (what) void show(what.pieces, what.index);
+  }
+
   const total = $derived(outputs?.reduce((sum, o) => sum + o.blob.size, 0) ?? 0);
   const first = $derived(infos[(targets[0] ?? 1) - 1]);
   const firstPx = $derived(first ? pixelSize(first.width, first.height, dpi) : null);
@@ -275,7 +290,9 @@
 <div class="cols">
   <div class="stack">
     {#if file && opened}
-      <FileRow name={file.name} meta={`${w('count', { n: count })} · ${formatBytes(file.size, mark)}`} onremove={clear} />
+      <FileRow name={file.name} meta={`${w('count', { n: count })} · ${formatBytes(file.size, mark)}`} onremove={clear}>
+        {#snippet actions()}<Enlarge inline of={() => enlarged()} />{/snippet}
+      </FileRow>
       <ul class="pages" aria-label={w('board')}>
         {#each infos as info, i (`${thumbKey}${i}`)}
           {@const n = i + 1}
@@ -290,12 +307,13 @@
                 <span class="m n" class:hl={on}>{n}</span>
               </button>
             {:else}
-              <div class="pg">
+              <!-- A page opens large with a tap (choosing pages takes the tap instead). -->
+              <button type="button" class="pg zoom" aria-label={`${t('lightbox.open')}: ${w('page', { n })}`} onclick={() => open(n)}>
                 <span class="paper">
-                  {#if thumbs.url(key)}<img src={thumbs.url(key)} alt={w('page', { n })} />{:else}<span class="blank" class:wide={info.width > info.height} style:aspect-ratio={`${info.width} / ${info.height}`}></span>{/if}
+                  {#if thumbs.url(key)}<img src={thumbs.url(key)} alt="" />{:else}<span class="blank" class:wide={info.width > info.height} style:aspect-ratio={`${info.width} / ${info.height}`}></span>{/if}
                 </span>
                 <span class="m n">{n}</span>
-              </div>
+              </button>
             {/if}
           </li>
         {/each}
@@ -421,6 +439,10 @@
 
   .pages li {
     min-width: 0;
+  }
+
+  .zoom {
+    cursor: zoom-in;
   }
 
   .pg {

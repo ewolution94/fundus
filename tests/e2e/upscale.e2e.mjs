@@ -7,6 +7,7 @@
 import { readMeta } from '../../src/lib/exif.ts';
 import { dimensions, sniff } from '../../src/lib/files.ts';
 import { filesFor } from '../../shared/models.mjs';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const PATH = '/upscale-a-photo';
 
@@ -159,6 +160,7 @@ export default {
     assert.equal(readMeta(out.bytes).model, undefined);
     // The setting changed in Settings, on the page: the photo is made again with its place.
     await page.locator('.gear').click();
+    await page.getByRole('tab', { name: 'Photos', exact: true }).click();
     await page.locator('ewo-sheet.settings').getByRole('switch', { name: 'Remove location when saving' }).click();
     await page.keyboard.press('Escape');
     const kept = await save({ timeout: 90_000 });
@@ -170,6 +172,7 @@ export default {
     await open(PATH);
     await download(page);
     await page.locator('.gear').click();
+    await page.getByRole('tab', { name: 'Downloads', exact: true }).click();
     const sheet = page.locator('ewo-sheet.settings');
     await sheet.getByText('Upscaling model').waitFor();
     await sheet.getByText('Runtime for the models').waitFor();
@@ -203,4 +206,28 @@ export default {
     await shot('two-390', 390);
     await fitsPhone();
   },
+
+  async 'before and after open large, stepping through both photos'({ open, drop, save, assert, page, choose }) {
+    await open(PATH);
+    await download(page);
+    await drop(['models-small.jpg', 'models-alpha.png']);
+    await save({ count: 2, timeout: 120_000 });
+    await page.getByRole('button', { name: 'Show models-alpha.png', exact: true }).click();
+    const after = await enlarged(page);
+    assert.match(after.what, /4 of 4/);
+    assert.match(after.what, /After · models-alpha\.png/);
+    await choose('A detail at full size', 'Before');
+    const before = await enlarged(page);
+    assert.match(before.what, /3 of 4/);
+    assert.equal(before.size[0] * 4, after.size[0]);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t, language) => {
+    await t.open(PATH);
+    await t.page.getByRole('button', { name: language === 'de' ? / herunterladen$/ : /^Download / }).click();
+    await t.page.locator('input[type=file]').first().waitFor({ state: 'attached', timeout: 60_000 });
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'models-small.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('button.save:not([disabled])').waitFor({ timeout: 120_000 });
+    await t.fitsPhone();
+  }),
 };

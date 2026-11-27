@@ -15,6 +15,8 @@
   import Seg from '../../components/kit/Seg.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -434,6 +436,33 @@
     };
   });
 
+  /** For the lightbox: every photo shrunk, as it was and as it's now, so a step compares them; drawn
+   *  when it's shown (kept with the others, revoked with the file). It opens on the one shown. */
+  function enlarged(): { pieces: Piece[]; index: number } | null {
+    if (!shrunk.length) return null;
+    const one = async (x: Outcome, which: 'before' | 'after') => {
+      const key = `${x.picture.ref.toString()}|${which}|${which === 'after' ? x.jpg!.length : ''}`;
+      const known = urls.get(key);
+      if (known) return known;
+      const made = await picture(x, which);
+      if (!made) throw new Error('No picture');
+      urls.set(key, made);
+      return made;
+    };
+    const pieces = shrunk.flatMap((x, i) => {
+      const which = w('photoOf', { n: i + 1, total: shrunk.length });
+      return [
+        { source: () => one(x, 'before'), label: `${w('before')} · ${which}` },
+        { source: () => one(x, 'after'), label: `${w('after')} · ${which}` },
+      ];
+    });
+    return { pieces, index: Math.min(shown, shrunk.length - 1) * 2 + (side === 'after' ? 1 : 0) };
+  }
+  function open() {
+    const what = enlarged();
+    if (what) void show(what.pieces, what.index);
+  }
+
   /** A photo as it was (a JPEG as it is, the rest drawn into a PNG) or as it's now. */
   async function picture(x: Outcome, which: 'before' | 'after'): Promise<string | null> {
     if (which === 'after') return URL.createObjectURL(new Blob([x.jpg! as BlobPart], { type: 'image/jpeg' }));
@@ -487,8 +516,10 @@
             {/if}
           </div>
           <figure>
-            <div class="frame" style:--ratio={p.facts.width / p.facts.height}>
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+            <div class="frame" style:--ratio={p.facts.width / p.facts.height} onclick={open}>
               {#if url}<img src={url} alt={w(side === 'before' ? 'shownBefore' : 'shownAfter', { n: shown + 1 })} draggable="false" />{/if}
+              <Enlarge of={enlarged} />
             </div>
             <figcaption>
               <span class="m">{w('onPage', { n: p.pages[0] + 1 })}</span>
@@ -653,6 +684,8 @@
 
   /* The photo as big as the column takes, never taller than most of the screen. */
   .frame {
+    position: relative;
+    cursor: zoom-in;
     margin: 0 auto;
     width: min(100%, calc(min(64vh, 640px) * var(--ratio)));
     aspect-ratio: var(--ratio);

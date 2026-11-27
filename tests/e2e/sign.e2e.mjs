@@ -4,6 +4,7 @@
 
 import { PDFDocument, PDFArray, PDFName, decodePDFRawStream } from 'pdf-lib';
 import { samples, opensWithBusyLine, paperInDark } from './pdfimg.e2e.mjs';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 /** pdf.js's viewport at scale 1 (display_utils.js), on its own here: a PDF point to (u, v) on the page as shown. */
 function viewport([x0, y0, x1, y1], rotation) {
@@ -376,4 +377,54 @@ export default {
     await next.getByRole('link', { name: /Arrange a PDF/ }).waitFor();
     await fitsPhone();
   },
+
+  async 'a signature drawn is work before any PDF; the pages open large, signed once the PDF is written'({ open, drop, assert, page }) {
+    await open('/sign-a-pdf');
+    await scribble(page);
+    await page.locator('header a.brand').click();
+    await page.locator('dialog.leave').waitFor({ state: 'visible', timeout: 3000 });
+    await page.locator('dialog.leave').getByRole('button', { name: 'Stay', exact: true }).click();
+    await drop('letter.pdf');
+    /** What the lightbox says, and how much ink is on the page it shows. */
+    const shown = async () => {
+      await page.locator('main button.enlarge').click();
+      await page.waitForFunction(() => document.querySelector('dialog.lightbox img')?.naturalWidth > 0);
+      const what = await page.locator('dialog.lightbox .what').innerText();
+      // How much ink is on it: the dark pixels of the page drawn small.
+      const ink = await page.locator('dialog.lightbox img').evaluate((img) => {
+        const c = document.createElement('canvas');
+        c.width = 200;
+        c.height = Math.round((200 * img.naturalHeight) / img.naturalWidth);
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, c.width, c.height);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let dark = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 384) dark++;
+        return dark;
+      });
+      await page.keyboard.press('Escape');
+      return { what, ink };
+    };
+    const plain = await shown();
+    assert.match(plain.what, /1 of 3/);
+    const size = await enlarged(page);
+    assert.equal(Math.max(...size.size), 2000);
+    await page.waitForFunction(() => ![...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Signature')?.disabled);
+    await page.getByRole('button', { name: 'Signature', exact: true }).click();
+    await page.locator('button.save:not([disabled])').waitFor();
+    const signed = await shown();
+    assert.match(signed.what, /1 of 3/);
+    assert.ok(signed.ink > plain.ink, `the signed page, drawn from the PDF written: ${plain.ink} → ${signed.ink}`);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t, language) => {
+    await t.open('/sign-a-pdf');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'letter.pdf', 'pdf', 'application/pdf')]);
+    await scribble(t.page);
+    const sign = language === 'de' ? 'Unterschrift' : 'Signature';
+    await t.page.waitForFunction((s) => ![...document.querySelectorAll('button')].find((b) => b.textContent.trim() === s)?.disabled, sign);
+    await t.page.getByRole('button', { name: sign, exact: true }).click();
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

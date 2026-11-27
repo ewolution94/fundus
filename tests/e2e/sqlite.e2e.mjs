@@ -6,6 +6,7 @@
 // loads: a reload after the worker started trips WebKit's COEP check on Vite's dev server.
 
 import initSqlJs from 'sql.js';
+import { longNamed, phoneTests } from './preview.mjs';
 
 const decode = (bytes) => new TextDecoder().decode(bytes);
 const SQL = await initSqlJs();
@@ -281,4 +282,11 @@ export default {
     await run(page, 'SELECT * FROM orders LIMIT 20');
     await fitsPhone();
   },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/open-a-database');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'dev-shop.sqlite', 'sqlite', 'application/vnd.sqlite3')]);
+    await t.page.locator('.sql-browse tbody tr').first().waitFor();
+    await t.fitsPhone();
+  }),
 };

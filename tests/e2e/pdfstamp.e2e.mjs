@@ -5,6 +5,7 @@
 import { PDFDocument, PDFName } from 'pdf-lib';
 import { textOf } from './booklet.e2e.mjs';
 import { samples, opensWithBusyLine, paperInDark } from './pdfimg.e2e.mjs';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const near = (assert, a, b, what, eps = 0.5) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} vs ${b}`);
 const run = (page, str) => page.runs.find((r) => r.str === str);
@@ -159,4 +160,24 @@ export default {
     await ready(page);
     await fitsPhone();
   },
+
+  async 'the page opens large, stamped, the pages a set'({ open, drop, assert, page }) {
+    await open('/stamp-a-pdf');
+    await drop('letter.pdf');
+    await ready(page);
+    const first = await enlarged(page);
+    assert.match(first.what, /1 of 3/);
+    assert.equal(Math.max(...first.size), 2000);
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await page.locator('main figure.page').click();
+    await page.waitForFunction(() => /2 of 3/.test(document.querySelector('dialog.lightbox .what')?.textContent ?? ''));
+    await page.keyboard.press('Escape');
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/stamp-a-pdf');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'letter.pdf', 'pdf', 'application/pdf')]);
+    await ready(t.page);
+    await t.fitsPhone();
+  }),
 };

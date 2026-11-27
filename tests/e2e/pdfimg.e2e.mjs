@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { dimensions, sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 // ── Samples ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -331,4 +332,28 @@ export default {
     await page.locator('button.save:not([disabled])').waitFor();
     await fitsPhone();
   },
+
+  async 'a page opens large; once the photos are made, the photos as a set'({ open, drop, choose, assert, page }) {
+    await open('/pdf-to-photos');
+    await drop('letter.pdf');
+    await page.locator('button.save:not([disabled])').waitFor();
+    await page.getByRole('button', { name: 'Enlarge: Page 3' }).click();
+    await page.waitForFunction(() => document.querySelector('dialog.lightbox img')?.naturalWidth > 0);
+    const what = await page.locator('dialog.lightbox .what').innerText();
+    assert.match(what, /3 of 3/);
+    assert.match(what, /letter-p3\.jpg/);
+    await page.keyboard.press('Escape');
+    await choose('Pages', 'Choose');
+    await page.getByRole('button', { name: 'Page 2', exact: true }).click();
+    await page.locator('button.save:not([disabled])').waitFor();
+    const one = await enlarged(page);
+    assert.doesNotMatch(one.what, / of /, 'only the photo picked');
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/pdf-to-photos');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'letter.pdf', 'pdf', 'application/pdf')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

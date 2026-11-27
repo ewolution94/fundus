@@ -3,6 +3,7 @@
 // forms people paste, hex/HEX/Base64, Copy, a text pasted on the home, kept choices, German.
 import { createHash } from 'node:crypto';
 import { existsSync, statSync, writeFileSync } from 'node:fs';
+import { longNamed, phoneTests } from './preview.mjs';
 
 const ALGOS = { MD5: 'md5', 'SHA-1': 'sha1', 'SHA-256': 'sha256', 'SHA-384': 'sha384', 'SHA-512': 'sha512' };
 const node = (algo, data, enc = 'hex') => createHash(algo).update(data).digest(enc);
@@ -199,4 +200,12 @@ export default {
     await choose('Hash of', 'File');
     await fitsPhone();
   },
+
+  ...phoneTests('a long German file name fits a phone', async (t, language) => {
+    await t.open('/hashes');
+    await t.page.getByRole('radio', { name: language === 'de' ? 'Datei' : 'File', exact: true }).click();
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'photo.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('.digests .val').first().waitFor();
+    await t.fitsPhone();
+  }),
 };

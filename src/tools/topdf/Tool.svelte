@@ -13,6 +13,8 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared, setShared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -119,6 +121,8 @@
   interface Entry {
     file: File;
     thumb: string;
+    /** The thumb, decoded: what the lightbox's pages are drawn from. */
+    picture: HTMLImageElement;
     width: number;
     height: number;
   }
@@ -153,7 +157,10 @@
         const small = draw(d.bitmap, size.width, size.height, 'image/jpeg');
         d.bitmap.close();
         const thumb = preview((await encode(small, 'image/jpeg', 72, null, true)).blob).url;
-        fresh.push({ file, thumb, width: d.width, height: d.height });
+        const picture = new Image();
+        picture.src = thumb;
+        await picture.decode();
+        fresh.push({ file, thumb, picture, width: d.width, height: d.height });
       } catch {
         errors = [...errors, w('notPhoto', { name: file.name })];
       }
@@ -263,6 +270,23 @@
     dragOver = -1;
   }
 
+  /** A page as the PDF will have it, for the lightbox: paper white, the photo in its place. */
+  function pageOf(e: Entry): HTMLCanvasElement {
+    const l = layoutOf(e);
+    const [W, H] = l.page;
+    const k = 1400 / Math.max(W, H);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(W * k);
+    canvas.height = Math.round(H * k);
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(e.picture, l.box.x * k, (H - l.box.y - l.box.h) * k, l.box.w * k, l.box.h * k);
+    return canvas;
+  }
+  const pieces = (): Piece[] => entries.map((e, i) => ({ source: pageOf(e), label: `${w('page')} ${i + 1} · ${e.file.name}` }));
+  const at = () => Math.min(selected, entries.length - 1);
+
   /** Where the photo sits on its page, in percent (the page's origin is at its bottom left). */
   const placeStyle = (l: Layout) => {
     const [W, H] = l.page;
@@ -275,7 +299,9 @@
     {#if entries.length && current && currentLayout}
       <figure class="plate">
         <div class="frame paper-ground">
-          <div class="paper big-paper" style:aspect-ratio={`${currentLayout.page[0]} / ${currentLayout.page[1]}`} style:--ratio={currentLayout.page[0] / currentLayout.page[1]}>
+          <Enlarge of={() => ({ pieces: pieces(), index: at() })} />
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div onclick={() => show(pieces(), at())} class="paper big-paper zoom" style:aspect-ratio={`${currentLayout.page[0]} / ${currentLayout.page[1]}`} style:--ratio={currentLayout.page[0] / currentLayout.page[1]}>
             <img src={current.thumb} alt={current.file.name} style={placeStyle(currentLayout)} />
           </div>
         </div>
@@ -452,6 +478,10 @@
     object-fit: fill;
     max-width: none;
     max-height: none;
+  }
+
+  .zoom {
+    cursor: zoom-in;
   }
 
   .big-paper {

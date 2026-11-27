@@ -5,6 +5,7 @@
 import { unzipSync } from 'fflate';
 import { readMeta } from '../../src/lib/exif.ts';
 import { dimensions, sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 /** One pixel of a saved picture, read in the page: [r, g, b, a]. */
 const pixel = (page, bytes, x, y) =>
@@ -233,4 +234,33 @@ export default {
     await save({ count: 2 });
     await fitsPhone();
   },
+
+  async 'one photo opens large after and before; several step through their results'({ open, drop, save, assert, page, shot }) {
+    await open('/convert-photos');
+    await drop('mid.jpg');
+    await save();
+    const one = await enlarged(page, 0, shot);
+    assert.match(one.what, /2 of 2/);
+    assert.match(one.what, /After · mid\.jpg/);
+    assert.deepEqual(one.size, [1600, 900]);
+    // The picture itself opens it too.
+    await page.locator('main .plate img').click();
+    await page.locator('dialog.lightbox img').waitFor();
+    await page.keyboard.press('Escape');
+    await drop(['photo.png', 'photo.webp']);
+    await save({ count: 3 });
+    const third = await enlarged(page, 2);
+    assert.match(third.what, /3 of 3/);
+    assert.equal(new URL(page.url()).pathname, '/convert-photos', 'Esc closes the lightbox, not the tool');
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/convert-photos');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'mid.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'photo.png', 'png', 'image/png')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

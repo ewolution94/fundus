@@ -5,6 +5,7 @@
 import { fileURLToPath } from 'node:url';
 import { PDFDocument, PDFArray, decodePDFRawStream } from 'pdf-lib';
 import { samples, opensWithBusyLine, paperInDark } from './pdfimg.e2e.mjs';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const fonts = fileURLToPath(new URL('../../node_modules/pdfjs-dist/standard_fonts/', import.meta.url));
 
@@ -216,4 +217,24 @@ export default {
     await ready(page);
     await fitsPhone();
   },
+
+  async 'the sides open large as they’ll be printed, from the one clicked'({ open, drop, assert, page }) {
+    await open('/make-a-booklet');
+    await drop('pdf4-six.pdf');
+    await ready(page);
+    const first = await enlarged(page);
+    assert.match(first.what, /1 of 4/);
+    assert.ok(first.size[0] > first.size[1], `a sheet lies on its side: ${first.size}`);
+    await page.locator('main .side').nth(2).click();
+    await page.waitForFunction(() => /3 of 4/.test(document.querySelector('dialog.lightbox .what')?.textContent ?? ''));
+    await page.waitForFunction(() => document.querySelector('dialog.lightbox img')?.naturalWidth > 0);
+    await page.keyboard.press('Escape');
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/make-a-booklet');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'pdf4-six.pdf', 'pdf', 'application/pdf')]);
+    await ready(t.page);
+    await t.fitsPhone();
+  }),
 };

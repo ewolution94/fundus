@@ -12,6 +12,8 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared, setShared } from '../../lib/settings.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
@@ -48,6 +50,8 @@
       tooSmall: 'Even at its smallest it’s {size}: try a bigger target.',
       failed: 'Couldn’t shrink {name}.',
       add: 'Add photos',
+      before: 'Before · {name}',
+      after: 'After · {name}',
     },
     de: {
       reading: 'Die Fotos werden gelesen…',
@@ -70,6 +74,8 @@
       tooSmall: 'Selbst ganz klein sind es {size}: versuch ein größeres Ziel.',
       failed: '{name} ließ sich nicht verkleinern.',
       add: 'Fotos dazu',
+      before: 'Vorher · {name}',
+      after: 'Nachher · {name}',
     },
   });
 
@@ -190,6 +196,30 @@
     const how = `${s.width} × ${s.height} · ${w('quality', { q: s.quality })}`;
     return s.over ? `${how} · ${w('tooSmall', { size: formatBytes(s.output.blob.size, mark) })}` : how;
   }
+
+  /** For the lightbox: one photo before and after (to judge the quality at its real pixels); several,
+   *  each as it comes out, or as it came in while it's being shrunk. A HEIC as it came in only shows
+   *  where the browser draws HEIC itself, so it's left out. */
+  const heic = (f: File) => /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+  const asIs = (f: File) => (heic(f) ? null : f);
+  const sourceOf = (e: Entry) => jobs.get(e.file)?.value?.output.blob ?? asIs(e.file);
+  function pieces(): Piece[] {
+    if (entries.length === 1) {
+      const f = entries[0].file;
+      const after = jobs.get(f)?.value?.output.blob;
+      const before = asIs(f);
+      return [
+        ...(before ? [{ source: before, label: after ? w('before', { name: f.name }) : f.name }] : []),
+        ...(after ? [{ source: after, label: w('after', { name: f.name }) }] : []),
+      ];
+    }
+    return entries.flatMap((e) => {
+      const source = sourceOf(e);
+      return source ? [{ source, label: e.file.name }] : [];
+    });
+  }
+  /** One photo opens on its After, several on the one tapped. */
+  const at = (i: number) => (entries.length === 1 ? pieces().length - 1 : entries.slice(0, i).filter(sourceOf).length);
 </script>
 
 <div class="cols">
@@ -197,7 +227,11 @@
     {#if entries.length}
       {#if first}
         <figure class="plate">
-          <div class="frame"><img src={first.thumb} alt={first.file.name} /></div>
+          <div class="frame">
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+            <img class="zoom" src={first.thumb} alt={first.file.name} onclick={() => show(pieces(), at(0))} />
+            <Enlarge of={() => ({ pieces: pieces(), index: at(0) })} />
+          </div>
           <figcaption>
             <code>{first.width} × {first.height}</code>
             <span>{formatBytes(first.file.size, mark)}</span>
@@ -212,7 +246,11 @@
           thumb={e.thumb}
           meta={done?.value ? `${formatBytes(e.file.size, mark)} → ${formatBytes(done.value.output.blob.size, mark)}` : done?.error ? w('failed', { name: e.file.name }) : formatBytes(e.file.size, mark)}
           onremove={() => remove(i)}
-        />
+        >
+          {#snippet actions()}
+            {#if entries.length > 1}<Enlarge inline label={`${t('lightbox.open')}: ${e.file.name}`} of={() => ({ pieces: pieces(), index: at(i) })} />{/if}
+          {/snippet}
+        </FileRow>
       {/each}
       <DropWell accept="image/*,.heic,.heif" multiple compact title={w('add')} onfiles={add} />
     {:else}
@@ -286,3 +324,9 @@
     {/if}
   </div>
 </div>
+
+<style>
+  .zoom {
+    cursor: zoom-in;
+  }
+</style>

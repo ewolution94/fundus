@@ -440,4 +440,17 @@ export default {
     await row(page, 'cameras').click();
     await fitsPhone();
   },
+
+  async 'a check marked is work: leaving asks first, before any it doesn’t'({ page, open, assert }) {
+    await open('/test-a-device');
+    await page.locator('header a.brand').click();
+    await page.waitForURL((url) => url.pathname === '/');
+    await page.goBack();
+    await page.waitForSelector('main[data-ready]');
+    await verdict(page, 'screen', 'OK');
+    await page.locator('header a.brand').click();
+    await page.locator('dialog.leave').waitFor({ state: 'visible', timeout: 3000 });
+    await page.locator('dialog.leave').getByRole('button', { name: 'Stay', exact: true }).click();
+    assert.equal(await statusOf(page, 'screen'), 'ok', 'the checklist is still there');
+  },
 };

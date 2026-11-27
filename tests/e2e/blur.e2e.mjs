@@ -5,6 +5,7 @@
 
 import { readMeta } from '../../src/lib/exif.ts';
 import { dimensions, sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const settings = async (page, value) => {
   await page.evaluate((v) => localStorage.setItem('fundus:shared', JSON.stringify(v)), value);
@@ -287,4 +288,28 @@ export default {
     await shot('photo-390', 390);
     await fitsPhone();
   },
+
+  async 'the photo opens large, then with its boxes after it'({ open, drop, save, assert, page, sees }) {
+    await open('/blur-parts');
+    await drop('photo.png');
+    await page.locator('.stage').waitFor();
+    const before = await enlarged(page);
+    assert.doesNotMatch(before.what, / of /);
+    assert.deepEqual(before.size, [900, 506]);
+    await drawBox(page, [0.2, 0.25], [0.55, 0.7]);
+    await sees('1 box');
+    await save();
+    const after = await enlarged(page);
+    assert.match(after.what, /2 of 2/);
+    assert.match(after.what, /After · photo\.png/);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/blur-parts');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'mid.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('.stage').waitFor();
+    await drawBox(t.page, [0.2, 0.25], [0.55, 0.7]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

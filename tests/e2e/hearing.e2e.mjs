@@ -233,4 +233,20 @@ export default {
     await choose('Mode', 'Tones');
     await fitsPhone();
   },
+
+  async 'a run heard is work: leaving asks first, before any run it doesn’t'({ page, open, assert }) {
+    await startClock(page);
+    await open('/hearing-test');
+    await hold(page);
+    await page.locator('.crumbs a.back').click();
+    await page.waitForURL((url) => url.pathname === '/');
+    await page.goBack();
+    await page.waitForSelector('main[data-ready]');
+    await run(page, 9000);
+    await page.locator('.crumbs a.back').click();
+    await page.locator('dialog.leave').waitFor({ state: 'visible', timeout: 3000 });
+    await page.locator('dialog.leave').getByRole('button', { name: 'Stay', exact: true }).click();
+    assert.equal(new URL(page.url()).pathname, '/hearing-test');
+    assert.equal((await runs(page, 'both')).length, 1, 'the run is still there');
+  },
 };

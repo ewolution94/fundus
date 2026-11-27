@@ -14,6 +14,9 @@
   import Check from '../../components/kit/Check.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { mark as markWork } from '../../lib/leave.svelte.ts';
+  import { pagePieces, resultPieces } from '../pdfimg/large.ts';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -335,6 +338,11 @@
     };
   });
 
+  // A signature drawn is work: leaving would lose it, unless it's kept on this device anyway.
+  $effect(() => {
+    if (strokes.length && !keepOn) markWork();
+  });
+
   // A kept signature follows the signature made (only once someone asked to keep it).
   $effect(() => {
     const on = keepOn;
@@ -516,6 +524,15 @@
     for (const m of placed) pages.set(m.page, (pages.get(m.page) ?? 0) + 1);
     return [...pages].sort((a, b) => a[0] - b[0]);
   });
+  /** For the lightbox: the pages as they'll be saved, signed, once the PDF is written; as they came
+   *  in until then. Each drawn large when it's shown; it opens on the page shown here. */
+  function enlarged() {
+    if (!opened) return null;
+    const label = (i: number) => w('pageOf', { n: i + 1, total: infos.length });
+    const pieces = outputs?.[0] ? resultPieces(outputs[0].blob, infos.length, label) : pagePieces(opened.doc, infos.map((_, i) => ({ index: i, label: label(i) })));
+    return { pieces, index: current };
+  }
+
   const signs = $derived(placed.some((m) => m.kind === 'sign'));
   const missing = $derived(signs && !sig);
 
@@ -580,15 +597,18 @@
   <div class="stack">
     {#if file && opened && info}
       <FileRow name={file.name} meta={`${w('count', { n: infos.length })} · ${formatBytes(file.size, mark)}`} onremove={close} />
-      {#if infos.length > 1}
-        <nav class="turn" aria-label={w('page')}>
-          <button type="button" class="btn ic" disabled={current === 0} onclick={() => (current -= 1)} aria-label={w('prev')} title={w('prev')}><ChevronLeft aria-hidden="true" /></button>
-          <select class="field" aria-label={w('page')} value={current} onchange={(e) => (current = Number(e.currentTarget.value))}>
-            {#each infos as _, i (i)}<option value={i}>{w('pageOf', { n: i + 1, total: infos.length })}</option>{/each}
-          </select>
-          <button type="button" class="btn ic" disabled={current === infos.length - 1} onclick={() => (current += 1)} aria-label={w('next')} title={w('next')}><ChevronRight aria-hidden="true" /></button>
-        </nav>
-      {/if}
+      <div class="above">
+        {#if infos.length > 1}
+          <nav class="turn" aria-label={w('page')}>
+            <button type="button" class="btn ic" disabled={current === 0} onclick={() => (current -= 1)} aria-label={w('prev')} title={w('prev')}><ChevronLeft aria-hidden="true" /></button>
+            <select class="field" aria-label={w('page')} value={current} onchange={(e) => (current = Number(e.currentTarget.value))}>
+              {#each infos as _, i (i)}<option value={i}>{w('pageOf', { n: i + 1, total: infos.length })}</option>{/each}
+            </select>
+            <button type="button" class="btn ic" disabled={current === infos.length - 1} onclick={() => (current += 1)} aria-label={w('next')} title={w('next')}><ChevronRight aria-hidden="true" /></button>
+          </nav>
+        {/if}
+        <Enlarge inline of={enlarged} />
+      </div>
       <!-- A tap on the bare page lets the chosen mark go (Escape does it from the keyboard). -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <div
@@ -760,6 +780,18 @@
   /* On the white page, so the paper's red, not the theme's (pale pink in dark mode). */
   .note.bad.drawfail {
     color: var(--paper-bad);
+  }
+
+  .above {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .above .turn {
+    flex: 1;
+    min-width: 0;
   }
 
   .turn {

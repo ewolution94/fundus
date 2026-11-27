@@ -14,6 +14,8 @@
   import CopyButton from '../../components/kit/CopyButton.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import type { Piece } from '../../lib/lightbox.svelte.ts';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -292,6 +294,14 @@
   const uri = $derived(made ? (o.uri === 'base64' ? dataUriBase64(made.data) : dataUriUrl(made.data)) : '');
   const shownUri = $derived(uri.length > LIMIT ? uri.slice(0, LIMIT) : uri);
   const nextItems = $derived(outputs?.length === 1 ? [{ file: new File([outputs[0].blob], outputs[0].name, { type: 'image/svg+xml' }) }] : null);
+  /** Before and after of the one shown, for Enlarge (after only once it's made). */
+  function pair(index: number): { pieces: Piece[]; index: number } | null {
+    if (!current) return null;
+    const pieces: Piece[] = [{ source: current.url, label: `${w('before')} · ${current.file.name}` }];
+    if (afterUrl) pieces.push({ source: afterUrl, label: `${w('after')} · ${current.file.name}` });
+    return { pieces, index: Math.min(index, pieces.length - 1) };
+  }
+
   const meta = (e: Entry) => {
     const d = jobs.get(e.file);
     if (d?.value) return `${formatBytes(e.file.size, mark)} → ${formatBytes(d.value.blob.size, mark)} · −${saved(e.file.size, d.value.blob.size)} %`;
@@ -308,11 +318,11 @@
     {#if current}
       <div class="svgo-pair">
         <figure class="plate">
-          <div class="frame"><img src={current.url} alt={w('before')} /></div>
+          <div class="frame"><img src={current.url} alt={w('before')} /><Enlarge of={() => pair(0)} /></div>
           <figcaption><code>{w('before')}</code><span>{formatBytes(beforeBytes, mark)}</span></figcaption>
         </figure>
         <figure class="plate">
-          <div class="frame">{#if afterUrl}<img src={afterUrl} alt={w('after')} />{/if}</div>
+          <div class="frame">{#if afterUrl}<img src={afterUrl} alt={w('after')} /><Enlarge of={() => pair(1)} />{/if}</div>
           <figcaption><code>{w('after')}</code><span>{made ? formatBytes(made.blob.size, mark) : '…'}</span></figcaption>
         </figure>
       </div>

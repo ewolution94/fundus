@@ -12,6 +12,7 @@
   import FileRow from '../../components/kit/FileRow.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -371,7 +372,7 @@
         {#if outFile && bytes}
           {#if preview}
             <figure class="plate">
-              <div class="frame"><img src={preview} alt={outFile.name} /></div>
+              <div class="frame"><img src={preview} alt={outFile.name} /><Enlarge of={() => (preview && outFile ? { source: preview, label: outFile.name } : null)} /></div>
               <figcaption>
                 {#if dims}<code>{dims.width} × {dims.height}</code>{/if}
                 <span>{formatBytes(bytes.length, mark)}</span>

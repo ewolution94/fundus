@@ -3,6 +3,7 @@
 // broken markup said plainly, the data URIs, markup pasted on the home, German.
 
 import { unzipSync } from 'fflate';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const decode = (bytes) => new TextDecoder().decode(bytes);
 const code = (page, nth = 0) => page.locator('.svgo-work pre').nth(nth).evaluate((el) => el.textContent);
@@ -215,4 +216,25 @@ export default {
     await page.waitForFunction(() => document.querySelectorAll('.svgo-work pre').length === 2);
     await fitsPhone();
   },
+
+  async 'before and after open large, as a pair'({ open, drop, assert, page, shot }) {
+    await open('/optimise-an-svg');
+    await drop('dev-messy.svg');
+    await previews(page, assert);
+    const before = await enlarged(page, 0);
+    assert.match(before.what, /1 of 2/);
+    assert.match(before.what, /Before · dev-messy\.svg/);
+    const after = await enlarged(page, 1, shot);
+    assert.match(after.what, /2 of 2/);
+    assert.match(after.what, /After · dev-messy\.svg/);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/optimise-an-svg');
+    const first = await longNamed(t, 'dev-messy.svg', 'svg', 'image/svg+xml');
+    const second = await longNamed(t, 'wide.svg', 'svg', 'image/svg+xml');
+    await t.page.locator('input[type=file]').first().setInputFiles([first, { ...second, name: second.name.replace('.svg', '_breit.svg') }]);
+    await t.page.waitForFunction(() => document.querySelectorAll('.svgo-work pre').length === 2);
+    await t.fitsPhone();
+  }),
 };

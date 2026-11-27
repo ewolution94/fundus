@@ -4,6 +4,7 @@
 
 import { readMeta } from '../../src/lib/exif.ts';
 import { dimensions, sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const settings = async (page, value) => {
   await page.evaluate((v) => localStorage.setItem('fundus:shared', JSON.stringify(v)), value);
@@ -229,4 +230,36 @@ export default {
     await shot('crop-many-390', 390);
     await fitsPhone();
   },
+
+  async 'the photo opens large as it is and as it comes out; cropped, the crop'({ open, drop, fill, choose, save, assert, page }) {
+    await open('/resize-and-crop');
+    await drop('mid.jpg');
+    await fill('Width', '800');
+    await save();
+    const sized = await enlarged(page);
+    assert.match(sized.what, /2 of 2/);
+    assert.deepEqual(sized.size, [800, 450]);
+    await choose('Do', 'Crop');
+    await choose('Shape', '1:1');
+    await save();
+    const cropped = await enlarged(page);
+    assert.equal(cropped.size[0], cropped.size[1], `square: ${cropped.size}`);
+    await drop('photo.png');
+    await save({ count: 2 });
+    await page.locator('main .file .pick').nth(1).click();
+    const second = await enlarged(page);
+    assert.match(second.what, /2 of 2/);
+    assert.match(second.what, /photo\.png/);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t, language) => {
+    await t.open('/resize-and-crop');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'mid.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+    await t.choose(language === 'de' ? 'Tun' : 'Do', language === 'de' ? 'Zuschnitt' : 'Crop');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'photo.png', 'png', 'image/png')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

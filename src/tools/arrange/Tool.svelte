@@ -15,6 +15,8 @@
   import Seg from '../../components/kit/Seg.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { pagePieces } from '../pdfimg/large.ts';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -521,6 +523,17 @@
     return w('files', { n: names.length });
   });
 
+  /** For the lightbox: every page as it will be saved, in this order and turned, drawn large as it's
+   *  shown; it opens on the first page selected, else the one with the focus. */
+  function enlarged() {
+    const list = pages.filter((p) => !sources[p.src]?.gone);
+    if (!list.length) return null;
+    const pieces = list.map((p, i) => ({ doc: sources[p.src].doc, index: p.index, turn: p.turn, label: cardLabel(p, pages.indexOf(p)) }));
+    const first = list.findIndex((p) => selected.has(p.id));
+    const at = first >= 0 ? first : Math.max(0, list.findIndex((p) => p.id === focusId));
+    return { pieces: pieces.flatMap((p) => pagePieces(p.doc, [p])), index: at };
+  }
+
   function cardLabel(p: PageRef, i: number) {
     const params = { n: i + 1, file: sources[p.src]?.file.name ?? '', page: p.index + 1, deg: p.turn };
     return p.turn ? w('cardTurned', params) : w('card', params);
@@ -554,6 +567,7 @@
           <button type="button" class="btn ic" disabled={!selected.size} onclick={() => rotate(1, selected)} aria-label={w('right')} title={w('right')}><RotateCw aria-hidden="true" /></button>
           <button type="button" class="btn ic" disabled={!selected.size} onclick={() => remove(selected)} aria-label={w('delete')} title={w('delete')}><Trash aria-hidden="true" /></button>
           <button type="button" class="btn ic" disabled={!history.length} onclick={undo} aria-label={w('undo')} title={w('undo')}><Undo2 aria-hidden="true" /></button>
+          {#if pages.length}<Enlarge inline of={enlarged} />{/if}
         </span>
       </div>
 

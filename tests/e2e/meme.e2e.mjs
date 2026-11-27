@@ -4,6 +4,7 @@
 
 import { readMeta } from '../../src/lib/exif.ts';
 import { dimensions, sniff } from '../../src/lib/files.ts';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const settings = async (page, value) => {
   await page.evaluate((v) => localStorage.setItem('fundus:shared', JSON.stringify(v)), value);
@@ -167,4 +168,33 @@ export default {
     await shot('desktop', 1280);
     await fitsPhone();
   },
+
+  async 'the meme opens large as it’s saved'({ open, drop, fill, save, assert, page }) {
+    await open('/meme-maker');
+    await drop('mid.jpg');
+    await fill('Top text', 'one does not simply');
+    const out = await save();
+    const big = await enlarged(page);
+    assert.match(big.what, new RegExp(out.name.replace('.', '\\.')));
+    assert.deepEqual(big.size, [1600, 900]);
+  },
+
+  async 'Change opens Settings on its Photos page'({ open, drop, fill, assert, page }) {
+    await open('/meme-maker');
+    await drop('mid.jpg');
+    await fill('Top text', 'one does not simply');
+    await page.getByRole('button', { name: 'Change', exact: true }).click();
+    // On a computer the two panes, with Photos the section shown.
+    const photos = page.getByRole('tab', { name: 'Photos', exact: true });
+    await photos.waitFor();
+    assert.equal(await photos.getAttribute('aria-selected'), 'true');
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t, language) => {
+    await t.open('/meme-maker');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'mid.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('#meme-top').fill('Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung');
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

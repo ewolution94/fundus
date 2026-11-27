@@ -4,6 +4,7 @@
 // channels, how many frames, so how long), a WAV's header and the length its data holds.
 
 import { unzipSync } from 'fflate';
+import { longNamed, phoneTests } from './preview.mjs';
 
 const ascii = (b, at, n) => String.fromCharCode(...b.subarray(at, at + n));
 
@@ -308,6 +309,7 @@ export default {
     page.on('worker', (w) => workers.push(w.url()));
     await open('/convert-audio');
     await page.locator('ewo-settings-button').click();
+    await page.getByRole('tab', { name: 'Shelves' }).click();
     await check('Everything offline', true);
     // The requests, not the closing toast: that one waits for a service worker, which the dev
     // server doesn't run.
@@ -340,4 +342,14 @@ export default {
     await shot('one-phone', 390);
     await fitsPhone();
   },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/convert-audio');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'voice.m4a', 'm4a', 'audio/mp4')]);
+    await t.page.locator('button.save:not([disabled])').waitFor({ timeout: 60_000 });
+    await t.fitsPhone();
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'audio4-blip.wav', 'wav', 'audio/wav')]);
+    await t.page.locator('button.save:not([disabled])').waitFor({ timeout: 60_000 });
+    await t.fitsPhone();
+  }),
 };

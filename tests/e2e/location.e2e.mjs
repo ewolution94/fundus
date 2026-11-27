@@ -12,6 +12,7 @@ import { unzipSync } from 'fflate';
 import { readMeta, crc32, jpegSegments } from '../../src/lib/exif.ts';
 import { dimensions, sniff } from '../../src/lib/files.ts';
 import { exifBlock } from '../fixtures/exif-block.mjs';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/out');
 
@@ -193,4 +194,20 @@ export default {
     await shot('two-390', 390);
     await fitsPhone();
   },
+
+  async 'each photo opens large, the set stepping through them'({ open, drop, save, assert, page }) {
+    await open('/remove-location');
+    await drop(['mid-gps.jpg', 'location-gps.png']);
+    await save({ count: 2 });
+    const second = await enlarged(page, 1);
+    assert.match(second.what, /2 of 2/);
+    assert.match(second.what, /location-gps\.png/);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/remove-location');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'mid-gps.jpg', 'jpg', 'image/jpeg')]);
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

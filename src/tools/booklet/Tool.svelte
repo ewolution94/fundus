@@ -14,6 +14,9 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show } from '../../lib/lightbox.svelte.ts';
+  import { resultPieces } from '../pdfimg/large.ts';
   import type { PDFDocument as LibDoc } from 'pdf-lib';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared, setShared } from '../../lib/settings.svelte.ts';
@@ -213,6 +216,17 @@
   const tally = $derived(counts(o.mode, infos.length, o.lastOnBack));
   const thumbKey = (n: number) => `${generation}:${n}`;
 
+  /** For the lightbox: the sides as they'll be printed, from the PDF written, each drawn large when
+   *  it's shown; it opens on side `i`. */
+  function enlarged(i = 0) {
+    if (!outputs?.[0]) return null;
+    return { pieces: resultPieces(outputs[0].blob, sides.length, sideLabel), index: i };
+  }
+  function open(i: number) {
+    const what = enlarged(i);
+    if (what) void show(what.pieces, what.index);
+  }
+
   function sideLabel(i: number) {
     if (o.mode !== 'booklet') return w('side', { n: i + 1 });
     return w(i % 2 ? 'back' : 'front', { n: Math.floor(i / 2) + 1 });
@@ -262,12 +276,17 @@
   <div class="stack">
     {#if file && opened}
       <FileRow name={file.name} meta={`${w('count', { n: infos.length })} · ${formatBytes(file.size, mark)}`} onremove={close} />
-      <h2 class="h">{w('board')}<em>{w('sheets', { n: tally.sheets })}</em></h2>
+      <div class="head">
+        <h2 class="h">{w('board')}<em>{w('sheets', { n: tally.sheets })}</em></h2>
+        {#if outputs}<Enlarge inline of={() => enlarged()} />{/if}
+      </div>
       <ol class="sides" class:four={o.mode === 'four'}>
         {#each sides as side, i (`${o.mode}:${i}`)}
           <li>
             <figure>
-              <div class="side" class:up={o.mode === 'four'} class:fold={o.mode === 'booklet'} style:--ratio={sheet[0] / sheet[1]}>
+              <!-- A side opens large with a click once the sheets are written (Enlarge above for the keyboard). -->
+              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+              <div class="side" class:zoom={!!outputs} class:up={o.mode === 'four'} class:fold={o.mode === 'booklet'} style:--ratio={sheet[0] / sheet[1]} onclick={() => open(i)}>
                 {#each side as n, k (k)}
                   {@const url = n ? thumbs.url(thumbKey(n)) : undefined}
                   <div
@@ -378,6 +397,21 @@
 </div>
 
 <style>
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .head .h {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .zoom {
+    cursor: zoom-in;
+  }
+
   .sides {
     list-style: none;
     margin: 0;

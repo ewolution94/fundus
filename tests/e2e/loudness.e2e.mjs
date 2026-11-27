@@ -5,6 +5,7 @@
 // own, the home's suggestion, a phone.
 
 import { loudnessOf } from '../../src/tools/loudness/loudness.ts';
+import { longNamed, phoneTests } from './preview.mjs';
 
 const ascii = (b, at, n) => String.fromCharCode(...b.subarray(at, at + n));
 const near = (assert, value, expected, tolerance, what) => assert.ok(Math.abs(value - expected) <= tolerance, `${what}: ${value}, expected ${expected} ± ${tolerance}`);
@@ -295,4 +296,17 @@ export default {
     await page.locator('[data-row] [data-i]').nth(1).waitFor({ timeout: 60_000 });
     await fitsPhone();
   },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/loudness');
+    // One file: no rows, the receipt and the result.
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'audio4-sine-23.wav', 'wav', 'audio/wav')]);
+    await t.page.locator('.receipt').waitFor({ timeout: 30_000 });
+    await t.fitsPhone();
+    // Two: a row each, the second under the same long name with another ending.
+    const second = await longNamed(t, 'audio4-peaky.wav', 'wav', 'audio/wav');
+    await t.page.locator('input[type=file]').first().setInputFiles([{ ...second, name: second.name.replace('.wav', '_2.wav') }]);
+    await t.page.locator('[data-row] [data-i]').nth(1).waitFor({ timeout: 60_000 });
+    await t.fitsPhone();
+  }),
 };

@@ -6,6 +6,7 @@
 // WebKit has no camera headless: it says why. German; a phone.
 
 import { lightRgb, css } from '../../src/tools/ringlight/ringlight.ts';
+import { enlarged } from './preview.mjs';
 
 /** Records what getUserMedia was asked and keeps the tracks it gave. */
 const watch = (page) =>
@@ -239,5 +240,19 @@ export default {
     await page.getByRole('button', { name: 'Start the mirror' }).click();
     await playing(page);
     await fitsPhone();
+  },
+
+  async 'a still opens large, turned like the mirror'({ page, open, assert, engine }) {
+    if (engine !== 'chromium') return;
+    await watch(page);
+    await open('/mirror');
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    await playing(page);
+    await page.getByRole('button', { name: 'Freeze' }).click();
+    const v = await page.locator('.glass video').evaluate((v) => [v.videoWidth, v.videoHeight]);
+    const big = await enlarged(page);
+    assert.match(big.what, /Still from the mirror/);
+    assert.deepEqual(big.size, v);
+    assert.equal(new URL(page.url()).pathname, '/mirror', 'Esc closed the lightbox, not the tool');
   },
 };

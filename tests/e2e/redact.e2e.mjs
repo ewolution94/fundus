@@ -7,6 +7,7 @@
 import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { textOf } from './booklet.e2e.mjs';
 import { samples, opensWithBusyLine, paperInDark } from './pdfimg.e2e.mjs';
+import { enlarged, longNamed, phoneTests } from './preview.mjs';
 
 /** The picture a rebuilt page is: its JPEG bytes and pixel size. */
 async function pictureOf(bytes, n) {
@@ -257,4 +258,26 @@ export default {
     await page.keyboard.press('Shift+ArrowRight');
     await fitsPhone();
   },
+
+  async 'a page opens large from its head; once rebuilt, blacked out'({ open, drop, page, sees, assert }) {
+    await open('/redact-a-pdf');
+    await drop('pdf4-personal.pdf');
+    const plain = await enlarged(page, 0);
+    assert.match(plain.what, /1 of \d+/);
+    assert.equal(Math.max(...plain.size), 2000);
+    await find(page, 'DE89 3704');
+    await sees('1 of 1 blacked out');
+    await page.locator('button.save:not([disabled])').waitFor();
+    const done = await enlarged(page, 0);
+    assert.match(done.what, /Page 1 of/);
+  },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/redact-a-pdf');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'pdf4-personal.pdf', 'pdf', 'application/pdf')]);
+    await t.page.locator('main input[type=search]').fill('DE89 3704');
+    await t.page.locator('main input[type=search]').press('Enter');
+    await t.page.locator('button.save:not([disabled])').waitFor();
+    await t.fitsPhone();
+  }),
 };

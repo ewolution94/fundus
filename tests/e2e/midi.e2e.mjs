@@ -4,6 +4,7 @@
 // back with the tool's own reader and checked for its tracks, names, notes and tempo.
 
 import { read, lanes, formatBpm } from '../../src/tools/midi/midi.ts';
+import { longNamed, phoneTests } from './preview.mjs';
 
 const names = (page) => page.locator('.lane input.name').evaluateAll((els) => els.map((e) => e.value));
 const parsed = (bytes) => {
@@ -200,4 +201,11 @@ export default {
     await shot('phone', 390);
     await shot('desktop', 1280);
   },
+
+  ...phoneTests('a long German file name fits a phone', async (t) => {
+    await t.open('/midi-tracks');
+    await t.page.locator('input[type=file]').first().setInputFiles([await longNamed(t, 'song.mid', 'mid', 'audio/midi')]);
+    await t.page.getByRole('button', { name: /^(Show its notes|Noten zeigen)$/ }).first().click();
+    await t.fitsPhone();
+  }),
 };

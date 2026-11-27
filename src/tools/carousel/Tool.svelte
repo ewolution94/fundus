@@ -13,9 +13,11 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
+  import { words, t as shell } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
-  import { ui } from '../../lib/prefs.svelte.ts';
+  import { openSettings } from '../../components/settings/sections.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { decode, draw, encode, preview, isPhoto, fit } from '../../lib/images.ts';
@@ -227,6 +229,10 @@
   const outputs = $derived(current?.outputs ?? null);
   const nextItems = $derived(outputs ? outputs.map((x) => ({ file: new File([x.blob], x.name, { type: x.blob.type }) })) : null);
   const total = $derived(outputs ? outputs.reduce((sum, x) => sum + x.blob.size, 0) : 0);
+
+  /** For the lightbox: the tiles as they're saved, a set to step through as the post swipes. */
+  /** The tiles as they'll be saved, each under its file's name (the lightbox counts them itself). */
+  const tilePieces = (): Piece[] => (outputs ?? []).map((x) => ({ source: x.blob, label: x.name }));
   const zipName = $derived(photo ? outName(photo.file.name, 'carousel', 'zip', shared.names) : 'carousel');
 
   const ends = $derived(band?.axis === 'x' ? [w('left'), w('right')] : [w('up'), w('down')]);
@@ -238,6 +244,7 @@
     {#if photo && band}
       <figure class="plate">
         <div class="frame">
+          <Enlarge of={() => (photo ? { source: photo.view, label: photo.file.name } : null)} />
           <div class="stage" style:--ar={`${photo.width} / ${photo.height}`}>
             <img src={photo.view} alt={photo.file.name} />
             <svg viewBox={`0 0 ${photo.width} ${photo.height}`} preserveAspectRatio="none" role="img" aria-label={w('onPhoto')}>
@@ -258,13 +265,20 @@
       </figure>
 
       <h2 class="h">{w('swipe')}<em>{w('swipeNote')}</em></h2>
-      <div class="swipe" role="list" aria-label={w('swipe')} style:--tile={`${ratio}`}>
-        {#each parts as t, i (i)}
-          {@const bg = backgroundFor(photo.width, photo.height, t)}
-          <div class="tile" role="listitem" aria-label={w('tileOf', { i: i + 1, n })} style:background-image={`url("${photo.view}")`} style:background-size={bg.size} style:background-position={bg.position}>
-            <span class="num m">{i + 1}/{n}</span>
-          </div>
-        {/each}
+      <div class="strip">
+        <div class="swipe" role="list" aria-label={w('swipe')} style:--tile={`${ratio}`}>
+          {#each parts as t, i (i)}
+            {@const bg = backgroundFor(photo.width, photo.height, t)}
+            <div class="tile" role="listitem" aria-label={w('tileOf', { i: i + 1, n })} style:background-image={`url("${photo.view}")`} style:background-size={bg.size} style:background-position={bg.position}>
+              {#if outputs?.length === n}
+                <!-- A tile opens the tiles large, from this one. -->
+                <button type="button" class="open" aria-label={`${shell('lightbox.open')}: ${w('tileOf', { i: i + 1, n })}`} onclick={() => show(tilePieces(), i)}></button>
+              {/if}
+              <span class="num m">{i + 1}/{n}</span>
+            </div>
+          {/each}
+        </div>
+        {#if outputs?.length === n}<Enlarge of={() => ({ pieces: tilePieces(), index: 0 })} />{/if}
       </div>
 
       <FileRow name={photo.file.name} thumb={photo.thumb} meta={`${photo.width} × ${photo.height} · ${formatBytes(photo.file.size, mark)}`} onremove={close} />
@@ -345,7 +359,7 @@
       <div>
         <dt>{w('saves')}</dt>
         <dd>
-          <span class="note">{w('quality', { q: shared.quality })} <button type="button" class="link change" onclick={() => (ui.settings = true)}>{w('change')}</button></span>
+          <span class="note">{w('quality', { q: shared.quality })} <button type="button" class="link change" onclick={() => openSettings('photos')}>{w('change')}</button></span>
           <SharedNote chip="photo" />
         </dd>
       </div>
@@ -429,7 +443,23 @@
     border: 1px solid var(--ink);
   }
 
+  .strip {
+    position: relative;
+    min-width: 0;
+  }
+
+  .open {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+  }
+
   .num {
+    pointer-events: none;
     position: absolute;
     top: 6px;
     right: 6px;
