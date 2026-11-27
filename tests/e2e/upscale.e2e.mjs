@@ -132,6 +132,24 @@ export default {
     assert.deepEqual(dimensions(out.bytes), { width: 2048, height: 1152 });
   },
 
+  async 'two photos: a tap on a row shows that one; both go on together'({ open, drop, save, assert, page, sees }) {
+    await open(PATH);
+    await download(page);
+    await drop(['models-small.jpg', 'models-alpha.png']);
+    await save({ count: 2, timeout: 120_000 });
+    const row = (name) => page.getByRole('button', { name: `Show ${name}`, exact: true });
+    await row('models-alpha.png').click();
+    assert.equal(await row('models-alpha.png').getAttribute('aria-pressed'), 'true');
+    assert.equal(await row('models-small.jpg').getAttribute('aria-pressed'), 'false');
+    assert.ok((await page.locator('figure.plate figcaption').innerText()).includes('models-alpha.png'));
+    assert.equal(await page.locator('.file .acts button').count(), 2, 'only Remove on each row');
+    await page.getByRole('navigation', { name: 'Go on with the result' }).getByRole('link', { name: /Shrink a photo/ }).click();
+    await page.waitForSelector('main[data-ready]');
+    assert.equal(new URL(page.url()).pathname, '/shrink-a-photo');
+    await sees('models-small-4x.jpg');
+    await sees('models-alpha-4x.png');
+  },
+
   async 'the place goes by default, and stays when the setting says so'({ open, drop, save, assert, page }) {
     await open(PATH);
     await download(page);

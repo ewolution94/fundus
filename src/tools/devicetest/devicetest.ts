@@ -1,5 +1,7 @@
 // The logic of Test a used device, with no DOM. Plain TypeScript with erasable types, tested as it is.
 
+import { formatNumber, type DecimalMark } from '../../lib/numbers.ts';
+
 export const CHECKS = ['screen', 'touch', 'keys', 'speakers', 'mic', 'cameras', 'vibration', 'motion'] as const;
 export type CheckId = (typeof CHECKS)[number];
 export type Status = 'todo' | 'ok' | 'problem' | 'skip';
@@ -127,7 +129,7 @@ export function summary(title: string, facts: [string, string][], lines: Summary
   return out.join('\n');
 }
 
-/** A pixel ratio as people read it: "3", "1.5", "2.63". */
-export function ratioText(r: number): string {
-  return String(Math.round(r * 100) / 100);
+/** A pixel ratio as people read it, with the setting's decimal mark: "3", "1.5", "2.63" ("2,63"). */
+export function ratioText(r: number, mark: DecimalMark = 'point'): string {
+  return formatNumber(Math.round(r * 100) / 100, mark, { max: 2 });
 }

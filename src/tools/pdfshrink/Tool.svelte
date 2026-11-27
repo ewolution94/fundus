@@ -100,6 +100,10 @@
       next: 'Next photo',
       shownBefore: 'Photo {n} as it was',
       shownAfter: 'Photo {n} made smaller',
+      opening: 'Opening {name}…',
+      cancel: 'Cancel',
+      stopped: 'Stopped.',
+      restart: 'Shrink it',
     },
     de: {
       drop: 'PDF hier ablegen oder auswählen',
@@ -170,6 +174,10 @@
       next: 'Nächstes Foto',
       shownBefore: 'Foto {n}, wie es war',
       shownAfter: 'Foto {n}, verkleinert',
+      opening: '{name} wird geöffnet…',
+      cancel: 'Abbrechen',
+      stopped: 'Abgebrochen.',
+      restart: 'Verkleinern',
     },
   });
 
@@ -182,6 +190,11 @@
   let pages = $state(0);
   let pictures = $state.raw<Picture[]>([]);
   let problem = $state<string | null>(null);
+  /** The busy line while a file is read ("Opening letter.pdf…"), gone with the photos or a failure. */
+  let opening = $state('');
+  let opens = 0;
+  /** Each opened PDF gets its own number: a search Cancel stopped is for one file. */
+  let generation = $state(0);
   /** JPEGs made for this file, by picture, size and quality: switching back costs nothing. */
   let made: Made = new Map();
 
@@ -189,6 +202,16 @@
     const f = list[0];
     if (!f) return;
     problem = null;
+    const mine = ++opens;
+    opening = w('opening', { name: f.name });
+    try {
+      await read(f);
+    } finally {
+      if (mine === opens) opening = '';
+    }
+  }
+
+  async function read(f: File) {
     let bytes: Uint8Array;
     try {
       // pdf.js tells a password from damage; this tool needs nothing else of it.
@@ -218,6 +241,7 @@
       return;
     }
     close();
+    generation++;
     file = f;
     lib = loaded;
     pages = loaded.getPageCount();
@@ -288,6 +312,16 @@
 
   const q = (v: number) => formatNumber(Math.round(v * 100), shared.decimal);
 
+  /** The search for a size Cancel stopped: it stays stopped until the file or the size changes, or
+   *  Shrink it asks again. The photos made so far are kept for it. */
+  const searchKey = $derived(o.way === 'size' ? `${generation}|${o.target}` : null);
+  let stoppedAt = $state<string | null>(null);
+  const stopped = $derived(searchKey !== null && stoppedAt === searchKey);
+
+  function cancel() {
+    stoppedAt = searchKey;
+  }
+
   $effect(() => {
     const doc = lib;
     const pics = pictures;
@@ -297,11 +331,12 @@
     const size = file?.size ?? 0;
     const name = file?.name ?? 'document.pdf';
     const names = shared.names;
+    const halted = stopped;
     outputs = null;
     result = null;
     writeFailed = false;
-    working = doc ? w('starting') : null;
-    if (!doc) return;
+    working = doc && !halted ? w('starting') : null;
+    if (!doc || halted) return;
     const token = ++run;
     const alive = () => token === run;
 
@@ -469,6 +504,7 @@
     {:else}
       <DropWell accept="application/pdf,.pdf" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
+    {#if opening}<p class="note" aria-live="polite">{opening}</p>{/if}
     {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
   </div>
 
@@ -521,8 +557,12 @@
         <div>
           <dt>{w('result')}</dt>
           <dd>
-            {#if working}
+            {#if stopped}
+              <span class="note">{w('stopped')}</span>
+              <button type="button" class="btn small" onclick={() => (stoppedAt = null)}>{w('restart')}</button>
+            {:else if working}
               <span class="note" aria-live="polite">{working}</span>
+              {#if o.way === 'size'}<button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>{/if}
             {:else if writeFailed}
               <span class="note bad" role="alert">{w('writeFailed')}</span>
             {:else if result?.under}

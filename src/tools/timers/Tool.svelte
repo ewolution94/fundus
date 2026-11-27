@@ -15,6 +15,7 @@
   import type { Tool } from '../../lib/catalog.ts';
   import { Awake } from '../../lib/awake.svelte.ts';
   import { unlockAudio } from '../../lib/sound.ts';
+  import { space } from '../../lib/space.ts';
   import {
     parseDuration,
     clock,
@@ -306,6 +307,9 @@
     o.watch = o.watch.start !== null ? lap(o.watch, at) : newWatch();
     now = at;
   }
+
+  // Space starts and pauses the stopwatch.
+  $effect(() => space(startStop));
 </script>
 
 <!-- A clock's colons and points sit closer than its (equal-width) digits. -->
@@ -370,7 +374,7 @@
         <span class="left">{@render digits(watchClock(shown))}</span>
       </div>
       <div class="acts wide-acts">
-        <button type="button" class="btn ink" onclick={startStop}>
+        <button type="button" class="btn ink" aria-keyshortcuts="Space" onclick={startStop}>
           {#if watchRuns}<Pause aria-hidden="true" />{w('pause')}{:else}<Play aria-hidden="true" />{shown > 0 ? w('resume') : w('start')}{/if}
         </button>
         <button type="button" class="btn" disabled={!watchRuns && shown === 0} onclick={lapOrReset}>

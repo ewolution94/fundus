@@ -11,6 +11,7 @@
   import Seg from '../../components/kit/Seg.svelte';
   import Check from '../../components/kit/Check.svelte';
   import Receipt from '../../components/kit/Receipt.svelte';
+  import ColourIn from '../../components/kit/ColourIn.svelte';
   import Code from './Code.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -225,10 +226,9 @@
             </div>
             <figcaption>
               <label class="pickground">
-                <input type="color" value={side.ground} oninput={(e) => setGround(side.key, e.currentTarget.value)} />
                 <span>{side.label}</span>
+                <ColourIn value={side.ground} label={side.label} oninput={(v) => setGround(side.key, v)} />
               </label>
-              <code>{side.ground}</code>
             </figcaption>
           </figure>
         {/each}
@@ -413,46 +413,15 @@
     min-width: 0;
   }
 
-  figcaption code {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--ink-2);
-  }
-
   .pickground {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 4px 10px;
+    min-width: 0;
     min-height: 40px;
     font-weight: 600;
     cursor: pointer;
-  }
-
-  input[type='color'] {
-    -webkit-appearance: none;
-    appearance: none;
-    flex: none;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-    background: none;
-    cursor: pointer;
-  }
-
-  input[type='color']::-webkit-color-swatch-wrapper {
-    padding: 0;
-  }
-
-  input[type='color']::-webkit-color-swatch {
-    border: 0;
-    border-radius: 0;
-  }
-
-  input[type='color']::-moz-color-swatch {
-    border: 0;
-    border-radius: 0;
   }
 
   .code {
@@ -499,44 +468,5 @@
     font-size: 15px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-
-  /* An ink rule with an ink knob. */
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    margin: 0;
-    background: transparent;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -9px;
-    background: var(--ink);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    background: var(--ink);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
   }
 </style>

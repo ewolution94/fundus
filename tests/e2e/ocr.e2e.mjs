@@ -113,6 +113,39 @@ export default {
     assert.ok(text.indexOf('Meeting notes') > b);
     const out = await save();
     assert.ok(new TextDecoder().decode(out.bytes).includes('--- models-note.png ---'));
+    // A tap on a row shows that photo's lines.
+    const row = (name) => page.getByRole('button', { name: `Show ${name}`, exact: true });
+    assert.equal(await row('models-text.png').getAttribute('aria-pressed'), 'true');
+    await row('models-note.png').click();
+    assert.equal(await row('models-note.png').getAttribute('aria-pressed'), 'true');
+    assert.equal(await row('models-text.png').getAttribute('aria-pressed'), 'false');
+  },
+
+  async 'Cancel stops the reading and keeps the photo, with no failure; Go on reads it'({ open, drop, assert, page, sees }) {
+    await open(PATH);
+    await download(page);
+    await drop('models-text.png');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await page.waitForTimeout(1500);
+    assert.equal(await page.getByRole('alert').count(), 0, 'no failure said');
+    assert.equal(await page.locator('pre.out').count(), 0, 'nothing read after Cancel');
+    assert.equal(await page.locator('progress').count(), 0, 'no busy line left');
+    assert.equal(await page.getByRole('button', { name: 'Remove: models-text.png' }).count(), 1, 'the photo stays');
+    await page.getByRole('button', { name: 'Go on', exact: true }).click();
+    const text = await readText(page);
+    assert.ok(text.includes('Bäckerei Müller'), text);
+  },
+
+  async 'after Cancel, a new photo starts the reading again by itself'({ open, drop, page, sees }) {
+    await open(PATH);
+    await download(page);
+    await drop('models-text.png');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await drop('models-note.png');
+    await page.getByRole('button', { name: 'Go on', exact: true }).waitFor({ state: 'detached' });
+    await page.locator('pre.out').first().waitFor();
   },
 
   async 'a photo on its side reads after a quarter turn'({ open, drop, assert, page }) {

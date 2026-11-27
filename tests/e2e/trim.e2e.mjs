@@ -227,6 +227,28 @@ export default {
     assert.equal(out.name, 'video-hd.mp4');
   },
 
+  async 'the result goes on to the sound tools only when it has sound'({ open, drop, page, check, assert }) {
+    const next = page.getByRole('navigation', { name: 'Go on with the result' });
+    const sound = next.getByRole('link', { name: /Convert audio|Loudness/ });
+    await open('/trim-a-video');
+    await drop('video-hd.mp4');
+    await edges(page);
+    await next.getByRole('link', { name: /Convert audio/ }).waitFor();
+    await next.getByRole('link', { name: /Loudness/ }).waitFor();
+    // Left out, the sound goes: so do its tools.
+    await check('Leave out the sound', true);
+    await page.waitForFunction(() => {
+      const text = document.querySelector('nav[aria-label="Go on with the result"]')?.textContent ?? '';
+      return /Shrink a video/.test(text) && /Video to GIF/.test(text) && !/Convert audio|Loudness/.test(text);
+    });
+    await check('Leave out the sound', false);
+    await open('/trim-a-video');
+    await drop('video-silent.mp4');
+    await edges(page);
+    await next.getByRole('link', { name: /Shrink a video/ }).waitFor();
+    assert.equal(await sound.count(), 0, 'none for a video without sound');
+  },
+
   async 'fits a phone'({ open, drop, page, fitsPhone, save }) {
     await open('/trim-a-video');
     await drop('video-hd.mp4');

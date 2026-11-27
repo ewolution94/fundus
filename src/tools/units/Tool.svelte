@@ -37,9 +37,9 @@
       nowMetric: 'Every tool now puts metric units first',
       nowImperial: 'Every tool now puts imperial units first',
       type: 'Type a value, like 5 or 5 km.',
-      bad: 'Not a value we know: try 12,5 or 5 km.',
-      belowZero: 'Below absolute zero (−273.15 °C): no such temperature.',
-      kitchenNote: 'Spoons hold 15 and 5 ml. The US cup is 236.6 ml, the metric cup 250 ml. A packed cup of flour weighs more than a spooned one: weigh it when it matters.',
+      bad: 'Not a value we know: try {n} or 5 km.',
+      belowZero: 'Below absolute zero ({zero} °C): no such temperature.',
+      kitchenNote: 'Spoons hold 15 and 5 ml. The US cup is {cup} ml, the metric cup 250 ml. A packed cup of flour weighs more than a spooned one: weigh it when it matters.',
       source: 'Weights per cup from USDA FoodData Central.',
       decimal: 'Decimal {mark} from Settings',
       point: 'point',
@@ -61,9 +61,9 @@
       nowMetric: 'Jedes Werkzeug nennt jetzt metrische Einheiten zuerst',
       nowImperial: 'Jedes Werkzeug nennt jetzt imperiale Einheiten zuerst',
       type: 'Gib einen Wert ein, etwa 5 oder 5 km.',
-      bad: 'Kein Wert, den wir kennen: versuch 12,5 oder 5 km.',
-      belowZero: 'Unter dem absoluten Nullpunkt (−273,15 °C): diese Temperatur gibt es nicht.',
-      kitchenNote: 'Löffel fassen 15 und 5 ml. Die US-Tasse hat 236,6 ml, die metrische 250 ml. Fest gedrücktes Mehl wiegt mehr als locker gelöffeltes: wieg es, wenn es darauf ankommt.',
+      bad: 'Kein Wert, den wir kennen: versuch {n} oder 5 km.',
+      belowZero: 'Unter dem absoluten Nullpunkt ({zero} °C): diese Temperatur gibt es nicht.',
+      kitchenNote: 'Löffel fassen 15 und 5 ml. Die US-Tasse hat {cup} ml, die metrische 250 ml. Fest gedrücktes Mehl wiegt mehr als locker gelöffeltes: wieg es, wenn es darauf ankommt.',
       source: 'Gewichte pro Tasse von USDA FoodData Central.',
       decimal: 'Dezimal{mark} aus den Einstellungen',
       point: 'punkt',
@@ -112,13 +112,17 @@
   // "1 US cup" but "1.25 US cups": the word follows the number as shown.
   const withUnit = (n: number, unit: Unit) => `${show(n, unit)} ${shortOf(unit, Number(raw(n, unit).replace(',', '.')), lang)}`;
 
+  // The numbers in the notes and the cup's name, with the setting's decimal mark.
+  const example = $derived({ n: formatNumber(12.5, mark, { max: 1 }), zero: formatNumber(-273.15, mark), cup: formatNumber(236.6, mark, { max: 1 }) });
+  // A unit's name, its cup's size in it with the setting's decimal mark ("US cups, 236.6 ml").
+  const nameOf = (u: Unit) => u.name[lang].replace('{ml}', example.cup);
   // "Kilometres · km", but "US cups, 236.6 ml" once.
   const optionName = (u: Unit) => {
-    const [name, short] = [u.name[lang], u.short[lang]];
+    const [name, short] = [nameOf(u), u.short[lang]];
     return short.length > 2 && name.toLowerCase().includes(short.toLowerCase()) ? name : `${name} · ${short}`;
   };
 
-  const problem = $derived(!text.trim() ? w('type') : !Number.isFinite(value) ? w('bad') : belowZero(value, from) ? w('belowZero') : '');
+  const problem = $derived(!text.trim() ? w('type') : !Number.isFinite(value) ? w('bad', { n: example.n }) : belowZero(value, from) ? w('belowZero', { zero: example.zero }) : '');
 </script>
 
 <div class="units">
@@ -188,12 +192,12 @@
         <Receipt title={withUnit(value, from)} aside={o.kind === 'kitchen' ? ingredient.name[lang] : w(o.kind)}>
           {#each rows as u (u.id)}
             {@const out = convert(value, from, u, ingredient)}
-            <Line label={u.name[lang]} value={withUnit(out, u)} copy={raw(out, u)} hl={u.id === from.pair} total={u.id === from.pair} />
+            <Line label={nameOf(u)} value={withUnit(out, u)} copy={raw(out, u)} hl={u.id === from.pair} total={u.id === from.pair} />
           {/each}
         </Receipt>
       {/if}
       {#if o.kind === 'kitchen'}
-        <p class="note">{w('kitchenNote')}</p>
+        <p class="note">{w('kitchenNote', { cup: example.cup })}</p>
         <p class="note">{w('source')}</p>
       {/if}
       <p class="note">{w('decimal', { mark: w(mark) })}</p>

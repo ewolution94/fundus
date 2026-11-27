@@ -4,7 +4,7 @@
 
 import { PDFDocument, PDFName } from 'pdf-lib';
 import { textOf } from './booklet.e2e.mjs';
-import { samples } from './pdfimg.e2e.mjs';
+import { samples, opensWithBusyLine, paperInDark } from './pdfimg.e2e.mjs';
 
 const near = (assert, a, b, what, eps = 0.5) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} vs ${b}`);
 const run = (page, str) => page.runs.find((r) => r.str === str);
@@ -128,6 +128,15 @@ export default {
     await sees('pdf-locked.pdf is locked with a password');
     await drop('pdf-nochanges.pdf');
     await sees('pdf-nochanges.pdf is protected against changes');
+  },
+
+  async 'while the PDF is read it says so; the page, or the failure, takes the line’s place; the page stays paper in the dark'(t) {
+    const { open, page, assert } = t;
+    await open('/stamp-a-pdf');
+    await opensWithBusyLine(t, 'letter.pdf', 'figure.page');
+    const { paper, ground } = await paperInDark(page, 'figure.page');
+    assert.equal(paper, 'rgb(255, 255, 255)');
+    assert.notEqual(ground, paper);
   },
 
   async 'dark, at both widths, every control open'({ open, drop, check, page, shot }) {

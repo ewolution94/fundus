@@ -4,7 +4,7 @@
 
 import { unzipSync } from 'fflate';
 import { PDFDocument, PDFArray, PDFName, decodePDFRawStream } from 'pdf-lib';
-import { samples } from './pdfimg.e2e.mjs';
+import { samples, listen } from './pdfimg.e2e.mjs';
 
 /** Each page of a PDF: the first line of text on it, its /Rotate, its size, and whether it holds a picture. */
 export async function facts(bytes) {
@@ -227,6 +227,24 @@ export default {
     await drop(['annex.pdf', 'pdf-locked.pdf']);
     await ready(page, 2);
     await sees('pdf-locked.pdf is locked with a password');
+  },
+
+  async 'while each PDF is read it says so; the pages, or the failure, take the line’s place'({ open, drop, page, sees, assert }) {
+    await open('/arrange-a-pdf');
+    const heard = await listen(page);
+    await drop(['letter.pdf', 'annex.pdf']);
+    await ready(page, 5);
+    assert.ok(await heard.said('Opening letter.pdf…'));
+    assert.ok(await heard.said('Opening annex.pdf…'));
+    await page.getByText(/^Opening .*…$/).waitFor({ state: 'detached' });
+    await drop('notes.txt');
+    await sees('notes.txt isn’t a PDF.');
+    assert.ok(await heard.said('Opening notes.txt…'));
+    assert.equal(await page.getByText(/^Opening .*…$/).count(), 0, 'no busy line left standing beside the failure');
+    // The failure stands under the drop well, above the board.
+    const well = await page.locator('.board').boundingBox();
+    const said = await page.getByRole('alert').boundingBox();
+    assert.ok(said.y < well.y, 'the failure is said by the drop well');
   },
 
   async 'taking a file off takes its pages'({ open, drop, assert, page, save }) {

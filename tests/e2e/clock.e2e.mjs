@@ -87,6 +87,7 @@ export default {
     await choose('Mode', 'Countdown');
     await sees('Pick a date and time to count down to.');
     assert.equal(await face(page), ' :  :  :  ', 'blank cards until there’s a date');
+    assert.equal(await page.locator('input.date-in[aria-label="Date"]').count(), 1, 'the date field the date tools use');
     await fill('Date', '2026-12-24');
     await fill('Time', '18:00');
     assert.equal(await face(page), '52:09:54:51', '52 days, 9:54:51 to Christmas Eve at six');
@@ -157,6 +158,11 @@ export default {
       .catch(() => false);
     if (!full) console.log(`      (${engine}: no full screen here; the stage covers the window)`);
     assert.ok(await page.getByRole('button', { name: 'Close' }).isVisible());
+    // Tab stays on the stage (its one button), Shift+Tab too.
+    for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Tab']) {
+      await page.keyboard.press(key);
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Close', `${key} stays on the stage`);
+    }
     await page.keyboard.press('Escape');
     await page.locator('.dial:not(.staged)').waitFor();
     assert.equal(await page.locator('main[data-tool="clock"]').count(), 1, 'Esc leaves the stage, not the tool');

@@ -94,6 +94,24 @@ export default {
     await sees('2 hidden characters');
   },
 
+  async 'a file from the home: opened and saved under its name, or says why not'({ open, drop, page, assert, sees, save }) {
+    await open('/');
+    await drop('hidden.txt');
+    await page.locator('a[href="/invisible-characters"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await sees('hidden.txt opened');
+    await sees('5 hidden characters, 1 look-alike letter');
+    const saved = await save();
+    assert.equal(saved.name, 'hidden-clean.txt');
+    assert.equal(new TextDecoder().decode(saved.bytes), CLEAN);
+    await open('/');
+    await drop('photo.png');
+    await page.locator('a[href="/invisible-characters"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await page.getByRole('alert').filter({ hasText: 'photo.png isn’t a text file.' }).waitFor();
+    assert.equal(await page.getByLabel('Text', { exact: true }).inputValue(), '');
+  },
+
   async 'in German'({ open, drop, page, sees }) {
     await open('/invisible-characters');
     await page.evaluate(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));

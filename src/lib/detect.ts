@@ -78,13 +78,14 @@ async function forFile(file: File): Promise<Suggestion[]> {
   }
   if (isVideo(file)) {
     const size = formatBytes(file.size, mark);
+    // The sound tools only for a video with sound (or one whose sound can't be told).
+    const sound = (await hasSound(file)) !== false;
     return [
       ...(file.size > 25e6 ? [s('vshrink', `${size}: make it fit an e-mail`, `${size}: passend für eine E-Mail`)] : []),
       s('trim', 'Cut its start and end', 'Anfang und Ende abschneiden'),
       s('gif', 'A stretch of it as a GIF', 'Ein Stück davon als GIF'),
       ...(file.size > 25e6 ? [] : [s('vshrink', `${size}: smaller still`, `${size}: noch kleiner`)]),
-      s('audio', 'Keep its sound as an MP3', 'Den Ton als MP3 behalten'),
-      s('loudness', 'How loud is its sound?', 'Wie laut ist sein Ton?'),
+      ...(sound ? [s('audio', 'Keep its sound as an MP3', 'Den Ton als MP3 behalten'), s('loudness', 'How loud is its sound?', 'Wie laut ist sein Ton?')] : []),
     ];
   }
   if (/\.(sqlite3?|db3?)$/i.test(file.name) || new TextDecoder().decode(new Uint8Array(await file.slice(0, 16).arrayBuffer())) === 'SQLite format 3\0') return [s('sqlite', 'A SQLite database: see its tables', 'Eine SQLite-Datenbank: die Tabellen ansehen')];
@@ -105,6 +106,30 @@ async function forFile(file: File): Promise<Suggestion[]> {
     return [...wrong, ...forText(text)];
   }
   return [s('hash', 'Its checksum, to compare with the download page', 'Die Prüfsumme, zum Vergleich mit der Download-Seite'), s('base64', 'As Base64', 'Als Base64')];
+}
+
+/** Whether a video has a sound track, read from its head with Mediabunny (the Video shelf's reader,
+ *  loaded only when a video comes in). Null when it can't tell (a container it doesn't read, a slow
+ *  file): then the sound tools are offered. Asked once per file. */
+const sounds = new WeakMap<File, Promise<boolean | null>>();
+export function hasSound(file: File): Promise<boolean | null> {
+  let known = sounds.get(file);
+  if (!known) {
+    known = (async () => {
+      const { Input, BlobSource, ALL_FORMATS } = await import('mediabunny');
+      const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+      try {
+        if (!(await input.canRead())) return null;
+        return (await input.getPrimaryAudioTrack()) !== null;
+      } finally {
+        input.dispose();
+      }
+    })();
+    const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000));
+    known = Promise.race([known.catch(() => null), late]);
+    sounds.set(file, known);
+  }
+  return known;
 }
 
 /** A MIDI file's reason, from what's in it: how many tracks and at what tempo, or that one track
@@ -215,6 +240,8 @@ export async function accepts(t: Tool, item: Item): Promise<boolean> {
     return t.accepts.some((a) => (k as string[]).includes(a));
   }
   const kind = await kindOf(item.file);
+  // A tool that takes sound takes a video for its sound: not one without.
+  if (t.accepts.includes('audio/*') && isVideo(item.file) && !isAudio(item.file) && (await hasSound(item.file)) === false) return false;
   return t.accepts.some((a) => {
     if (a === '*') return true;
     if (a === 'image/*') return PHOTO.includes(kind);

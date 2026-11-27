@@ -8,7 +8,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
-  import { Crop, RotateCw } from '@lucide/svelte';
+  import { RotateCw } from '@lucide/svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
   import Seg from '../../components/kit/Seg.svelte';
@@ -55,7 +55,8 @@
       turnHint: 'Upright or across',
       profileHint: 'Square, 800 px: what most sites show as your picture.',
       dragHint: 'Drag the frame, or its corners and sides.',
-      cropThis: 'Crop this one: {name}',
+      cropName: 'Crop {name}',
+      showName: 'Show {name}',
       cropping: 'Cropping {name}',
       result: 'Result',
       print: 'On paper at 300 dpi: {w} × {h} {unit}',
@@ -95,7 +96,8 @@
       turnHint: 'Hoch oder quer',
       profileHint: 'Quadratisch, 800 px: wie die meisten Seiten dein Bild zeigen.',
       dragHint: 'Zieh den Rahmen, seine Ecken und Seiten.',
-      cropThis: 'Dieses zuschneiden: {name}',
+      cropName: '{name} zuschneiden',
+      showName: '{name} zeigen',
       cropping: '{name} wird zugeschnitten',
       result: 'Ergebnis',
       print: 'Auf Papier mit 300 dpi: {w} × {h} {unit}',
@@ -427,13 +429,10 @@
               thumb={e.thumb}
               meta={r?.error ? w('failed', { name: e.file.name }) : `${e.width} × ${e.height} → ${p.width} × ${p.height}${r?.value ? ` · ${formatBytes(r.value.output.blob.size, mark)}` : ''}`}
               onremove={() => remove(i)}
-            >
-              {#snippet actions()}
-                {#if o.mode === 'crop'}
-                  <button type="button" class="pick" class:on={i === Math.min(selected, entries.length - 1)} aria-pressed={i === Math.min(selected, entries.length - 1)} aria-label={w('cropThis', { name: e.file.name })} title={w('crop')} onclick={() => (selected = i)}><Crop aria-hidden="true" /></button>
-                {/if}
-              {/snippet}
-            </FileRow>
+              onpick={() => (selected = i)}
+              chosen={i === Math.min(selected, entries.length - 1)}
+              pickLabel={w(o.mode === 'crop' ? 'cropName' : 'showName', { name: e.file.name })}
+            />
           {/each}
         {:else}
           <FileRow name={current.file.name} thumb={current.thumb} meta={`${formatBytes(current.file.size, mark)}${done?.value ? ` → ${formatBytes(done.value.output.blob.size, mark)}` : ''}`} onremove={() => remove(0)} />
@@ -550,19 +549,8 @@
     color: var(--ink-2);
   }
 
-  .px {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--ink-2);
-  }
-
   .saves {
     display: inline;
-  }
-
-  .pick.on {
-    background: var(--mark);
-    color: var(--mark-ink);
   }
 
   .btn[aria-pressed='true'] {

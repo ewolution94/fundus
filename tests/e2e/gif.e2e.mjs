@@ -138,17 +138,23 @@ export default {
     assert.equal(await start.getAttribute('aria-valuetext'), '0:10.00', 'the start stops 30 s before the end');
   },
 
-  async 'Cancel while making; another setting puts the result away'({ open, drop, page, choose, assert, sees }) {
+  async 'Cancel while making; another setting puts the result away'({ open, drop, page, choose, assert, sees, shot }) {
     await open('/video-to-gif');
     await drop('video-hd.mp4');
     await edges(page);
     await choose('Frames', '20 fps');
     await choose('Width', '640 px');
     await page.getByRole('button', { name: 'Make the GIF' }).click();
-    await sees('Frame');
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    // The progress and Cancel sit in the Result row, as in Shrink a video.
+    const row = page.locator('dl.spec > div', { has: page.locator('dt', { hasText: 'Result' }) });
+    await row.getByText(/Frame \d+ of \d+…/).waitFor();
+    await shot('making-1280', 1280);
+    assert.equal(await page.getByRole('button', { name: 'Make the GIF' }).count(), 0, 'no Make while it makes');
+    await row.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.getByRole('button', { name: 'Make the GIF' }).waitFor();
     assert.equal(await page.locator('figure.made').count(), 0);
+    assert.equal(await page.locator('.note.bad').count(), 0, 'no failure');
+    await page.locator('dl.spec dt', { hasText: 'Size' }).waitFor();
     // A short one, made; then another speed: the result is for other settings, so it goes.
     await choose('Frames', '10 fps');
     await choose('Width', '320 px');

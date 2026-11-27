@@ -443,7 +443,7 @@
 
     <div class="stack">
       {#if o.mode === 'coin'}
-        <button type="button" class="btn ink go" disabled={flipping} onclick={flipCoin}>{w('flip')}</button>
+        <button type="button" class="btn main ink" disabled={flipping} onclick={flipCoin}>{w('flip')}</button>
         <dl class="spec">
           <div>
             <dt>{w('tally')}</dt>
@@ -470,7 +470,7 @@
             </dd>
           </div>
         </dl>
-        <button type="button" class="btn ink go" disabled={rolling} onclick={rollDice}>{w('roll')}</button>
+        <button type="button" class="btn main ink" disabled={rolling} onclick={rollDice}>{w('roll')}</button>
       {:else}
         <dl class="spec">
           <div>
@@ -503,7 +503,7 @@
             </div>
           {/if}
         </dl>
-        <button type="button" class="btn ink go" disabled={picking || n < 2} onclick={drawList}>{drawLabel}</button>
+        <button type="button" class="btn main ink" disabled={picking || n < 2} onclick={drawList}>{drawLabel}</button>
         {#if n < 2}<p class="note">{w('needTwo')}</p>{/if}
 
         {#if picking && flick !== null}
@@ -563,12 +563,6 @@
   .rand {
     display: grid;
     gap: 18px;
-  }
-
-  .go {
-    min-height: 52px;
-    font-size: 17px;
-    width: 100%;
   }
 
   /* ── Coin ── */

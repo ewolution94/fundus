@@ -1,5 +1,6 @@
 // F-401 Make a QR code: Make → save the PNG → Scan that very file, for a link, guest Wi-Fi and a
-// contact; the SVG saved and copied; bad input; the camera button (a camera can't run headless).
+// contact; the SVG chosen, saved through Save and copied; bad input; the camera button, and in
+// Chromium the fake camera stopped by a hidden page, which says so.
 
 import { writeFile } from 'node:fs/promises';
 import { dimensions, sniff } from '../../src/lib/files.ts';
@@ -70,22 +71,28 @@ export default {
     assert.equal(await read(page, 'Organisation').innerText(), 'Fundus; Werkstatt, Berlin');
   },
 
-  async 'the SVG: saved as a file and copied'({ open, fill, page, assert, clipboard, engine }) {
+  async 'the SVG: chosen, saved through Save, copied; the choice kept'({ open, fill, choose, save, page, assert, clipboard, engine }) {
     await open('/qr-code');
     await fill('Link', 'https://example.com');
     await page.locator('.code svg').waitFor();
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save SVG' }).click();
-    const d = await download;
-    assert.equal(d.suggestedFilename(), 'qr-example-com.svg');
-    const { readFile } = await import('node:fs/promises');
-    const svg = await readFile(await d.path(), 'utf8');
+    await choose('Format', 'SVG');
+    const d = await save();
+    assert.equal(d.name, 'qr-example-com.svg');
+    const svg = new TextDecoder().decode(d.bytes);
     assert.match(svg, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 (\d+) \1"/);
     assert.match(svg, /<path d="M\d+ \d+h\d+v1h-\d+z/);
+    assert.equal(await page.getByRole('button', { name: 'Save SVG' }).count(), 0, 'no button of its own');
     if (engine === 'chromium') {
       await page.getByRole('button', { name: 'Copy SVG' }).click();
       assert.equal(await clipboard(), svg);
     }
+    // The choice is kept; the PNG is back with PNG.
+    await page.reload();
+    await page.waitForSelector('main[data-ready]');
+    await fill('Link', 'https://example.com');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Format' }).getByRole('radio', { name: 'SVG', exact: true }).getAttribute('aria-checked'), 'true');
+    await choose('Format', 'PNG');
+    assert.equal((await save()).name, 'qr-example-com.png');
   },
 
   async 'bad input: not a link, a short WPA password, too much text'({ open, fill, choose, page, sees, assert }) {
@@ -125,6 +132,43 @@ export default {
     await page.waitForSelector('main[data-ready]');
     assert.equal(await page.getByRole('radio', { name: 'Scan' }).getAttribute('aria-checked'), 'true');
     assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage))).includes('secret'));
+  },
+
+  async 'the camera stopped by a hidden page says so, and starts again'({ open, choose, page, assert, sees, engine, shot }) {
+    if (engine !== 'chromium') return;
+    await page.addInitScript(() => {
+      window.__tracks = [];
+      const md = navigator.mediaDevices;
+      const real = md.getUserMedia.bind(md);
+      md.getUserMedia = async (c) => {
+        const s = await real(c);
+        window.__tracks.push(...s.getTracks());
+        return s;
+      };
+    });
+    const live = () => page.evaluate(() => window.__tracks.filter((t) => t.readyState === 'live').length);
+    await open('/qr-code');
+    await choose('Mode', 'Scan');
+    await page.getByRole('button', { name: 'Use the camera' }).click();
+    await sees('Point the camera at a QR code.');
+    assert.equal(await live(), 1);
+    // A tab switch, the phone locked.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    });
+    assert.equal(await live(), 0, 'hidden: the camera ends');
+    await sees('The camera stopped while the page was hidden.');
+    assert.equal(await page.getByRole('alert').count(), 0, 'not a failure');
+    await shot('paused-390', 390);
+    await page.getByRole('button', { name: 'Scan again' }).click();
+    await sees('Point the camera at a QR code.');
+    assert.equal(await live(), 1);
+    assert.equal(await page.getByText('The camera stopped while the page was hidden.').count(), 0);
+    await page.getByRole('button', { name: 'Stop the camera' }).click();
+    assert.equal(await live(), 0);
+    await page.getByRole('button', { name: 'Use the camera' }).waitFor();
   },
 
   async 'a link pasted on the home opens here, ready'({ open, page, assert }) {

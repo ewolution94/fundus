@@ -3,7 +3,7 @@
   or fitting in it, zoomed (the camera's own zoom where the browser lets a page set it, a CSS scale
   for the rest), with a warm light frame around it if wanted. Freeze holds a still in a canvas in
   memory: never saved, gone when it's let go or the tool closes. Nothing is recorded; the stream
-  stops when the tool closes or the page is hidden.
+  stops when the tool closes or the page is hidden. The screen stays on while the camera is on.
 -->
 <script lang="ts">
   import { untrack, tick } from 'svelte';
@@ -13,6 +13,7 @@
   import { words } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
+  import { Awake } from '../../lib/awake.svelte.ts';
   import { lightRgb, css } from '../ringlight/ringlight.ts';
   import { openStream, stopStream, sizeOf, type StreamProblem } from './camera.ts';
   import { zoomPlan, stillSize, zoomLabel, MIN_ZOOM, MAX_ZOOM, STEP_ZOOM, type ZoomRange } from './mirror.ts';
@@ -48,6 +49,9 @@
       nothing: 'Nothing is recorded or saved: the picture stays on this screen and is gone when you leave.',
       view: 'Mirror',
       still: 'Still from the mirror',
+      lockOn: 'The screen stays on while the mirror is on.',
+      lockOff: 'This browser can’t keep the screen on: keep it awake yourself.',
+      lockDenied: 'The browser didn’t let the screen stay on: keep it awake yourself.',
     },
     de: {
       start: 'Spiegel starten',
@@ -55,7 +59,7 @@
       stop: 'Kamera stoppen',
       again: 'Wieder starten',
       starting: 'Kamera startet…',
-      paused: 'Die Kamera hat gestoppt, während die Seite verdeckt war.',
+      paused: 'Die Kamera wurde angehalten, während die Seite verdeckt war.',
       denied: 'Die Kamera wurde nicht erlaubt. Erlaub sie für diese Seite in den Browser-Einstellungen und versuch es noch mal.',
       none: 'Auf diesem Gerät ist keine Kamera.',
       busy: 'Eine andere App benutzt die Kamera. Schließ sie dort und versuch es noch mal.',
@@ -79,6 +83,9 @@
       nothing: 'Nichts wird aufgenommen oder gespeichert: das Bild bleibt auf diesem Bildschirm und ist weg, wenn du gehst.',
       view: 'Spiegel',
       still: 'Standbild aus dem Spiegel',
+      lockOn: 'Der Bildschirm bleibt an, solange der Spiegel an ist.',
+      lockOff: 'Dieser Browser kann den Bildschirm nicht anlassen: halt ihn selbst wach.',
+      lockDenied: 'Der Browser hat den Bildschirm nicht anlassen wollen: halt ihn selbst wach.',
     },
   });
 
@@ -100,6 +107,9 @@
   let size = $state<{ width: number; height: number } | null>(null);
   let stream: MediaStream | null = null;
   let tries = 0;
+  // The screen stays on while the mirror shows the camera (asked again when the page shows again).
+  const awake = new Awake();
+  const canLock = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
 
   const plan = $derived(zoomPlan(range, o.zoom));
   const transform = $derived([o.flip ? 'scaleX(-1)' : '', plan.css !== 1 ? `scale(${plan.css})` : ''].filter(Boolean).join(' ') || 'none');
@@ -125,6 +135,7 @@
     const caps = (track?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { zoom?: ZoomRange };
     range = caps.zoom && caps.zoom.max > caps.zoom.min ? { min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step } : null;
     phase = 'on';
+    void awake.set(true);
     await tick();
     if (!video || id !== tries) return;
     video.srcObject = stream;
@@ -141,6 +152,7 @@
     range = null;
     size = null;
     phase = next;
+    void awake.set(false);
   }
 
   // The camera's own zoom follows the slider where it has one.
@@ -180,6 +192,7 @@
     return () => {
       document.removeEventListener('visibilitychange', hide);
       stop();
+      awake.destroy();
     };
   });
 
@@ -257,6 +270,7 @@
       </div>
       {#if resizeLabel}<p class="note m size" data-size={resizeLabel}>{resizeLabel}</p>{/if}
     {/if}
+    <p class="note">{awake.note === 'denied' ? w('lockDenied') : canLock ? w('lockOn') : w('lockOff')}</p>
   </div>
 </div>
 
@@ -331,45 +345,6 @@
   .slide .m {
     font-size: 13px;
     text-align: right;
-  }
-
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 44px;
-    margin: 0;
-    background: transparent;
-    touch-action: pan-y;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 22px;
-    height: 22px;
-    margin-top: -10px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
   }
 
   .acts {

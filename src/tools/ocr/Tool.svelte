@@ -4,12 +4,13 @@
   Tesseract's own cache is off). Each photo is turned as asked, made grey, scaled up when small, and
   light text on a dark ground (dark mode, a title bar) turned dark on light (ocr.ts), then read; the
   picture shows the lines it found, marked. The text is put together from
-  Tesseract's words, the unsure ones marked; several photos make one text, each after its name.
+  Tesseract's words, the unsure ones marked; several photos make one text, each after its name (a tap
+  on a row shows that one). Cancel lets the reader go, keeping the photos; Go on starts another.
   Copy, Save as .txt, or go on with the text. The languages are kept; photos and text never are.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { RotateCw, Eye } from '@lucide/svelte';
+  import { RotateCw } from '@lucide/svelte';
   import Tesseract from 'tesseract.js';
   import DropWell from '../../components/kit/DropWell.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
@@ -54,7 +55,10 @@
       allSure: 'Every word read with confidence ({all} words).',
       none: 'No text found. Turn the photo if it lies on its side.',
       turn: 'Turn a quarter',
-      show: 'Show this one',
+      showName: 'Show {name}',
+      cancel: 'Cancel',
+      stopped: 'Stopped.',
+      goOn: 'Go on',
       reading: 'Reading the photo…',
       starting: 'Getting the reader ready…',
       recognising: 'Reading the text… {p} %',
@@ -81,7 +85,10 @@
       allSure: 'Jedes Wort sicher gelesen ({all} Wörter).',
       none: 'Kein Text gefunden. Dreh das Foto, wenn es auf der Seite liegt.',
       turn: 'Eine Vierteldrehung',
-      show: 'Dieses zeigen',
+      showName: '{name} zeigen',
+      cancel: 'Abbrechen',
+      stopped: 'Abgebrochen.',
+      goOn: 'Weiter',
       reading: 'Das Foto wird gelesen…',
       starting: 'Die Texterkennung startet…',
       recognising: 'Liest den Text… {p} %',
@@ -120,6 +127,8 @@
   let ready = $state(false);
   let shownFile = $state<File | null>(null);
   let status = $state<{ file: File | null; what: 'starting' | 'recognising'; p: number } | null>(null);
+  /** Cancel was tapped: nothing more is read until Go on. */
+  let stopped = $state(false);
 
   /** The photo turned a quarter at a time, at a scale, into a canvas. */
   function turned(bitmap: ImageBitmap, width: number, height: number, t: Turn) {
@@ -160,6 +169,8 @@
       }
     }
     entries = [...entries, ...fresh];
+    // New photos start the work again, as a new file does in every tool that stops.
+    if (fresh.length) stopped = false;
     adding--;
   }
 
@@ -200,7 +211,7 @@
         workerBlobURL: false,
         cacheMethod: 'none',
         logger: (m) => {
-          if (m.status === 'recognizing text') status = { file: reading, what: 'recognising', p: m.progress };
+          if (m.status === 'recognizing text' && reading) status = { file: reading, what: 'recognising', p: m.progress };
         },
       }),
     };
@@ -217,8 +228,18 @@
     reader = null;
   });
 
+  /** Stops the reading: the reader is let go of (a new one starts on Go on); the photos stay. */
+  function cancel() {
+    stopped = true;
+    status = null;
+    reading = null;
+    const r = reader;
+    reader = null;
+    r?.worker.then((wk) => wk.terminate()).catch(() => {});
+  }
+
   const jobs = perFile<Read>(
-    () => (ready ? entries.map((e) => e.file) : []),
+    () => (ready && !stopped ? entries.map((e) => e.file) : []),
     () => o.lang,
     async (file, stale) => {
       const e = untrack(() => entries).find((x) => x.file === file)!;
@@ -249,11 +270,18 @@
         const paragraphs = paragraphsOf(r.data.blocks as Parameters<typeof paragraphsOf>[0]);
         return { paragraphs, pieces: pieces(paragraphs), seen, width: c.width, height: c.height, scale };
       } finally {
-        reading = null;
-        status = null;
+        if (!stale()) {
+          reading = null;
+          status = null;
+        }
       }
     },
   );
+
+  // Nothing being worked on, no busy line left standing (a job let go of doesn't clear its own).
+  $effect(() => {
+    if (!jobs.busy) status = null;
+  });
 
   const pages = $derived(jobs.values ? entries.map((e, i) => ({ name: e.file.name, pieces: jobs.values![i].pieces })) : null);
   const all = $derived(pages ? joined(pages) : null);
@@ -296,6 +324,7 @@
       return `${size} · ${c.unsure ? w('readUnsure', { n: c.words, u: c.unsure }) : w('read', { n: c.words })}`;
     }
     if (done?.error) return `${size} · ${w('failed', { name: e.file.name })}`;
+    if (stopped) return `${size} · ${w('stopped')}`;
     if (status?.file === e.file) return `${size} · ${status.what === 'starting' ? w('starting') : w('recognising', { p: Math.round(status.p * 100) })}`;
     return `${size} · ${w('waiting')}`;
   }
@@ -337,11 +366,16 @@
             </figure>
           {/if}
           {#each entries as e, i (e.file)}
-            <FileRow name={e.file.name} thumb={e.thumb} meta={meta(e)} onremove={() => remove(i)}>
+            <FileRow
+              name={e.file.name}
+              thumb={e.thumb}
+              meta={meta(e)}
+              onremove={() => remove(i)}
+              onpick={entries.length > 1 ? () => (shownFile = e.file) : undefined}
+              chosen={entries.length > 1 && e === shown}
+              pickLabel={w('showName', { name: e.file.name })}
+            >
               {#snippet actions()}
-                {#if entries.length > 1 && e !== shown}
-                  <button type="button" class="act" aria-label={`${w('show')}: ${e.file.name}`} title={w('show')} onclick={() => (shownFile = e.file)}><Eye aria-hidden="true" /></button>
-                {/if}
                 <button type="button" class="act" aria-label={`${w('turn')}: ${e.file.name}`} title={w('turn')} onclick={() => turnOne(i)}><RotateCw aria-hidden="true" /></button>
               {/snippet}
             </FileRow>
@@ -368,7 +402,10 @@
                   { value: 'eng', label: w('english') },
                   { value: 'both', label: w('both') },
                 ] as { value: Lang; label: string }[]}
-                onchange={(v) => (o.lang = v)}
+                onchange={(v) => {
+                  o.lang = v;
+                  stopped = false;
+                }}
               />
               <span class="note">{w('langHint')}</span>
             </dd>
@@ -386,15 +423,19 @@
                   {/if}
                 {:else if entries.some((e) => jobs.get(e.file)?.error)}
                   <span class="note bad" role="alert">{w('failed', { name: entries.find((e) => jobs.get(e.file)?.error)!.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
-                {:else if status}
-                  {#if status.what === 'recognising'}
+                {:else if stopped}
+                  <span class="note">{w('stopped')}</span>
+                  <button type="button" class="btn small" onclick={() => (stopped = false)}>{w('goOn')}</button>
+                {:else}
+                  {#if status?.what === 'recognising'}
                     <progress max="1" value={status.p}></progress>
                     <span class="note m">{w('recognising', { p: Math.round(status.p * 100) })}</span>
-                  {:else}
+                  {:else if status}
                     <span class="note">{w('starting')}</span>
+                  {:else}
+                    <span class="note">{w('reading')}</span>
                   {/if}
-                {:else}
-                  <span class="note">{w('reading')}</span>
+                  {#if jobs.busy}<button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>{/if}
                 {/if}
               </dd>
             </div>

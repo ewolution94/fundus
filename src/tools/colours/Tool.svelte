@@ -10,8 +10,10 @@
   import { Pipette, ArrowLeftRight, Check as Tick, X } from '@lucide/svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
   import Receipt from '../../components/kit/Receipt.svelte';
-  import CopyButton from '../../components/kit/CopyButton.svelte';
+  import Line from '../../components/kit/Line.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
+  import { shared } from '../../lib/settings.svelte.ts';
+  import { formatNumber } from '../../lib/numbers.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
   import { decode, fit } from '../../lib/images.ts';
   import type { Tool } from '../../lib/catalog.ts';
@@ -52,7 +54,7 @@
       level: 'Level',
       normal: 'Normal text',
       large: 'Large text',
-      largeHint: 'Large: from 24 px, or 18.7 px bold',
+      largeHint: 'Large: from {big} px, or {bold} px bold',
       pass: 'Pass',
       fail: 'Fail',
       sample: 'Sample',
@@ -93,7 +95,7 @@
       level: 'Stufe',
       normal: 'Normaler Text',
       large: 'Großer Text',
-      largeHint: 'Groß: ab 24 px, oder 18,7 px fett',
+      largeHint: 'Groß: ab {big} px, oder {bold} px fett',
       pass: 'Besteht',
       fail: 'Durchgefallen',
       sample: 'Beispiel',
@@ -265,10 +267,11 @@
   <div class="stack out">
     <div class="swatch" aria-hidden="true"><span style:background={css(shown)}></span></div>
     <Receipt title={w('codes')}>
-      {@render code('HEX', toHex(shown), true)}
-      {@render code('RGB', toRgb(shown))}
-      {@render code('HSL', toHsl(shown))}
-      {@render code('OKLCH', toOklch(shown))}
+      <!-- Martian Mono runs wide: a long code ("oklch(90.9% 0.165 97.6)") wraps inside its line. -->
+      <Line label="HEX" value={toHex(shown)} hl total wrap />
+      <Line label="RGB" value={toRgb(shown)} wrap />
+      <Line label="HSL" value={toHsl(shown)} wrap />
+      <Line label="OKLCH" value={toOklch(shown)} wrap />
     </Receipt>
   </div>
 
@@ -349,7 +352,7 @@
           <dt>{w('ratio')}</dt>
           <dd>
             <div class="big">
-              <b class="ratio">{ratioText(ratio)}:1</b>
+              <b class="ratio">{ratioText(ratio, shared.decimal)}:1</b>
               {#if best}<em>{best}</em>{:else}<s>{w('fails')}</s>{/if}
             </div>
           </dd>
@@ -364,17 +367,17 @@
               <tbody>
                 <tr>
                   <th scope="row">AA</th>
-                  {@render grade(g.aaNormal, '4.5')}
-                  {@render grade(g.aaLarge, '3')}
+                  {@render grade(g.aaNormal, 4.5)}
+                  {@render grade(g.aaLarge, 3)}
                 </tr>
                 <tr>
                   <th scope="row">AAA</th>
-                  {@render grade(g.aaaNormal, '7')}
-                  {@render grade(g.aaaLarge, '4.5')}
+                  {@render grade(g.aaaNormal, 7)}
+                  {@render grade(g.aaaLarge, 4.5)}
                 </tr>
               </tbody>
             </table>
-            <span class="note">{w('largeHint')}</span>
+            <span class="note">{w('largeHint', { big: formatNumber(24, shared.decimal), bold: formatNumber(18.7, shared.decimal, { max: 1 }) })}</span>
           </dd>
         </div>
       </dl>
@@ -395,19 +398,11 @@
   </section>
 </div>
 
-{#snippet code(label: string, value: string, answer = false)}
-  <div class="code-row" class:answer>
-    <span class="lab">{label}</span>
-    <code class="val">{value}</code>
-    <CopyButton text={value} />
-  </div>
-{/snippet}
-
-{#snippet grade(ok: boolean, level: string)}
+{#snippet grade(ok: boolean, level: number)}
   <td class:ok class:no={!ok}>
     {#if ok}<Tick aria-hidden="true" />{:else}<X aria-hidden="true" />{/if}
     <span>{ok ? w('pass') : w('fail')}</span>
-    <small>{level}:1</small>
+    <small>{formatNumber(level, shared.decimal, { max: 1 })}:1</small>
   </td>
 {/snippet}
 
@@ -448,55 +443,6 @@
     .photo > .btn {
       justify-self: start;
     }
-  }
-
-  /* Martian Mono runs wide: at 13px on a phone a code fits one line ("oklch(90.9% 0.165 97.6)"). */
-  .code-row {
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    gap: 8px;
-    align-items: baseline;
-    padding: 11px 0;
-    border-bottom: 1px dashed var(--rule);
-  }
-
-  .code-row:last-child {
-    border-bottom: 0;
-  }
-
-  .lab {
-    font-size: 15px;
-    font-weight: 700;
-  }
-
-  .val {
-    font-family: var(--mono);
-    font-size: 13px;
-    overflow-wrap: anywhere;
-    justify-self: start;
-  }
-
-  @media (min-width: 420px) {
-    .code-row {
-      grid-template-columns: 56px minmax(0, 1fr) auto;
-      gap: 10px;
-    }
-
-    .val {
-      font-size: 15px;
-    }
-  }
-
-  .answer .lab {
-    font-size: 17px;
-    font-weight: 800;
-  }
-
-  .answer .val {
-    font-size: 17px;
-    background: var(--mark);
-    color: var(--mark-ink);
-    padding: 0 5px;
   }
 
   .code {

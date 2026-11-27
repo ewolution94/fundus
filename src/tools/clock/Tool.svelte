@@ -10,6 +10,7 @@
   import { Maximize, X } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import Check from '../../components/kit/Check.svelte';
+  import DateIn from '../dates/DateIn.svelte';
   import Flap from './Flap.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -17,7 +18,7 @@
   import type { Tool } from '../../lib/catalog.ts';
   import { Awake, canFullscreen, enterFullscreen, exitFullscreen, onFullscreenChange } from '../../lib/awake.svelte.ts';
   import { lockScroll } from '../../../vendor/ewo/elements/scroll-lock.js';
-  import { trapTab } from './trap.ts';
+  import { cycleTab } from '../../lib/cycle.ts';
   import { deviceCycle, faceAt, targetOf, countdown, countdownGroups, handedIn, type Cycle } from './clock.ts';
 
   let { items }: { tool: Tool; items: Item[] } = $props();
@@ -279,7 +280,7 @@
       if (e.key === 'Escape') {
         e.preventDefault();
         unstage();
-      } else if (e.key === 'Tab' && dial) trapTab(e, dial);
+      } else if (e.key === 'Tab' && dial) cycleTab(e, dial);
     };
     addEventListener('keydown', key, true);
     // Full screen ended by the browser's own means: the stage closes with it.
@@ -352,7 +353,7 @@
       {/if}
     </div>
 
-    <button type="button" class="btn ink wide-go" bind:this={opener} onclick={stage}><Maximize aria-hidden="true" />{w('fullscreen')}</button>
+    <button type="button" class="btn ink main" bind:this={opener} onclick={stage}><Maximize aria-hidden="true" />{w('fullscreen')}</button>
     <p class="note">{canLock ? w('lockOn') : w('lockOff')}</p>
   </div>
 
@@ -382,8 +383,8 @@
         </div>
       {:else}
         <div>
-          <dt><label for="clock-day">{w('date')}</label></dt>
-          <dd><input id="clock-day" class="pick" type="date" min="0001-01-01" max="9999-12-31" value={o.day} oninput={(e) => (o.day = e.currentTarget.value)} /></dd>
+          <dt>{w('date')}</dt>
+          <dd><DateIn label={w('date')} value={o.day} oninput={(v) => (o.day = v)} /></dd>
         </div>
         <div>
           <dt><label for="clock-at">{w('time')}</label></dt>
@@ -578,18 +579,7 @@
     height: 18px;
   }
 
-  .wide-go {
-    min-height: 48px;
-    font-size: 16px;
-    justify-self: start;
-  }
-
-  .wide-go :global(svg) {
-    width: 18px;
-    height: 18px;
-  }
-
-  /* The countdown's date and time: the browser's own pickers, underlined like NumIn. */
+  /* The countdown's time: the browser's own picker, underlined and as wide as DateIn above it. */
   .pick {
     width: 100%;
     max-width: 230px;

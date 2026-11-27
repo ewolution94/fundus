@@ -12,7 +12,6 @@
   import { words } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
-  import { readText } from '../../lib/textfile.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { scrub, putBack, parseAlso, DEFAULT_SWITCHES, type Kind, type Switch, type Entity } from './scrub.ts';
 
@@ -177,19 +176,16 @@
     return rest.length ? `${e.placeholder} · ${times} · ${w('alsoAs', { forms: rest.join(', ') })}` : `${e.placeholder} · ${times}`;
   }
 
-  // What came in from the home: a pasted text, or a .txt or .md dropped there. Last, as the
-  // learnings ask: everything above is set up by now.
+  // What came in from the home: a pasted text, or a .txt or .md dropped there (the box opens it as if
+  // dropped on it). Last, as the learnings ask: everything above is set up by now.
   const given = untrack(() => texts(items));
   if (given.length) text = given.join('\n\n');
-  else {
-    const file = untrack(() => files(items))[0];
-    if (file) void readText(file).then((read) => 'text' in read && (text = read.text));
-  }
+  const handed = given.length ? undefined : untrack(() => files(items))[0];
 </script>
 
 <div class="cols scrub">
   <div class="stack a-text">
-    <TextIn id="scrub-text" label={w('text')} value={text} rows={12} placeholder={w('placeholder')} oninput={(v) => (text = v)} />
+    <TextIn id="scrub-text" label={w('text')} value={text} rows={12} placeholder={w('placeholder')} file={handed} oninput={(v) => (text = v)} />
     <div class="also">
       <label class="h" for="scrub-also">{w('also')}</label>
       <input

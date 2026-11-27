@@ -74,6 +74,21 @@ export default {
     assert.equal(await page.locator('[data-style=plain]').count(), 0);
   },
 
+  async 'a .txt opened, and a file from the home it can’t read says so'({ open, drop, page, assert, sees }) {
+    await open('/fancy-text');
+    await drop('notes.txt');
+    await sees('notes.txt opened');
+    assert.match(await row(page, 'bold').innerText(), /^𝐅𝐮𝐧𝐝𝐮𝐬/);
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    assert.equal(await page.getByLabel('Text', { exact: true }).inputValue(), '');
+    await open('/');
+    await drop('photo.png');
+    await page.locator('a[href="/fancy-text"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await page.getByRole('alert').filter({ hasText: 'photo.png isn’t a text file.' }).waitFor();
+    assert.equal(await page.getByLabel('Text', { exact: true }).inputValue(), '');
+  },
+
   async 'the text is never stored'({ open, fill, page, assert }) {
     await open('/fancy-text');
     await fill('Text', 'geheimnisvoll');

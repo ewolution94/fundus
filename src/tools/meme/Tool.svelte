@@ -480,12 +480,6 @@
     min-width: 0;
   }
 
-  .px {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--ink-2);
-  }
-
   dt label {
     cursor: pointer;
   }

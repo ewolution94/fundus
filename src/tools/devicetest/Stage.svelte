@@ -9,7 +9,7 @@
   import type { Snippet } from 'svelte';
   import { canFullscreen, enterFullscreen, exitFullscreen, onFullscreenChange } from '../../lib/awake.svelte.ts';
   import { lockScroll } from '../../../vendor/ewo/elements/scroll-lock.js';
-  import { cycleTab } from './cycle.ts';
+  import { cycleTab } from '../../lib/cycle.ts';
 
   interface Props {
     label: string;

@@ -9,6 +9,7 @@
   import Check from '../../components/kit/Check.svelte';
   import NumIn from '../../components/kit/NumIn.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
+  import Receipt from '../../components/kit/Receipt.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -169,22 +170,23 @@
     </div>
   </dl>
 
-  <section class="said" aria-label={w('inWords')}>
-    <h3><span>{w('inWords')}</span><span>{shown}</span></h3>
-    <div aria-live="polite">
-      {#if !said}
-        <p class="note">{w('empty')}</p>
-      {:else if 'error' in said}
-        <p class="note bad" role="alert">{said.error === 'nan' ? w('nan') : w('range', { max: formatMoney(MAX, mark) })}</p>
-      {:else}
-        <p class="text" lang={lang}><span class="answer">{breakable(said.words)}</span></p>
-        {#if rounded}<p class="note">{w('rounded')}</p>{/if}
+  <Receipt title={w('inWords')} aside={shown}>
+    <div class="said">
+      <div aria-live="polite">
+        {#if !said}
+          <p class="note">{w('empty')}</p>
+        {:else if 'error' in said}
+          <p class="note bad" role="alert">{said.error === 'nan' ? w('nan') : w('range', { max: formatMoney(MAX, mark) })}</p>
+        {:else}
+          <p class="text" lang={lang}><span class="answer">{breakable(said.words)}</span></p>
+          {#if rounded}<p class="note">{w('rounded')}</p>{/if}
+        {/if}
+      </div>
+      {#if said && 'words' in said}
+        <div class="acts"><CopyButton text={said.words} variant="button" label={w('copy')} /></div>
       {/if}
     </div>
-    {#if said && 'words' in said}
-      <div class="acts"><CopyButton text={said.words} variant="button" label={w('copy')} /></div>
-    {/if}
-  </section>
+  </Receipt>
 
   <section class="wide stack" aria-label={w('roman')} bind:this={romanSection}>
     <h2 class="h">{w('roman')} <em>{w('romanRange')}</em></h2>
@@ -242,33 +244,12 @@
 </div>
 
 <style>
+  /* The receipt's one line: the words, too long for a Line, and their Copy. */
   .said {
     display: grid;
-    align-content: start;
     gap: 12px;
-    padding: 4px 14px 14px;
-    border: 1.5px solid var(--ink);
-    background: var(--card);
+    padding: 12px 0 6px;
     min-width: 0;
-  }
-
-  .said h3 {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px dashed var(--rule);
-    font-family: var(--mono);
-    font-size: 10px;
-    font-weight: 400;
-    text-transform: uppercase;
-    color: var(--ink-2);
-  }
-
-  .said h3 span:last-child {
-    text-transform: none;
-    font-size: 11px;
-    color: var(--ink);
   }
 
   .text {

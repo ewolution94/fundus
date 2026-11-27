@@ -93,6 +93,58 @@ export function samples({ fixture }) {
   return written;
 }
 
+/**
+ * Writes down every line the tool shows from now on, even one gone again before the test looks (the
+ * busy line while a PDF is read is up for a moment only). `said(text)`: was it ever shown?
+ */
+export async function listen(page) {
+  await page.evaluate(() => {
+    window.__lines = [];
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === 'characterData') window.__lines.push(r.target.data);
+        for (const n of r.addedNodes) if (n.textContent?.trim()) window.__lines.push(n.textContent);
+      }
+    }).observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true });
+  });
+  return { said: (text) => page.evaluate((t) => window.__lines.some((l) => l.includes(t)), text) };
+}
+
+/**
+ * Opens a PDF and checks the busy line: "Opening <name>…" while it's read, gone once `shown` (the
+ * pages) is there; then a file that isn't a PDF, whose failure takes the busy line's place.
+ */
+export async function opensWithBusyLine({ page, drop, sees, assert }, name, shown) {
+  const heard = await listen(page);
+  await drop(name);
+  await page.locator(shown).first().waitFor();
+  assert.ok(await heard.said(`Opening ${name}…`), 'it said it was opening the PDF');
+  await page.getByText(`Opening ${name}…`).waitFor({ state: 'detached' });
+  await drop('notes.txt');
+  await sees('notes.txt isn’t a PDF.');
+  assert.ok(await heard.said('Opening notes.txt…'));
+  assert.equal(await page.getByText(/^Opening .*…$/).count(), 0, 'no busy line left standing beside the failure');
+}
+
+/** The colour behind `selector` with the system in dark mode: a page drawn in a tool stays paper. */
+export async function paperInDark(page, selector) {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const [paper, ground] = await page.locator(selector).first().evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(document.body).backgroundColor]);
+  await page.emulateMedia({ colorScheme: 'light' });
+  return { paper, ground };
+}
+
+/** Slows every createImageBitmap by `ms` (window.__slow, 0 to stop), so long work can be caught. */
+export const slowBitmaps = (page, ms) =>
+  page.addInitScript((ms) => {
+    window.__slow = ms;
+    const made = window.createImageBitmap.bind(window);
+    window.createImageBitmap = async (...args) => {
+      if (window.__slow) await new Promise((r) => setTimeout(r, window.__slow));
+      return made(...args);
+    };
+  }, ms);
+
 // ── The tests ───────────────────────────────────────────────────────────────────────────────────
 
 export default {
@@ -222,6 +274,44 @@ export default {
     // A PDF locked only against changes opens: drawing it changes nothing.
     await drop('pdf-nochanges.pdf');
     await page.getByText('1 page ·').waitFor();
+  },
+
+  async 'while the PDF is read it says so; the pages, or the failure, take the line’s place'(t) {
+    await t.open('/pdf-to-photos');
+    await opensWithBusyLine(t, 'letter.pdf', '.pages li');
+  },
+
+  async 'Cancel stops drawing the pages, keeps the PDF and the choices; a change starts again'(t) {
+    const { open, drop, choose, fill, save, assert, page, sees, shot, fitsPhone } = t;
+    await samples(t);
+    await open('/pdf-to-photos');
+    await choose('Resolution', '300 dpi');
+    await drop('pdf-long.pdf');
+    await page.getByText(/Drawing page \d+ of 40/).waitFor();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText(/Drawing page/).count(), 0, 'nothing is drawn after Cancel');
+    assert.equal(await page.getByRole('alert').count(), 0, 'Cancel is no failure');
+    assert.equal(await page.locator('button.save').isDisabled(), true);
+    await page.getByText('40 pages ·').waitFor();
+    assert.equal(await page.getByRole('radio', { name: '300 dpi' }).getAttribute('aria-checked'), 'true');
+    await shot('stopped-390', 390);
+    await fitsPhone();
+    // Asked again, it goes on; cancelled again, it stops again.
+    await page.getByRole('button', { name: 'Draw the pages', exact: true }).click();
+    await page.getByText(/Drawing page \d+ of 40/).waitFor();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    // Another choice starts again by itself.
+    await choose('Pages', 'Choose');
+    await fill('Pages to save', '1-2');
+    const out = (await save({ count: 2 })).sort((a, b) => a.name.localeCompare(b.name));
+    assert.deepEqual(
+      out.map((o) => o.name),
+      ['pdf-long-p1.jpg', 'pdf-long-p2.jpg'],
+    );
+    assert.deepEqual(dimensions(out[0].bytes), { width: 2479, height: 3508 });
   },
 
   async 'dark, at both widths'({ open, drop, page, shot }) {

@@ -15,7 +15,6 @@
   import { words, locale, t } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
-  import { readText } from '../../lib/textfile.ts';
   import { toast } from '../../../vendor/ewo/elements/toaster.js';
   import type { Tool } from '../../lib/catalog.ts';
   import { render, page, titleOf, slug, looksLikeHtml, toMarkdown } from './markdown.ts';
@@ -187,6 +186,7 @@
   // What came in from the home: Markdown or HTML pasted there, or a .md dropped there. Last, as
   // the learnings ask: everything above is set up by now.
   const given = untrack(() => texts(items));
+  let handed = given.length ? undefined : untrack(() => files(items))[0];
   if (given.length) {
     const text = given.join('\n\n');
     if (looksLikeHtml(text) && !/^\s*#{1,6}\s/m.test(text)) {
@@ -196,16 +196,14 @@
       md = text;
       o.mode = 'md';
     }
-  } else {
-    const file = untrack(() => files(items))[0];
-    if (file)
-      void readText(file).then((read) => {
-        if (!('text' in read)) return;
-        md = read.text;
-        fileName = file.name;
-        o.mode = 'md';
-      });
-  }
+  } else if (handed) o.mode = 'md';
+  /** The dropped file, for the Markdown box to open as if dropped on it (its "opened" line, or why it
+   *  can't be read): once, since the box is drawn again when the way switches back. */
+  const takeHanded = () => {
+    const file = handed;
+    handed = undefined;
+    return file;
+  };
 </script>
 
 <div class="md">
@@ -221,13 +219,20 @@
   />
 
   {#if o.mode === 'md'}
-    <div class="tabs" role="tablist" aria-label={w('views')}>
-      <button type="button" role="tab" id="markdown-tab-write" aria-controls="markdown-write" aria-selected={tab === 'write'} onclick={() => (tab = 'write')}>{w('write')}</button>
-      <button type="button" role="tab" id="markdown-tab-preview" aria-controls="markdown-preview" aria-selected={tab === 'preview'} onclick={() => (tab = 'preview')}>{w('preview')}</button>
+    <div class="views">
+      <Seg
+        label={w('views')}
+        value={tab}
+        options={[
+          { value: 'write', label: w('write') },
+          { value: 'preview', label: w('preview') },
+        ]}
+        onchange={(v) => (tab = v)}
+      />
     </div>
 
     <div class="cols even">
-      <div class="stack pane" id="markdown-write" class:off={tab !== 'write'}>
+      <div class="stack pane" class:off={tab !== 'write'}>
         <TextIn
           id="markdown-text"
           label={w('write')}
@@ -235,6 +240,7 @@
           rows={18}
           openLabel={w('open')}
           placeholder={w('placeholder')}
+          file={takeHanded()}
           oninput={(v, from) => {
             md = v;
             fileName = v ? (from ?? fileName) : null;
@@ -242,7 +248,7 @@
         />
       </div>
 
-      <section class="stack pane" id="markdown-preview" class:off={tab !== 'preview'} aria-label={w('preview')}>
+      <section class="stack pane" class:off={tab !== 'preview'} aria-label={w('preview')}>
         <h2 class="h">{w('preview')} {#if shown.replaced}<em>{w('pictures', { n: shown.replaced })}</em>{/if}</h2>
         {#if raw}
           <!-- Sanitised by DOMPurify, outside pictures already without their address (safe.ts). -->
@@ -346,25 +352,9 @@
     min-width: 0;
   }
 
-  /* On a phone the two views are tabs: ink under the one that shows. From 760 px they sit side by side. */
-  .tabs {
-    display: flex;
-    border-bottom: 1px solid var(--rule);
+  /* On a phone the two views are a choice: the one chosen shows. From 760 px they sit side by side. */
+  .views {
     margin-bottom: -8px;
-  }
-
-  .tabs button {
-    flex: 1;
-    min-height: 44px;
-    font: 600 14px/1 var(--sans);
-    color: var(--ink-2);
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-  }
-
-  .tabs button[aria-selected='true'] {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
   }
 
   @media (max-width: 759.98px) {
@@ -374,7 +364,7 @@
   }
 
   @media (min-width: 760px) {
-    .tabs {
+    .views {
       display: none;
     }
   }

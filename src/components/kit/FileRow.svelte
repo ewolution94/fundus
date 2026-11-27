@@ -15,19 +15,33 @@
     onremove?: () => void;
     /** Extra controls at the end (rotate, move). */
     actions?: Snippet;
+    /** Where several files share one big view (crop, brush, text, compare): a tap on the row shows
+        this one there (the user's pick, 2026-11-27), and the one shown has the thick left bar. */
+    onpick?: () => void;
+    chosen?: boolean;
+    /** What the tap does, for screen readers: "Show beach.jpg". */
+    pickLabel?: string;
   }
 
-  let { name, meta = '', thumb = null, icon: Icon = FileText, onremove, actions }: Props = $props();
+  let { name, meta = '', thumb = null, icon: Icon = FileText, onremove, actions, onpick, chosen = false, pickLabel }: Props = $props();
 </script>
 
-<div class="file">
-  <div class="thumb">
+{#snippet face()}
+  <span class="thumb">
     {#if thumb}<img src={thumb} alt="" />{:else}<Icon aria-hidden="true" />{/if}
-  </div>
-  <div class="text">
+  </span>
+  <span class="text">
     <b>{name}</b>
     {#if meta}<small>{meta}</small>{/if}
-  </div>
+  </span>
+{/snippet}
+
+<div class="file" class:pickable={!!onpick} class:chosen>
+  {#if onpick}
+    <button type="button" class="pick" aria-pressed={chosen} aria-label={pickLabel ?? name} onclick={onpick}>{@render face()}</button>
+  {:else}
+    {@render face()}
+  {/if}
   <div class="acts">
     {@render actions?.()}
     {#if onremove}
@@ -45,6 +59,32 @@
     padding: 8px 10px;
     border: 1.5px solid var(--ink);
     background: var(--card);
+  }
+
+  .file.pickable {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* The one shown in the big view: the thick left bar, as in Photos to PDF. */
+  .file.chosen {
+    border-left-width: 5px;
+    padding-left: 6.5px;
+  }
+
+  .pick {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    text-align: left;
+    color: inherit;
+  }
+
+  .text {
+    display: block;
+    min-width: 0;
   }
 
   .thumb {

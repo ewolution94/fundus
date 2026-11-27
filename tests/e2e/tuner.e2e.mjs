@@ -62,8 +62,12 @@ export default {
     await shot('listening-1280', 1280);
     await shot('listening-390', 390);
     assert.equal(await live(page), 1, 'listening: one live track');
+    // While it listens the screen stays on, or the note says why not.
+    const lock = page.getByText(/The screen stays on while the tuner listens|can’t keep the screen on|didn’t let the screen stay on/);
+    await lock.waitFor();
     await page.getByRole('button', { name: 'Stop listening', exact: true }).click();
     assert.equal(await live(page), 0, 'Stop ends the track');
+    assert.equal(await lock.count(), 0, 'stopped: no note');
     // A hidden page stops it.
     await page.getByRole('button', { name: 'Listen', exact: true }).click();
     await page.getByRole('button', { name: 'Stop listening', exact: true }).waitFor();
@@ -146,9 +150,14 @@ export default {
     await page.locator('h1').click();
     await page.keyboard.press('Space');
     await page.getByRole('button', { name: 'Stop', exact: true }).waitFor();
+    // While it plays the screen stays on, or the note says why not.
+    const lock = page.getByText(/The screen stays on while the tuner listens|can’t keep the screen on|didn’t let the screen stay on/);
+    await lock.waitFor();
     await page.waitForTimeout(1300);
     await page.keyboard.press('Space');
     await page.getByRole('button', { name: 'Start', exact: true }).waitFor();
+    assert.equal(await lock.count(), 0, 'stopped: no note');
+    assert.equal(await page.evaluate(() => scrollY), 0, 'the page didn’t scroll');
     const c = await clicks(page);
     assert.ok(c.length >= 3, `${c.length} clicks`);
     for (let i = 1; i < c.length; i++) near(assert, c[i].when - c[i - 1].when, 0.5, 1e-6, `half a beat at 60 BPM (${i})`);

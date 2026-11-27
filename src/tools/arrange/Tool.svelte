@@ -76,6 +76,7 @@
       'files.one': '{n} file',
       'files.other': '{n} files',
       writing: 'Writing the PDF…',
+      opening: 'Opening {name}…',
     },
     de: {
       drop: 'PDFs hier ablegen oder auswählen',
@@ -123,6 +124,7 @@
       'files.one': '{n} Datei',
       'files.other': '{n} Dateien',
       writing: 'Das PDF wird geschrieben…',
+      opening: '{name} wird geöffnet…',
     },
   });
 
@@ -141,6 +143,8 @@
   let history = $state.raw<{ pages: PageRef[]; selected: ReadonlySet<string> }[]>([]);
   let problems = $state<string[]>([]);
   let adding = $state(0);
+  /** The busy line while a file is read ("Opening letter.pdf…"), gone with the pages or a failure. */
+  let opening = $state('');
   let said = $state('');
   let focusId = $state<string | null>(null);
   let anchor: string | null = null;
@@ -165,13 +169,16 @@
   });
 
   async function add(list: File[]) {
+    if (!list.length) return;
     problems = [];
     adding++;
+    opening = w('opening', { name: list[0].name });
     try {
       const { PDFDocument } = await import('pdf-lib');
       const fresh: Source[] = [];
       const added: PageRef[] = [];
       for (const file of list) {
+        opening = w('opening', { name: file.name });
         let opened: Opened;
         try {
           opened = await readPdf(file);
@@ -202,6 +209,7 @@
       pages = [...pages, ...added];
     } finally {
       adding--;
+      if (!adding) opening = '';
     }
   }
 
@@ -519,6 +527,12 @@
   }
 </script>
 
+<!-- Under the drop well: the busy line while a PDF is read, then what went wrong, if anything. -->
+{#snippet busy()}
+  {#if opening}<p class="note" aria-live="polite">{opening}</p>{/if}
+  {#each problems as p (p)}<p class="note bad" role="alert">{p}</p>{/each}
+{/snippet}
+
 <div class="cols">
   <div class="stack">
     {#if sources.length && live.length}
@@ -528,6 +542,7 @@
         {/if}
       {/each}
       <DropWell accept="application/pdf,.pdf" multiple compact title={w('add')} onfiles={add} />
+      {@render busy()}
 
       <div class="tools" role="toolbar" aria-label={w('tools')} style:top={`${headHeight}px`}>
         <button type="button" class="btn small" disabled={!pages.length} onclick={selectAll}>{allSelected ? w('none') : w('all')}</button>
@@ -584,8 +599,8 @@
       {/if}
     {:else}
       <DropWell accept="application/pdf,.pdf" multiple title={w('drop')} hint={w('dropHint')} onfiles={add} />
+      {@render busy()}
     {/if}
-    {#each problems as p (p)}<p class="note bad" role="alert">{p}</p>{/each}
     <p class="sr" aria-live="polite">{said}</p>
   </div>
 
@@ -740,7 +755,7 @@
   .blank {
     width: 70%;
     height: 100%;
-    background: var(--card);
+    background: var(--paper);
     outline: 1px solid var(--rule);
   }
 

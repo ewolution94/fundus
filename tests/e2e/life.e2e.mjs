@@ -53,6 +53,8 @@ export default {
     const after = Number((await val(text, 'Seconds')).replace(/,/g, ''));
     assert.equal(after - before, 5, 'five seconds on');
     await fill('Time', '14:30');
+    assert.equal(await page.locator('.date-in').count(), 2, 'the date and the time in the shared look');
+    await page.getByText('If you know it').waitFor();
     assert.equal(await page.getByText('add the time of birth for more').count(), 0);
     // 14½ hours fewer than from midnight (319,691 then).
     assert.equal(Number((await val(text, 'Hours')).replace(/,/g, '')), 319676);

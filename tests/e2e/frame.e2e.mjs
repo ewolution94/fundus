@@ -142,6 +142,19 @@ export default {
     assert.ok(near(bottom, [245, 245, 242, 255], 8), `bottom ${bottom}`);
   },
 
+  async 'an own colour: picked on the swatch, its hex beside it, the ground in that colour'({ open, drop, choose, save, assert, page, sees, shot }) {
+    await open('/screenshot-frame');
+    await drop('screenshot.png');
+    await sees('screenshot.png');
+    await choose('Ground', 'Colour');
+    await page.getByLabel('The ground’s colour', { exact: true }).fill('#1d6b3a');
+    await sees('#1D6B3A');
+    const out = await save();
+    const [corner] = await pixels(page, out.bytes, [[2, 2]]);
+    assert.ok(near(corner, [29, 107, 58, 255], 2), String(corner));
+    await shot('colour-390', 390);
+  },
+
   async 'the choices are kept'({ open, choose, assert, page }) {
     await open('/screenshot-frame');
     await choose('Ground', 'Mint');

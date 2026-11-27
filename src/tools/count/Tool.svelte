@@ -14,7 +14,6 @@
   import { formatNumber } from '../../lib/numbers.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { count, splitDuration, READ_WPM, SPEAK_WPM, type Counts } from './count.ts';
-  import { readText } from '../../lib/textfile.ts';
 
   let { items }: { tool: Tool; items: Item[] } = $props();
 
@@ -59,13 +58,10 @@
 
   let text = $state('');
 
-  // Text pasted on the home, or a .txt dropped there, goes in once.
+  // Text pasted on the home goes in once; a file dropped there opens in the box as if dropped on it.
   const given = untrack(() => texts(items));
   if (given.length) text = given.join('\n\n');
-  else {
-    const file = untrack(() => files(items))[0];
-    if (file) void readText(file).then((r) => 'text' in r && (text = r.text));
-  }
+  const handed = given.length ? undefined : untrack(() => files(items))[0];
 
   // Counting is quick; a whole book (hundreds of thousands of characters) waits for a pause in typing.
   // Short texts are counted straight away (no effect in between, so the first paint has them).
@@ -97,7 +93,7 @@
 
 <div class="cols">
   <div class="stack">
-    <TextIn id="count-text" label={w('text')} value={text} oninput={(v) => (text = v)} rows={14} />
+    <TextIn id="count-text" label={w('text')} value={text} oninput={(v) => (text = v)} rows={14} file={handed} />
   </div>
 
   <div class="stack">

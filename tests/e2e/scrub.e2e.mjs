@@ -114,6 +114,15 @@ export default {
     assert.equal(await clean(page).innerText(), 'Frau Dr. [PERSON 1], Tel. [PHONE 1]');
   },
 
+  async 'a file from the home it can’t read says so'({ open, drop, page, assert }) {
+    await open('/');
+    await drop('photo.png');
+    await page.locator('a[href="/clean-before-a-chatbot"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await page.getByRole('alert').filter({ hasText: 'photo.png isn’t a text file.' }).waitFor();
+    assert.equal(await page.getByLabel('Text', { exact: true }).inputValue(), '');
+  },
+
   async 'fits the phone'({ open, fill, fitsPhone }) {
     await open('/clean-before-a-chatbot');
     await fill('Text', 'Anna Müller, Musterstraße 12, 10115 Berlin, IBAN DE89 3704 0044 0532 0130 00, anna.mueller@example.de, a-very-long-unbroken-word-that-must-wrap-somewhere-inside-the-column-of-the-phone');

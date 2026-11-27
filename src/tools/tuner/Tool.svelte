@@ -17,6 +17,8 @@
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { unlockAudio } from '../../lib/sound.ts';
+  import { space } from '../../lib/space.ts';
+  import { Awake } from '../../lib/awake.svelte.ts';
   import { parseNumber, formatNumber } from '../../lib/numbers.ts';
   import type { Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
@@ -83,6 +85,9 @@
       clicks: 'Clicks a beat',
       keys: 'Space starts and stops, T taps.',
       beat: 'Beat {n}',
+      lockOn: 'The screen stays on while the tuner listens or the metronome plays.',
+      lockOff: 'This browser can’t keep the screen on: keep it awake yourself.',
+      lockDenied: 'The browser didn’t let the screen stay on: keep it awake yourself.',
     },
     de: {
       tuner: 'Stimmgerät',
@@ -141,6 +146,9 @@
       clicks: 'Klicks pro Schlag',
       keys: 'Leertaste startet und stoppt, T tippt.',
       beat: 'Schlag {n}',
+      lockOn: 'Der Bildschirm bleibt an, solange das Stimmgerät zuhört oder das Metronom läuft.',
+      lockOff: 'Dieser Browser kann den Bildschirm nicht anlassen: halt ihn selbst wach.',
+      lockDenied: 'Der Browser hat den Bildschirm nicht anlassen wollen: halt ihn selbst wach.',
     },
   });
 
@@ -317,7 +325,7 @@
     problem ? '' : phase === 'starting' ? w('starting') : phase === 'on' ? (!loud ? w('quiet') : reading && !stale ? w('listening') : w('play')) : w('idle'),
   );
 
-  let a4Text = $state(String(clampA4(o.a4)));
+  let a4Text = $state(formatNumber(clampA4(o.a4), shared.decimal, { max: 1, group: false }));
   const a4Ok = $derived.by(() => {
     const v = parseNumber(a4Text);
     return Number.isFinite(v) && v >= A4_MIN && v <= A4_MAX;
@@ -459,36 +467,26 @@
     if (v) setBpm(v);
   }
 
-  // Space starts and stops, T taps; not while typing in a field.
+  // Space starts and stops the metronome (lib/space.ts); T taps, not while typing in a field.
+  $effect(() => space(toggle));
   $effect(() => {
-    let spaceDown = false;
     const inField = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
     const down = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || inField(e) || e.defaultPrevented) return;
-      if (e.code === 'Space' || e.key === ' ') {
-        e.preventDefault();
-        if (!e.repeat && !spaceDown) {
-          spaceDown = true;
-          toggle();
-        }
-      } else if ((e.key === 't' || e.key === 'T') && !e.repeat) {
-        e.preventDefault();
-        tapIn();
-      }
-    };
-    const up = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' && e.key !== ' ') return;
-      // The focused button mustn't also take the Space.
-      if (spaceDown) e.preventDefault();
-      spaceDown = false;
+      if (e.metaKey || e.ctrlKey || e.altKey || inField(e) || e.defaultPrevented || e.repeat) return;
+      if (e.key !== 't' && e.key !== 'T') return;
+      e.preventDefault();
+      tapIn();
     };
     addEventListener('keydown', down);
-    addEventListener('keyup', up);
-    return () => {
-      removeEventListener('keydown', down);
-      removeEventListener('keyup', up);
-    };
+    return () => removeEventListener('keydown', down);
   });
+
+  // The screen stays on while the tuner listens or the metronome plays.
+  const awake = new Awake();
+  $effect(() => {
+    void awake.set(phase === 'on' || running);
+  });
+  $effect(() => () => awake.destroy());
 
   // The microphone stops when the page is hidden; both stop when the tool closes.
   $effect(() => {
@@ -510,6 +508,10 @@
   const centsText = $derived(reading ? `${reading.cents > 0.5 ? '+' : reading.cents < -0.5 ? '−' : '±'}${Math.round(Math.abs(reading.cents))}` : '');
   const hzText = $derived(reading ? `${formatNumber(reading.hz, mark, { min: 1, max: 1, group: false })} Hz` : '– Hz');
 </script>
+
+{#snippet lockNote()}
+  {#if awake.note === 'on'}<p class="note">{w('lockOn')}</p>{:else if awake.note === 'off'}<p class="note">{w('lockOff')}</p>{:else if awake.note === 'denied'}<p class="note">{w('lockDenied')}</p>{/if}
+{/snippet}
 
 <div class="cols even tuner">
   <section class="stack" aria-labelledby="tu-tuner">
@@ -550,6 +552,7 @@
     </button>
     {#if problem}<p class="note bad" role="alert">{problem}</p>{:else}<p class="note" aria-live="polite">{status}</p>{/if}
     {#if hiddenNote && phase === 'off'}<p class="note">{w('stoppedHidden')}</p>{/if}
+    {#if phase === 'on'}{@render lockNote()}{/if}
 
     <dl class="spec">
       <div>
@@ -620,12 +623,13 @@
     </div>
 
     <div class="acts">
-      <button type="button" class="btn main" class:ink={!running} aria-pressed={running} onclick={toggle}>
+      <button type="button" class="btn main" class:ink={!running} aria-pressed={running} aria-keyshortcuts="Space" onclick={toggle}>
         {#if running}<Square aria-hidden="true" />{w('stop')}{:else}<Play aria-hidden="true" />{w('start')}{/if}
       </button>
       <button type="button" class="btn main tap" onclick={tapIn}><Hand aria-hidden="true" />{w('tap')}</button>
     </div>
     <p class="note">{taps.length > 1 ? w('taps', { n: taps.length }) : w('tapHint')} {w('keys')}</p>
+    {#if running && phase !== 'on'}{@render lockNote()}{/if}
 
     <dl class="spec">
       <div>
@@ -791,18 +795,6 @@
     color: var(--mark-ink);
   }
 
-  .main {
-    width: 100%;
-    min-height: 56px;
-    font-size: 18px;
-    font-weight: 800;
-  }
-
-  .main :global(svg) {
-    width: 20px;
-    height: 20px;
-  }
-
   .stepper,
   .tempo {
     display: flex;
@@ -827,44 +819,6 @@
     text-align: center;
     font-size: 16px;
     font-weight: 700;
-  }
-
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    margin: 0;
-    background: transparent;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -9px;
-    background: var(--card);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    background: var(--card);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
   }
 
   /* One row however many beats: the squares shrink to fit a phone. */

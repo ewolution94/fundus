@@ -3,7 +3,8 @@
   circle when the phone lies flat, and as a bar when it stands on an edge; which one from the angles,
   or chosen. Degrees to one decimal and the slope in percent. Calibrate makes "here" zero on this
   device (kept as an option); Hold keeps the reading while the phone is picked up. iOS asks for the
-  sensor from a tap; a computer without one is told so plainly.
+  sensor from a tap; a computer without one is told so plainly. The screen stays on while the sensor
+  reads.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -13,6 +14,7 @@
   import { remember } from '../../lib/memory.svelte.ts';
   import { formatNumber } from '../../lib/numbers.ts';
   import { shared } from '../../lib/settings.svelte.ts';
+  import { Awake } from '../../lib/awake.svelte.ts';
   import { upVector, toScreen, flatAngles, tiltOf, edgeAngle, surfaceOf, smooth, slopePercent, bubbleAt, tenth, type Vec, type Surface, type Down } from './level.ts';
 
   const w = words({
@@ -45,6 +47,9 @@
       topHigher: 'Top higher',
       bottomHigher: 'Bottom higher',
       said: '{a} degrees',
+      lockOn: 'The screen stays on while the level is in use.',
+      lockOff: 'This browser can’t keep the screen on: keep it awake yourself.',
+      lockDenied: 'The browser didn’t let the screen stay on: keep it awake yourself.',
     },
     de: {
       face: 'Wasserwaage',
@@ -75,6 +80,9 @@
       topHigher: 'Oben höher',
       bottomHigher: 'Unten höher',
       said: '{a} Grad',
+      lockOn: 'Der Bildschirm bleibt an, solange die Wasserwaage misst.',
+      lockOff: 'Dieser Browser kann den Bildschirm nicht anlassen: halt ihn selbst wach.',
+      lockDenied: 'Der Browser hat den Bildschirm nicht anlassen wollen: halt ihn selbst wach.',
     },
   });
 
@@ -198,6 +206,15 @@
     };
   });
 
+  // The screen stays on while the sensor reads (asked again when the page shows again), and lets go
+  // when the tool closes.
+  const awake = new Awake();
+  const canLock = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+  $effect(() => {
+    void awake.set(sensor === 'live');
+  });
+  $effect(() => () => awake.destroy());
+
   function calibrate() {
     if (!u) return;
     held = null;
@@ -305,6 +322,9 @@
       <button type="button" class="link forget" onclick={forget}><RotateCcw aria-hidden="true" />{w('reset')}</button>
     {:else}
       <p class="note">{w('calHint')}</p>
+    {/if}
+    {#if sensor !== 'none' && sensor !== 'denied'}
+      <p class="note">{awake.note === 'denied' ? w('lockDenied') : canLock ? w('lockOn') : w('lockOff')}</p>
     {/if}
   </div>
 </div>

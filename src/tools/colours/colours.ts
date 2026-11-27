@@ -6,6 +6,8 @@
 // colour outside sRGB (oklch, oklab, lab, lch, an rgb() over 255) are brought in the way CSS does it:
 // lightness and hue stay, chroma comes down until it fits (OKLCH), and the colour says it was.
 
+import { formatNumber, type DecimalMark } from '../../lib/numbers.ts';
+
 export interface Rgb {
   r: number;
   g: number;
@@ -409,11 +411,12 @@ export function grades(ratio: number): Grades {
   };
 }
 
-/** "4.48": two decimals, cut rather than rounded where rounding would reach a level it misses. */
-export function ratioText(ratio: number): string {
+/** "4.48" ("4,48" with the decimal comma): two decimals, cut rather than rounded where rounding
+ *  would reach a level it misses. */
+export function ratioText(ratio: number, mark: DecimalMark = 'point'): string {
   let shown = Math.round(ratio * 100) / 100;
   if ([3, 4.5, 7].some((level) => ratio < level && shown >= level)) shown = Math.floor(ratio * 100) / 100;
-  return shown.toFixed(2);
+  return formatNumber(shown, mark, { min: 2, max: 2, group: false });
 }
 
 /** White or black, whichever stands out more against `c`. */

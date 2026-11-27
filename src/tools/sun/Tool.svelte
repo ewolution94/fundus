@@ -11,6 +11,7 @@
   import Receipt from '../../components/kit/Receipt.svelte';
   import Line from '../../components/kit/Line.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
+  import PlaceIn from '../../components/kit/PlaceIn.svelte';
   import DateIn from '../dates/DateIn.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -18,9 +19,10 @@
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { todayIn, parseDate, toDays, fromDays } from '../dates/dates.ts';
-  import { zonedToUtc, offsetAt, zoneCity, wall } from '../zones/zones.ts';
+  import { formatNumber } from '../../lib/numbers.ts';
+  import { zonedToUtc, offsetAt, wall } from '../zones/zones.ts';
   import { sunDay, moonRise, phase, phaseName, nextPhases, curve, type Crossing, type Band, type PhaseName, DAY } from './sun.ts';
-  import { PLACES, placeOf, findCities, nearest, parseCoords, type Place } from './places.ts';
+  import { cityById, cityForZone, countryIn, coordsText, allZones as zoneList, type City, type Place } from '../../lib/places.ts';
 
   let { items }: { tool: Tool; items: Item[] } = $props();
 
@@ -29,9 +31,6 @@
       place: 'Place',
       search: 'A city, or coordinates',
       searchPlaceholder: 'Hamburg, Tokyo, or 52.52, 13.40',
-      found: 'Places found',
-      noMatch: 'No city called “{q}” in the list: type its coordinates instead.',
-      useCoords: 'Use {coords}',
       coordsHint: 'Typed coordinates · zone guessed from {city}',
       noLocation: 'There’s no “my location” here: the browser would ask a network service where you are. Type the coordinates instead; they stay in this tab.',
       zone: 'Time zone',
@@ -94,18 +93,11 @@
       'phase.waningGibbous': 'Waning gibbous',
       'phase.lastQuarter': 'Last quarter',
       'phase.waningCrescent': 'Waning crescent',
-      n: 'N',
-      s: 'S',
-      e: 'E',
-      wst: 'W',
     },
     de: {
       place: 'Ort',
       search: 'Eine Stadt oder Koordinaten',
       searchPlaceholder: 'Hamburg, Tokio oder 52,52 13,40',
-      found: 'Gefundene Orte',
-      noMatch: 'Keine Stadt namens „{q}“ in der Liste: tipp stattdessen ihre Koordinaten.',
-      useCoords: '{coords} nehmen',
       coordsHint: 'Getippte Koordinaten · Zeitzone geschätzt nach {city}',
       noLocation: 'Einen „Mein Standort“ gibt es hier nicht: der Browser würde einen Netzdienst fragen, wo du bist. Tipp stattdessen die Koordinaten; sie bleiben in diesem Tab.',
       zone: 'Zeitzone',
@@ -168,69 +160,35 @@
       'phase.waningGibbous': 'Abnehmender Mond',
       'phase.lastQuarter': 'Letztes Viertel',
       'phase.waningCrescent': 'Abnehmende Sichel',
-      n: 'N',
-      s: 'S',
-      e: 'O',
-      wst: 'W',
     },
   });
 
   // The city is kept; typed coordinates (someone's home, maybe) never are.
   const home = shared.homeZone;
-  const fallback = PLACES.find((p) => p.zone === home && p.name.en === zoneCity(home)) ?? PLACES.find((p) => p.zone === home) ?? placeOf('berlin')!;
+  const fallback = cityForZone(home) ?? cityById('berlin')!;
   const o = remember('sun', { place: fallback.id });
-  let typed = $state<Place | null>(null);
-  const place = $derived(typed ?? placeOf(o.place) ?? fallback);
-
-  let query = $state('');
-  const coords = $derived(parseCoords(query));
-  const found = $derived(coords ? [] : findCities(query));
+  let typed = $state<City | null>(null);
+  const place = $derived(typed ?? cityById(o.place) ?? fallback);
 
   const lang = $derived(locale());
   const intl = $derived(lang === 'de' ? 'de-DE' : navigator.language?.toLowerCase().startsWith('en') ? navigator.language : 'en-GB');
   const twelve = $derived(/h1[12]/.test(new Intl.DateTimeFormat(intl, { hour: 'numeric' }).resolvedOptions().hourCycle ?? ''));
-  const countryName = $derived.by(() => {
-    try {
-      const names = new Intl.DisplayNames([lang], { type: 'region' });
-      return (code: string) => (code ? (names.of(code) ?? code) : '');
-    } catch {
-      return (code: string) => code;
-    }
-  });
-  const allZones = (() => {
-    try {
-      const list = (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf('timeZone');
-      return list.includes('UTC') ? list : ['UTC', ...list];
-    } catch {
-      return ['UTC'];
-    }
-  })();
+  const allZones = zoneList();
 
   let date = $state(untrack(() => todayIn(place.zone)));
   const today = $derived(todayIn(place.zone));
   const shift = (n: number) => (date = fromDays(toDays(date) + n));
 
-  function choose(p: Place) {
-    typed = null;
-    o.place = p.id;
-    query = '';
-  }
-
-  function useCoords() {
-    if (!coords) return;
-    const city = nearest(coords.lat, coords.lon);
-    typed = { id: 'here', name: { en: deg(coords.lat, coords.lon), de: deg(coords.lat, coords.lon) }, country: '', lat: coords.lat, lon: coords.lon, zone: city.zone };
-    guessedFrom = city;
-    query = '';
-  }
-  let guessedFrom = $state<Place | null>(null);
-
-  function keys(e: KeyboardEvent) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (coords) useCoords();
-      else if (found.length) choose(found[0]);
-    } else if (e.key === 'Escape') query = '';
+  // A city is kept; typed coordinates come with the city their zone is guessed from.
+  let guessedFrom = $state<City | null>(null);
+  function choose(p: Place, from?: City) {
+    if (from && p.lat !== undefined && p.lon !== undefined) {
+      typed = { ...p, lat: p.lat, lon: p.lon };
+      guessedFrom = from;
+    } else {
+      typed = null;
+      o.place = p.id;
+    }
   }
 
   // ── The day ──
@@ -279,11 +237,9 @@
     const m = Math.round(ms / 60_000);
     return w('hm', { h: Math.floor(m / 60), m: m % 60 });
   };
-  const num = (x: number, d = 0) => new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
+  const num = (x: number, d = 0) => formatNumber(x, shared.decimal, { min: d, max: d });
   const degree = (x: number) => `${num(x, 1)}°`;
-  function deg(lat: number, lon: number) {
-    return `${num(Math.abs(lat), 2)}° ${lat < 0 ? w('s') : w('n')}, ${num(Math.abs(lon), 2)}° ${lon < 0 ? w('wst') : w('e')}`;
-  }
+  const deg = (p: { lat: number; lon: number }) => coordsText(p.lat, p.lon, lang, shared.decimal);
   const longDay = (t: number) => new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'short', timeZone: place.zone }).format(t);
   const shortDay = (t: number) => new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short', timeZone: place.zone }).format(t);
   const phaseWord = (n: PhaseName) => w(`phase.${n}` as 'phase.new');
@@ -365,47 +321,10 @@
       <dd class="finder">
         <b class="here">{place.name[lang]}</b>
         <span class="note">
-          {place.country ? `${countryName(place.country)} · ` : ''}{deg(place.lat, place.lon)}
+          {place.country ? `${countryIn(place.country, lang)} · ` : ''}{deg(place)}
           {#if typed && guessedFrom}<br />{w('coordsHint', { city: guessedFrom.name[lang] })}{/if}
         </span>
-        <input
-          id="sun-place"
-          class="field"
-          type="text"
-          enterkeyhint="search"
-          autocomplete="off"
-          spellcheck="false"
-          aria-label={w('search')}
-          placeholder={w('searchPlaceholder')}
-          value={query}
-          oninput={(e) => (query = e.currentTarget.value)}
-          onkeydown={keys}
-        />
-        {#if query.trim()}
-          {#if coords}
-            <ul class="found" aria-label={w('found')}>
-              <li>
-                <button type="button" onclick={useCoords}>
-                  <b>{w('useCoords', { coords: deg(coords.lat, coords.lon) })}</b>
-                  <small>{w('coordsHint', { city: nearest(coords.lat, coords.lon).name[lang] })}</small>
-                </button>
-              </li>
-            </ul>
-          {:else if found.length}
-            <ul class="found" aria-label={w('found')}>
-              {#each found as p (p.id)}
-                <li>
-                  <button type="button" onclick={() => choose(p)}>
-                    <b>{p.name[lang]}</b>
-                    <small>{countryName(p.country)} · {deg(p.lat, p.lon)}</small>
-                  </button>
-                </li>
-              {/each}
-            </ul>
-          {:else}
-            <span class="note">{w('noMatch', { q: query.trim() })}</span>
-          {/if}
-        {/if}
+        <PlaceIn id="sun-place" coords label={w('search')} placeholder={w('searchPlaceholder')} meta={(p) => `${countryIn(p.country, lang)} · ${p.lat !== undefined && p.lon !== undefined ? deg({ lat: p.lat, lon: p.lon }) : p.zone}`} onpick={choose} />
         <span class="note">{w('noLocation')}</span>
       </dd>
     </div>
@@ -523,48 +442,6 @@
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.1;
-  }
-
-  .finder .field {
-    max-width: 360px;
-  }
-
-  .found {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    max-width: 360px;
-    border: 1.5px solid var(--ink);
-    background: var(--card);
-  }
-
-  .found li + li {
-    border-top: 1px solid var(--rule);
-  }
-
-  .found button {
-    display: grid;
-    width: 100%;
-    min-height: 44px;
-    padding: 6px 10px;
-    text-align: left;
-  }
-
-  .found b {
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .found small {
-    font-size: 12px;
-    color: var(--ink-2);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .found button:hover {
-      background: var(--sunk);
-    }
   }
 
   .steps {

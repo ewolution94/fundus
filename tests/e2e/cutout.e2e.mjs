@@ -194,9 +194,13 @@ export default {
       const { at } = await pixels(page, f.bytes, [[0.03, 0.03], [0.5, 0.52]]);
       assert.ok(at[0][3] <= 2 && at[1][3] >= 250, `${f.name}: ${at}`);
     }
-    // The second into the editor; a stroke there leaves the first as it was.
-    await page.getByRole('button', { name: 'Fix this one: models-ball.jpg' }).click();
-    await sees('In the editor');
+    // The second into the editor (a tap on its row); a stroke there leaves the first as it was.
+    const row = (name) => page.getByRole('button', { name: `Show ${name}`, exact: true });
+    assert.equal(await row('models-mug.png').getAttribute('aria-pressed'), 'true');
+    await row('models-ball.jpg').click();
+    assert.equal(await row('models-ball.jpg').getAttribute('aria-pressed'), 'true');
+    assert.equal(await row('models-mug.png').getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('.file .acts button').count(), 2, 'only Remove on each row');
     await page.locator('.brush').waitFor();
     await brush(page, [0.45, 0.5], [0.55, 0.5]);
     const again = await save({ count: 2, timeout: 60_000 });
@@ -204,6 +208,27 @@ export default {
     const mug = again.find((f) => f.name === 'models-mug-cutout.png');
     assert.ok((await pixels(page, ball.bytes, [[0.5, 0.5]])).at[0][3] <= 2, 'the ball has a hole');
     assert.deepEqual(mug.bytes, both.find((f) => f.name === 'models-mug-cutout.png').bytes, 'the mug is the same');
+    // Both go on together.
+    await page.getByRole('navigation', { name: 'Go on with the result' }).getByRole('link', { name: /Resize & crop/ }).click();
+    await page.waitForSelector('main[data-ready]');
+    assert.equal(new URL(page.url()).pathname, '/resize-and-crop');
+    await sees('2 photos');
+  },
+
+  async 'Cancel stops the model and keeps the photos, with no failure; Go on finishes'({ open, drop, save, assert, page, sees }) {
+    await open(PATH);
+    await download(page);
+    await drop(['models-mug.png', 'models-ball.jpg']);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    assert.equal(await page.getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
+    await page.waitForTimeout(2500);
+    assert.equal(await page.getByRole('alert').count(), 0, 'no failure said');
+    assert.equal(await page.locator('.file').filter({ hasText: 'Stopped.' }).count(), 2, 'both photos stay, stopped');
+    assert.equal(await page.locator('button.save').isDisabled(), true, 'nothing to save');
+    await page.getByRole('button', { name: 'Go on', exact: true }).click();
+    const both = await save({ count: 2, timeout: 120_000 });
+    assert.deepEqual(both.map((f) => f.name).sort(), ['models-ball-cutout.png', 'models-mug-cutout.png']);
   },
 
   async 'over 4096 px: cut out at 4096, and says so'({ open, drop, save, assert, page, sees }) {

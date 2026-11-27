@@ -352,10 +352,14 @@
           </dd>
         </div>
         <div>
-          <dt>{result ? w('result') : w('size')}</dt>
+          <dt>{result || making ? w('result') : w('size')}</dt>
           <dd>
             {#if result}
               <div class="big"><b>{formatBytes(result.output.blob.size, mark)}</b></div>
+            {:else if making}
+              <span class="fact">{w('about', { size: formatBytes(sizeNow, mark) })}</span>
+              <span class="note" aria-live="polite">{w('working', { i: making.i, n: making.n })}</span>
+              <button type="button" class="btn small" onclick={stopMaking}>{w('cancel')}</button>
             {:else}
               <span class="fact">{w('about', { size: formatBytes(sizeNow, mark) })}</span>
               {#if settings.format === 'gif' && guess > 25e6}<span class="note">{w('big')}</span>{/if}
@@ -372,13 +376,7 @@
         <!-- A GIF would lose its motion in the photo tools; the MP4 goes on to the video ones (it has
              no sound for the sound tools). -->
         {#if result.format === 'mp4'}<NextTools items={nextItems} from={tool.id} prefer={['vshrink', 'trim']} max={2} />{/if}
-      {:else if making}
-        <div class="working">
-          <span class="note" aria-live="polite">{w('working', { i: making.i, n: making.n })}</span>
-          <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={making.n} aria-valuenow={making.i}><span style:width="{(making.i / Math.max(1, making.n)) * 100}%"></span></div>
-          <button type="button" class="btn" onclick={stopMaking}>{w('cancel')}</button>
-        </div>
-      {:else}
+      {:else if !making}
         <button type="button" class="btn ink make" onclick={make} disabled={!opened.decodes}>{settings.format === 'gif' ? w('make') : w('makeLoop')}</button>
       {/if}
     {/if}
@@ -417,31 +415,5 @@
     .make {
       position: static;
     }
-  }
-
-  .working {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 12px;
-    align-items: center;
-  }
-
-  .working .bar {
-    grid-column: 1;
-    height: 6px;
-    background: var(--sunk);
-    border: 1px solid var(--ink);
-  }
-
-  .working .bar span {
-    display: block;
-    height: 100%;
-    background: var(--ink);
-  }
-
-  .working .btn {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    min-height: 44px;
   }
 </style>

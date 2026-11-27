@@ -14,7 +14,6 @@
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { compare, unified, type Mode, type Part } from './compare.ts';
-  import { readText } from '../../lib/textfile.ts';
 
   let { items }: { tool: Tool; items: Item[] } = $props();
 
@@ -98,23 +97,12 @@
   let second = $state('');
   let names = $state<[string | null, string | null]>([null, null]);
 
-  // Texts from the home: the first one goes left, a second one right. A .txt goes the same way.
+  // Texts from the home: the first one goes left, a second one right. Files go the same way, each
+  // opened by its box as if dropped there (with its "opened" line, or why it can't be read).
   const given = untrack(() => texts(items));
   if (given[0] !== undefined) first = given[0];
   if (given[1] !== undefined) second = given[1];
-  const givenFiles = untrack(() => files(items));
-  givenFiles.slice(0, 2).forEach((file, i) => {
-    void readText(file).then((r) => {
-      if (!('text' in r)) return;
-      if (i === 0 && !first) {
-        first = r.text;
-        names[0] = file.name;
-      } else if (!second) {
-        second = r.text;
-        names[1] = file.name;
-      }
-    });
-  });
+  const handed = given.length ? [] : untrack(() => files(items)).slice(0, 2);
 
   // Long texts wait for a pause in typing; short ones are compared straight away (no effect in
   // between, so the first paint has them).
@@ -154,10 +142,10 @@
 
 <div class="cols even">
   <div class="stack">
-    <TextIn id="compare-first" label={w('before')} value={first} rows={9} placeholder={w('firstHolder')} oninput={(v, name) => ((first = v), setName(0, name, v))} />
+    <TextIn id="compare-first" label={w('before')} value={first} rows={9} placeholder={w('firstHolder')} file={handed[0]} oninput={(v, name) => ((first = v), setName(0, name, v))} />
   </div>
   <div class="stack">
-    <TextIn id="compare-second" label={w('after')} value={second} rows={9} placeholder={w('secondHolder')} oninput={(v, name) => ((second = v), setName(1, name, v))} />
+    <TextIn id="compare-second" label={w('after')} value={second} rows={9} placeholder={w('secondHolder')} file={handed[1]} oninput={(v, name) => ((second = v), setName(1, name, v))} />
   </div>
 
   <div class="wide stack">

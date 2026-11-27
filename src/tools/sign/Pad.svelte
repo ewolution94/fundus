@@ -109,9 +109,9 @@
     position: relative;
     width: 100%;
     aspect-ratio: 2.4;
-    background: #fff;
+    background: var(--paper);
     border: 1.5px solid var(--ink);
-    color: #121212;
+    color: var(--paper-ink);
     overflow: hidden;
   }
 
@@ -129,7 +129,7 @@
     left: 6%;
     right: 6%;
     top: 72%;
-    border-top: 1px solid #8a8a84;
+    border-top: 1px solid var(--paper-mute);
     pointer-events: none;
   }
 
@@ -139,7 +139,7 @@
     bottom: 2px;
     font-size: 18px;
     line-height: 1;
-    color: #8a8a84;
+    color: var(--paper-mute);
   }
 
   .kept {

@@ -75,6 +75,24 @@ export default {
     assert.deepEqual(out.map((o) => o.name).sort(), ['mid-800x450.jpg', 'photo-800x450.png']);
   },
 
+  async 'several photos: a tap on a row shows that one, and crops it'({ open, drop, choose, assert, page, sees }) {
+    await open('/resize-and-crop');
+    await drop(['mid.jpg', 'photo.png']);
+    await sees('2 photos');
+    const row = (label) => page.getByRole('button', { name: label, exact: true });
+    assert.equal(await row('Show mid.jpg').getAttribute('aria-pressed'), 'true');
+    await row('Show photo.png').click();
+    assert.equal(await row('Show photo.png').getAttribute('aria-pressed'), 'true');
+    assert.equal(await row('Show mid.jpg').getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('figure.plate figcaption').innerText().then((t) => t.includes('photo.png')), true);
+    await choose('Do', 'Crop');
+    await sees('Cropping photo.png');
+    await row('Crop mid.jpg').click();
+    await sees('Cropping mid.jpg');
+    assert.equal(await row('Crop mid.jpg').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.file .acts button').count(), 2, 'only Remove on each row');
+  },
+
   async 'crop to a square, 9:16 and the profile picture'({ open, drop, choose, save, assert, sees, shot }) {
     await open('/resize-and-crop');
     await drop('photo.jpg');

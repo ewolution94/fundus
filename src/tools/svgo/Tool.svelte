@@ -7,7 +7,6 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Eye } from '@lucide/svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
   import Seg from '../../components/kit/Seg.svelte';
@@ -23,7 +22,7 @@
   import { formatBytes, outName, isSvg } from '../../lib/files.ts';
   import { formatNumber } from '../../lib/numbers.ts';
   import type { Tool } from '../../lib/catalog.ts';
-  import { DEFAULTS, PRECISIONS, looksLikeSvg, saved, dataUriUrl, dataUriBase64, type Options, type Problem } from './svgo.ts';
+  import { DEFAULTS, PRECISIONS, looksLikeSvg, saved, idsKept, dataUriUrl, dataUriBase64, type Options, type Problem } from './svgo.ts';
   import type { Job, Answer } from './svgo.worker.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
@@ -58,6 +57,7 @@
       clean: 'Clean up',
       cleanupIds: 'Shorten ids',
       cleanupIdsHint: 'And drop unused ones. Off when CSS or a script outside looks them up.',
+      idsKept: 'Ids kept as they are: the file has a stylesheet that may use them.',
       convertColors: 'Shorter colours',
       convertColorsHint: '#ff0000 becomes red, rgb() becomes hex',
       inlineStyles: 'Styles onto the elements',
@@ -108,6 +108,7 @@
       clean: 'Aufräumen',
       cleanupIds: 'IDs kürzen',
       cleanupIdsHint: 'Und unbenutzte entfernen. Aus, wenn CSS oder ein Skript von außen sie sucht.',
+      idsKept: 'IDs bleiben, wie sie sind: die Datei hat ein Stylesheet, das sie nutzen kann.',
       convertColors: 'Kürzere Farben',
       convertColorsHint: '#ff0000 wird red, rgb() wird Hex',
       inlineStyles: 'Stile an die Elemente',
@@ -317,13 +318,11 @@
       </div>
     {/if}
     {#each entries as e, i (e.file)}
-      <FileRow name={e.file.name} meta={meta(e)} thumb={e.url} onremove={() => remove(i)}>
-        {#snippet actions()}
-          {#if entries.length > 1}
-            <button type="button" class="btn small" aria-pressed={current?.file === e.file} aria-label={w('show', { name: e.file.name })} onclick={() => (chosen = e.file)}><Eye aria-hidden="true" size={16} /></button>
-          {/if}
-        {/snippet}
-      </FileRow>
+      {#if entries.length > 1}
+        <FileRow name={e.file.name} meta={meta(e)} thumb={e.url} onremove={() => remove(i)} onpick={() => (chosen = e.file)} chosen={current?.file === e.file} pickLabel={w('show', { name: e.file.name })} />
+      {:else}
+        <FileRow name={e.file.name} meta={meta(e)} thumb={e.url} onremove={() => remove(i)} />
+      {/if}
     {/each}
     {#if entries.length}
       <DropWell accept=".svg,image/svg+xml" multiple compact title={w('add')} onfiles={add} />
@@ -361,6 +360,7 @@
                 {#if made.blob.size < beforeBytes}<em>−{saved(beforeBytes, made.blob.size)} %</em>{/if}
               </div>
               {#if totals}<span class="note">{w('all', { n: entries.length, before: formatBytes(totals.before, mark), after: formatBytes(totals.after, mark) })}</span>{/if}
+              {#if idsKept(made.data, options)}<span class="note">{w('idsKept')}</span>{/if}
             {:else if problem}
               <span class="note bad" role="alert">{w('unreadableName', { name: current.file.name, line: problem.line, column: problem.column, reason: problem.reason })}</span>
             {:else if done?.error}

@@ -33,18 +33,40 @@
       return;
     }
     let live = true;
+    // Each answer reads the file's first bytes. In WebKit a blob read the page is still doing as it
+    // goes (a reload) fails with an error of the page's own, caught or not: so no read starts once
+    // the page is leaving, and tools that take the same things share one answer (79 reads were 36).
+    // Listened to only while reading, so the page can still go into the back-forward cache.
+    const leave = () => (live = false);
+    const listen = (on: boolean) => {
+      for (const type of ['beforeunload', 'pagehide']) {
+        if (on) window.addEventListener(type, leave);
+        else window.removeEventListener(type, leave);
+      }
+    };
+    listen(true);
     (async () => {
       const out: Tool[] = [];
+      const asked = new Map<string, Promise<boolean>>();
       for (const tool of TOOLS) {
-        if (tool.id === from || (tool.chip === 'dev' && !dev)) continue;
-        if (await accepts(tool, list[0])) out.push(tool);
+        if (!live) return;
+        if (tool.id === from || (tool.chip === 'dev' && !dev) || !tool.accepts.length) continue;
+        const key = tool.accepts.join('\n');
+        let answer = asked.get(key);
+        if (!answer) asked.set(key, (answer = accepts(tool, list[0])));
+        if (await answer) out.push(tool);
       }
       const rank = (t: Tool) => (prefer.includes(t.id) ? prefer.indexOf(t.id) : 100 + t.no / 1000);
       out.sort((a, b) => rank(a) - rank(b));
       if (live) next = out.slice(0, max);
       // A file that can't be read any more (the page is leaving) offers nothing next.
-    })().catch(() => {});
-    return () => (live = false);
+    })()
+      .catch(() => {})
+      .finally(() => listen(false));
+    return () => {
+      live = false;
+      listen(false);
+    };
   });
 
   function open(tool: Tool, e: MouseEvent) {

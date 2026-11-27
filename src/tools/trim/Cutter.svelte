@@ -41,7 +41,7 @@
       play: 'Play',
       stop: 'Stop',
       whole: 'Whole video',
-      badTime: 'Type a time like 0:05.20.',
+      badTime: 'Type a time like {example}.',
       cantPlay: 'This browser can’t play it here; the saved file is fine.',
       preview: 'Preview',
     },
@@ -53,7 +53,7 @@
       play: 'Abspielen',
       stop: 'Stopp',
       whole: 'Ganzes Video',
-      badTime: 'Gib eine Zeit wie 0:05,20 ein.',
+      badTime: 'Gib eine Zeit wie {example} ein.',
       cantPlay: 'Dieser Browser kann es hier nicht abspielen; die gespeicherte Datei ist in Ordnung.',
       preview: 'Vorschau',
     },
@@ -196,7 +196,7 @@
     {#if wholeFits}<button type="button" class="btn act" onclick={reset} disabled={!isTrimmed(span, duration)}>{w('whole')}</button>{/if}
   </div>
 </div>
-{#if badTime}<p class="note bad" role="alert">{w('badTime')}</p>{/if}
+{#if badTime}<p class="note bad" role="alert">{w('badTime', { example: formatTime(5.2, mark) })}</p>{/if}
 {#if cantPlay}<p class="note">{w('cantPlay')}</p>{/if}
 
 <style>

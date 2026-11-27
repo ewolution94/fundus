@@ -409,7 +409,12 @@ export default {
   },
 
   async 'German'({ page, open, assert, sees, shot }) {
-    await page.addInitScript(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));
+    await page.addInitScript(() => {
+      localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' }));
+      // A phone's pixel ratio and memory: written with the decimal comma.
+      Object.defineProperty(window, 'devicePixelRatio', { get: () => 2.625, configurable: true });
+      Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 0.5, configurable: true });
+    });
     await open('/test-a-device');
     await sees('Tote und hängende Pixel');
     assert.equal(await page.locator('[data-done]').innerText(), '0 von 8 fertig');
@@ -420,6 +425,8 @@ export default {
     const text = await summary(page);
     assert.ok(text.startsWith(`Test eines gebrauchten Geräts, ${date}\n`), text.slice(0, 60));
     assert.match(text, /^Bildschirm: Problem – Pixelfehler$/m);
+    assert.match(text, /^Pixeldichte: 2,63$/m);
+    assert.match(text, /^Arbeitsspeicher: mindestens 0,5 GB$/m);
     await shot('de-390', 390);
   },
 

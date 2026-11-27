@@ -1,6 +1,7 @@
 // F-504 Time zones: places found in English, German or by zone; their times at a held clock
 // (31 October 2026, the week Berlin and New York are five hours apart); a picked time two days later
-// (six hours); the hours everyone works; the live clock ticking; places kept.
+// (six hours); the hours everyone works; the live clock ticking; places kept. The place finder and
+// the date and time fields are the ones Sun & moon and Dates & weeks use.
 
 const NOON = '2026-10-31T12:00:00Z'; // Berlin 13:00 (CET), New York 08:00 (EDT), Tokyo 21:00
 const row = (page, id) => page.locator(`.row[data-place="${id}"]`);
@@ -36,6 +37,7 @@ export default {
     await page.addInitScript(() => localStorage.setItem('fundus:tool:zones', JSON.stringify({ mode: 'now', places: ['new-york', 'mumbai'] })));
     await open('/time-zones');
     await choose('Show', 'Pick a time');
+    assert.equal(await page.locator('.date-in').count(), 2, 'the date and the time in the shared look');
     await page.getByLabel('Date', { exact: true }).fill('2026-11-02');
     await page.getByLabel('Time at home', { exact: true }).fill('15:00');
     assert.equal((await row(page, 'new-york').locator('.t').innerText()).trim(), '9:00 AM');
@@ -73,6 +75,11 @@ export default {
     assert.equal((await row(page, 'tz:America/Argentina/Ushuaia').locator('.t').innerText()).trim(), '9:00 AM');
     await add(page, 'Kapstadt');
     assert.equal((await row(page, 'cape-town').locator('.t').innerText()).trim(), '2:00 PM');
+    // Other names, and cities from Sun & moon's list.
+    await page.getByLabel('Add a place', { exact: true }).fill('bombay');
+    await page.getByRole('button', { name: /^Mumbai/ }).waitFor();
+    await page.getByLabel('Add a place', { exact: true }).press('Escape');
+    assert.equal(await page.getByLabel('Add a place', { exact: true }).inputValue(), '', 'Esc empties the field');
     await page.getByLabel('Add a place', { exact: true }).fill('atlantis');
     await sees('No place or zone called “atlantis”.');
     await page.reload();
@@ -85,11 +92,15 @@ export default {
     await page.clock.setFixedTime(new Date(NOON));
     await page.addInitScript(() => {
       localStorage.setItem('fundus:shared', JSON.stringify({ homeZone: 'America/New_York' }));
-      localStorage.setItem('fundus:tool:zones', JSON.stringify({ mode: 'now', places: ['berlin'] }));
+      localStorage.setItem('fundus:tool:zones', JSON.stringify({ mode: 'now', places: ['berlin', 'new-delhi'] }));
     });
     await open('/time-zones');
     assert.equal((await row(page, 'new-york').locator('.t').innerText()).trim(), '8:00 AM');
     await sees('Germany · UTC+1 · +5 h');
+    // A place kept under its old id ("New Delhi") is still there.
+    await sees('India · UTC+5:30 · +9:30 h');
+    assert.equal(await row(page, 'delhi').count(), 1);
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('fundus:tool:zones'))).places, ['berlin', 'delhi']);
     await sees('America/New_York, the home time zone from Settings');
   },
 

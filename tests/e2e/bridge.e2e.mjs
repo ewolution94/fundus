@@ -87,6 +87,10 @@ export default {
     await check('Leave only in part of the year', true);
     await fill('From', '2026-06-01');
     await fill('To', '2026-08-31');
+    // From and To, then the note under them (the slider's class once held them to 44 px, under it).
+    const to = await page.getByLabel('To', { exact: true }).boundingBox();
+    const note = await page.getByText('The leave goes inside the year').boundingBox();
+    assert.ok(note.y >= to.y + to.height, 'the note under the dates');
     await sees('Thu, Jun 4 – Sun, Jun 7');
     assert.equal(await page.locator('ol.plan li b').first().innerText(), 'Thu, Jun 4 – Sun, Jun 7');
     // Week numbers: ISO puts 1 January 2026 (a Thursday) in week 1, starting Monday. (An American
@@ -110,6 +114,7 @@ export default {
     await fill('Urlaubstage zum Planen', '4');
     await sees('Internationaler Frauentag');
     await sees('Brückentage');
+    assert.match(await page.getByRole('region', { name: 'Brückentage' }).locator('li').first().innerText(), /\d,\d ×/, 'the ratio with the decimal comma');
     await shot('de-390', 390);
     assert.ok(await page.getByText('freie Tage pro Urlaubstag').isVisible());
   },

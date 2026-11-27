@@ -146,6 +146,8 @@ export default {
     await page.waitForSelector('main[data-ready]');
     await page.getByLabel('Betrag', { exact: true }).fill('1250,5');
     assert.equal(await said(page).innerText(), 'eintausendzweihundertfünfzig Euro und fünfzig Cent');
+    // The kit's receipt: its head names it and shows the amount in figures.
+    assert.equal((await page.locator('.receipt:has(.said) h3').innerText()).replace(/\s+/g, ' ').trim(), 'IN WORTEN 1.250,50 €');
     await sees('Römische Zahlen');
   },
 

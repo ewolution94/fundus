@@ -18,6 +18,7 @@
   import { words, locale, pick, t } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { shared, setShared } from '../../lib/settings.svelte.ts';
+  import { parseNumber, formatNumber } from '../../lib/numbers.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { todayIn, asUtcDate, weekOf, toDays, fromDays, weekdayOfDays, daysInMonth, isoOf } from '../dates/dates.ts';
   import { holidays, partialKey, STATE_NAMES, FIRST_YEAR, LAST_YEAR, type Region, type Holiday } from './holidays.ts';
@@ -165,7 +166,7 @@
   let from = $state('');
   let to = $state('');
 
-  const budget = $derived(Math.max(0, Math.min(60, Math.floor(Number(o.leave.replace(',', '.')) || 0))));
+  const budget = $derived(Math.max(0, Math.min(60, Math.floor(parseNumber(o.leave) || 0))));
   const workdays = $derived([...o.workdays].filter((d) => d >= 1 && d <= 7).sort());
   const opts = $derived({
     year,
@@ -203,7 +204,7 @@
   const off = (n: number) => w('offN', { n });
   const lv = (n: number) => w('leaveN', { n });
   const name = (h: Holiday) => pick(h);
-  const ratio = (r: number) => w('ratio', { r: new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(r) });
+  const ratio = (r: number) => w('ratio', { r: formatNumber(r, shared.decimal, { min: 1, max: 1 }) });
   const leaveRuns = (s: Stretch) => runs(s.leave).map(([a, z]) => span(a, z)).join(', ');
   const stateName = $derived(pick(STATE_NAMES[region]));
 
@@ -348,7 +349,7 @@
       <dd>
         <Check checked={o.ranged} label={w('rangeOn')} onchange={(v) => (o.ranged = v)} />
         {#if o.ranged}
-          <div class="range">
+          <div class="between">
             <span class="label">{w('from')}</span>
             <DateIn value={from} label={w('from')} oninput={(v) => (from = v)} />
             <span class="label">{w('to')}</span>
@@ -531,7 +532,8 @@
     color: var(--bg);
   }
 
-  .range {
+  /* Not .range: that's the slider's, in app.css. */
+  .between {
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;

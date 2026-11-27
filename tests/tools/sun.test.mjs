@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sunDay, sunHeight, sunAt, moonEcliptic, moonRise, nextPhases, phase, phaseName, phaseTime } from '../../src/tools/sun/sun.ts';
-import { CITIES } from '../../src/tools/sun/cities.ts';
-import { parseCoords, findCities, nearest, placeOf, cityId } from '../../src/tools/sun/places.ts';
 import { zonedToUtc } from '../../src/tools/zones/zones.ts';
 
 const MIN = 60_000;
@@ -114,34 +112,4 @@ test('2026’s full and new moons, within a few minutes of the published times',
   const later = Date.parse('2026-01-23T12:00:00Z');
   assert.equal(phaseName(later - 43_200_000, later + 43_200_000, phase(later)).name, 'waxingCrescent');
   assert.deepEqual(nextPhases(Date.parse('2026-01-01T00:00:00Z')).map((p) => p.name), ['full', 'lastQuarter', 'new', 'firstQuarter']);
-});
-
-test('places: the list, typed coordinates, the nearest city for a zone', () => {
-  assert.ok(CITIES.length > 200);
-  for (const [en, , country, lat, lon, zone] of CITIES) {
-    assert.ok(Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && /^[A-Z]{2}$/.test(country) && zone.includes('/'), en);
-    assert.equal(Math.round(lat * 100) / 100, lat, en);
-  }
-  assert.equal(new Set(CITIES.map((c) => cityId(c))).size, CITIES.length, 'ids are unique');
-  // German names, English names, other names.
-  assert.equal(findCities('münch')[0].name.en, 'Munich');
-  assert.equal(findCities('munich')[0].name.de, 'München');
-  assert.equal(findCities('kiew')[0].name.en, 'Kyiv');
-  assert.equal(findCities('zurich')[0].name.de, 'Zürich');
-  assert.equal(findCities('xyzzy').length, 0);
-  // Coordinates as people type them.
-  assert.deepEqual(parseCoords('52.52, 13.40'), { lat: 52.52, lon: 13.4 });
-  assert.deepEqual(parseCoords('52,52 13,40'), { lat: 52.52, lon: 13.4 });
-  assert.deepEqual(parseCoords('52.52N 13.40E'), { lat: 52.52, lon: 13.4 });
-  assert.deepEqual(parseCoords('33.87 S, 151.21 E'), { lat: -33.87, lon: 151.21 });
-  assert.deepEqual(parseCoords('40.71, -74.01'), { lat: 40.71, lon: -74.01 });
-  const dms = parseCoords('52° 31′ 12″ N, 13° 24′ 18″ O');
-  assert.ok(Math.abs(dms.lat - 52.52) < 0.001 && Math.abs(dms.lon - 13.405) < 0.001);
-  assert.equal(parseCoords('Berlin'), null);
-  assert.equal(parseCoords('95, 10'), null);
-  assert.equal(parseCoords('10, 190'), null);
-  // A zone guessed from the nearest city: Potsdam's coordinates are Berlin's zone.
-  assert.equal(nearest(52.39, 13.06).zone, 'Europe/Berlin');
-  assert.equal(nearest(-33.9, 151.1).zone, 'Australia/Sydney');
-  assert.equal(placeOf('berlin').lat, 52.52);
 });

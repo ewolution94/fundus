@@ -9,7 +9,6 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Square, Play, Eye } from '@lucide/svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
   import Seg from '../../components/kit/Seg.svelte';
@@ -69,7 +68,7 @@
       tooBig: 'Over 1024 px: waiting for your go',
       notPhoto: '{name} isn’t a photo this browser can open.',
       failed: 'Couldn’t upscale {name}.',
-      show: 'Show this one',
+      showName: 'Show {name}',
       transparent: 'Keeps its transparency.',
     },
     de: {
@@ -96,7 +95,7 @@
       waiting: 'Wartet',
       working: 'Wird vergrößert…',
       cancel: 'Abbrechen',
-      cancelled: 'Angehalten. Was fertig ist, bleibt.',
+      cancelled: 'Abgebrochen. Was fertig ist, bleibt.',
       goOn: 'Weiter',
       big: '{name} hat {size}: Das Modell nimmt bis 1024 px an der langen Seite.',
       bigMany: '{n} Fotos haben über 1024 px an der langen Seite, so viel nimmt das Modell.',
@@ -105,7 +104,7 @@
       tooBig: 'Über 1024 px: wartet auf dein Okay',
       notPhoto: '{name} ist kein Foto, das dieser Browser öffnen kann.',
       failed: '{name} ließ sich nicht vergrößern.',
-      show: 'Dieses zeigen',
+      showName: '{name} zeigen',
       transparent: 'Behält seine Transparenz.',
     },
   });
@@ -180,6 +179,8 @@
       }
     }
     entries = [...entries, ...fresh];
+    // New photos start the work again, as a new file does in every tool that stops.
+    if (fresh.length) goOn();
     adding--;
   }
 
@@ -351,7 +352,7 @@
   }
 
   const outputs = $derived(adding || halted ? null : (jobs.values?.map((d) => d.output) ?? null));
-  const nextItems = $derived(outputs?.length === 1 ? [{ file: new File([outputs[0].blob], outputs[0].name, { type: outputs[0].blob.type }) }] : null);
+  const nextItems = $derived(outputs?.length ? outputs.map((x) => ({ file: new File([x.blob], x.name, { type: x.blob.type }) })) : null);
 
   const shown = $derived(entries.find((e) => e.file === shownFile) ?? entries.find((e) => jobs.get(e.file)?.value) ?? entries[0]);
   const shownDone = $derived(shown ? jobs.get(shown.file)?.value : undefined);
@@ -433,13 +434,15 @@
             {/if}
           {/if}
           {#each entries as e, i (e.file)}
-            <FileRow name={e.file.name} thumb={e.thumb} meta={meta(e)} onremove={() => remove(i)}>
-              {#snippet actions()}
-                {#if entries.length > 1 && e !== shown}
-                  <button type="button" class="show" aria-label={`${w('show')}: ${e.file.name}`} title={w('show')} onclick={() => (shownFile = e.file)}><Eye aria-hidden="true" /></button>
-                {/if}
-              {/snippet}
-            </FileRow>
+            <FileRow
+              name={e.file.name}
+              thumb={e.thumb}
+              meta={meta(e)}
+              onremove={() => remove(i)}
+              onpick={entries.length > 1 ? () => (shownFile = e.file) : undefined}
+              chosen={entries.length > 1 && e === shown}
+              pickLabel={w('showName', { name: e.file.name })}
+            />
           {/each}
           <DropWell accept="image/*,.heic,.heif" multiple compact title={w('add')} onfiles={add} />
         {:else}
@@ -462,7 +465,10 @@
                   { value: 2, label: '2×' },
                   { value: 4, label: '4×' },
                 ] as { value: Factor; label: string }[]}
-                onchange={(v) => (o.factor = v)}
+                onchange={(v) => {
+                  o.factor = v;
+                  goOn();
+                }}
               />
               <span class="note">{w('factorHint')}</span>
             </dd>
@@ -501,9 +507,9 @@
                   <span class="note">{w('working')}</span>
                 {/if}
                 {#if halted}
-                  <button type="button" class="btn small" onclick={goOn}><Play aria-hidden="true" />{w('goOn')}</button>
+                  <button type="button" class="btn small" onclick={goOn}>{w('goOn')}</button>
                 {:else if progress || starting}
-                  <button type="button" class="btn small" onclick={cancel}><Square aria-hidden="true" />{w('cancel')}</button>
+                  <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
                 {/if}
               </dd>
             </div>
@@ -562,19 +568,6 @@
 
   .took {
     font-size: 12px;
-  }
-
-  .show {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    color: var(--ink-2);
-  }
-
-  .show :global(svg) {
-    width: 18px;
-    height: 18px;
   }
 
 </style>

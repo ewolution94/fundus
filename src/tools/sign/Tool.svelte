@@ -87,6 +87,7 @@
       markLabel: '{what} on page {n}: drag to move, arrow keys move it, + and − resize it, Delete removes it',
       resize: 'Resize',
       shownPage: 'Page {n}, with what’s placed on it',
+      opening: 'Opening {name}…',
     },
     de: {
       drawFailed: 'Seite {n} ließ sich nicht zeichnen.',
@@ -144,6 +145,7 @@
       markLabel: '{what} auf Seite {n}: ziehen verschiebt, Pfeiltasten verschieben, + und − ändern die Größe, Entf entfernt',
       resize: 'Größe ändern',
       shownPage: 'Seite {n} mit dem, was darauf liegt',
+      opening: '{name} wird geöffnet…',
     },
   });
 
@@ -157,6 +159,9 @@
   let opened = $state.raw<Opened | null>(null);
   let infos = $state.raw<PageInfo[]>([]);
   let problem = $state<string | null>(null);
+  /** The busy line while a file is read ("Opening letter.pdf…"), gone with the page or a failure. */
+  let opening = $state('');
+  let opens = 0;
   let current = $state(0);
   const views = new Map<number, string>();
   let viewUrl = $state<string | null>(null);
@@ -166,6 +171,19 @@
     const f = list[0];
     if (!f) return;
     problem = null;
+    const mine = ++opens;
+    opening = w('opening', { name: f.name });
+    try {
+      await read(f);
+    } catch {
+      // pageInfos on a page pdf.js can't read.
+      problem = w('broken', { name: f.name });
+    } finally {
+      if (mine === opens) opening = '';
+    }
+  }
+
+  async function read(f: File) {
     let next: Opened;
     try {
       next = await readPdf(f);
@@ -189,7 +207,13 @@
       problem = w(encrypted ? 'noChanges' : 'broken', { name: f.name });
       return;
     }
-    const pages = await pageInfos(next.doc);
+    let pages: PageInfo[];
+    try {
+      pages = await pageInfos(next.doc);
+    } catch (error) {
+      closePdf(next.doc);
+      throw error;
+    }
     clearViews();
     closePdf(opened?.doc);
     generation++;
@@ -613,6 +637,7 @@
     {:else}
       <DropWell accept="application/pdf,.pdf" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
+    {#if opening}<p class="note" aria-live="polite">{opening}</p>{/if}
     {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
   </div>
 
@@ -732,6 +757,11 @@
     padding: 16px;
   }
 
+  /* On the white page, so the paper's red, not the theme's (pale pink in dark mode). */
+  .note.bad.drawfail {
+    color: var(--paper-bad);
+  }
+
   .turn {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -755,7 +785,7 @@
     width: min(100%, calc(min(72vh, 780px) * var(--ratio)));
     aspect-ratio: var(--ratio);
     margin-inline: auto;
-    background: #fff;
+    background: var(--paper);
     outline: 1px solid var(--ink);
     user-select: none;
     -webkit-user-select: none;
@@ -779,7 +809,7 @@
 
   .mark:focus-visible,
   .mark.on {
-    outline: 1.5px dashed #121212;
+    outline: 1.5px dashed var(--paper-ink);
   }
 
   .mark img {
@@ -794,8 +824,8 @@
     width: 100%;
     height: 100%;
     font-size: 11px;
-    color: #53534f;
-    border: 1px dashed #8a8a84;
+    color: var(--paper-ink);
+    border: 1px dashed var(--paper-mute);
   }
 
   .words {
@@ -814,9 +844,9 @@
     height: 30px;
     display: grid;
     place-items: center;
-    background: #fff;
-    color: #121212;
-    border: 1.5px solid #121212;
+    background: var(--paper);
+    color: var(--paper-ink);
+    border: 1.5px solid var(--paper-ink);
   }
 
   .x :global(svg) {
@@ -841,8 +871,8 @@
     top: 13px;
     width: 10px;
     height: 10px;
-    background: #121212;
-    border: 1.5px solid #fff;
+    background: var(--paper-ink);
+    border: 1.5px solid var(--paper);
   }
 
   .row {
@@ -885,7 +915,7 @@
     height: 96px;
     display: grid;
     place-items: center;
-    background: #fff;
+    background: var(--paper);
     border: 1.5px solid var(--ink);
     overflow: hidden;
     padding: 0 12px;

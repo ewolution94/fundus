@@ -1,8 +1,9 @@
 // F-803 Spirit level, fed synthetic deviceorientation events (beta, gamma) and checked against
 // level.ts's own geometry: lying flat (the bubble, both axes, the slope, which side is higher), on its
 // edge (the bar), Auto switching between them and the choice kept, Calibrate kept across a reload and
-// forgotten, Hold; iOS's permission asked from a tap (stubbed), refused, and no sensor at all;
-// German; a phone. WebKit headless may have no DeviceOrientationEvent: then it says there's no sensor.
+// forgotten, Hold; iOS's permission asked from a tap (stubbed), refused, and no sensor at all; the
+// screen kept on while the sensor reads (a stubbed Wake Lock); German; a phone. WebKit headless may
+// have no DeviceOrientationEvent: then it says there's no sensor.
 
 import { upVector, toScreen, flatAngles, tiltOf, edgeAngle, slopePercent, tenth } from '../../src/tools/level/level.ts';
 
@@ -40,6 +41,31 @@ const surface = (page) => page.locator('figure.face').getAttribute('data-surface
 /** Chromium asks too (requestPermission, since 153): the motion sensors allowed, as on a phone. */
 const allow = (page, engine) => (engine === 'chromium' ? page.context().grantPermissions(['accelerometer', 'gyroscope', 'magnetometer']) : null);
 const hasSensor = (page) => page.evaluate(() => typeof DeviceOrientationEvent !== 'undefined');
+
+/** A Wake Lock that counts: asked, released, and the sentinels still held. */
+const wakeLock = (page) =>
+  page.addInitScript(() => {
+    window.__locks = { asked: 0, released: 0, held: [] };
+    const fake = {
+      request: async (type) => {
+        window.__locks.asked++;
+        const s = new EventTarget();
+        s.type = type;
+        s.released = false;
+        s.release = async () => {
+          if (s.released) return;
+          s.released = true;
+          window.__locks.released++;
+          window.__locks.held = window.__locks.held.filter((x) => x !== s);
+          s.dispatchEvent(new Event('release'));
+        };
+        window.__locks.held.push(s);
+        return s;
+      },
+    };
+    Object.defineProperty(Navigator.prototype, 'wakeLock', { get: () => fake, configurable: true });
+  });
+const locks = (page) => page.evaluate(() => ({ asked: window.__locks.asked, released: window.__locks.released, held: window.__locks.held.length }));
 
 export default {
   async 'lying flat: the bubble to the higher side, both axes, the slope'({ page, open, assert, sees, shot, engine }) {
@@ -190,6 +216,28 @@ export default {
     await sees('No tilt sensor here: a computer has none.', 5000);
     assert.ok(await page.getByRole('button', { name: 'Hold' }).isDisabled());
     await shot('none-1280', 1280);
+  },
+
+  async 'the screen stays on while the sensor reads, and lets go on leaving'({ page, open, assert, sees, engine }) {
+    await wakeLock(page);
+    await allow(page, engine);
+    await open('/spirit-level');
+    if (!(await hasSensor(page))) {
+      await sees('No tilt sensor here: a computer has none.');
+      assert.equal(await page.getByText('The screen stays on').count(), 0, 'no sensor: no note');
+      assert.deepEqual(await locks(page), { asked: 0, released: 0, held: 0 });
+      return;
+    }
+    await sees('The screen stays on while the level is in use.');
+    assert.deepEqual(await locks(page), { asked: 0, released: 0, held: 0 }, 'nothing read yet');
+    await tilt(page, 1, 1);
+    await page.locator('[data-reading]').waitFor();
+    await page.waitForFunction(() => window.__locks.held.length === 1);
+    assert.deepEqual(await locks(page), { asked: 1, released: 0, held: 1 });
+    await tilt(page, 2, 1);
+    assert.equal((await locks(page)).asked, 1, 'asked once, not per reading');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('figure.face') && window.__locks.held.length === 0);
   },
 
   async 'German'({ page, open, assert, sees, shot, engine }) {

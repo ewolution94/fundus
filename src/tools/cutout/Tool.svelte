@@ -4,11 +4,12 @@
   the cut-out's alpha. A brush fixes what the model got wrong, painted on the mask at the photo's own
   size (Brush.svelte; undo per stroke). Three results: a PNG with transparency, the subject on a
   colour (saved in the shared Photo format), or a sticker (a white edge around it, cropped,
-  transparent). Several photos go one after the other; photos over 4096 px are cut out at 4096.
+  transparent). Several photos go one after the other, a tap on a row showing that one in the editor;
+  Cancel stops the model (Go on picks up), keeping the photos. Photos over 4096 px are cut out at 4096.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Undo2, RotateCcw, Pencil } from '@lucide/svelte';
+  import { Undo2, RotateCcw } from '@lucide/svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
   import Seg from '../../components/kit/Seg.svelte';
@@ -16,6 +17,7 @@
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
   import Download from '../../components/kit/Download.svelte';
+  import ColourIn from '../../components/kit/ColourIn.svelte';
   import Brush from './Brush.svelte';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
@@ -83,8 +85,10 @@
       noSticker: 'No subject to put an edge around: paint it in with Keep.',
       notPhoto: '{name} isn’t a photo this browser can open.',
       failed: 'Couldn’t cut out {name}.',
-      edit: 'Fix this one',
-      editing: 'In the editor',
+      showName: 'Show {name}',
+      cancel: 'Cancel',
+      stopped: 'Stopped.',
+      goOn: 'Go on',
       noWebp: 'This browser can’t write WebP (Safari): it saves JPG.',
     },
     de: {
@@ -133,8 +137,10 @@
       noSticker: 'Kein Motiv für einen Rand: mal es mit Behalten hinein.',
       notPhoto: '{name} ist kein Foto, das dieser Browser öffnen kann.',
       failed: '{name} ließ sich nicht freistellen.',
-      edit: 'Dieses korrigieren',
-      editing: 'Im Editor',
+      showName: '{name} zeigen',
+      cancel: 'Abbrechen',
+      stopped: 'Abgebrochen.',
+      goOn: 'Weiter',
       noWebp: 'Dieser Browser kann kein WebP schreiben (Safari): er speichert JPG.',
     },
   });
@@ -175,6 +181,8 @@
   let errors = $state<string[]>([]);
   let ready = $state(false);
   let chosen = $state<File | null>(null);
+  /** Cancel was tapped: the model looks at nothing more until Go on. */
+  let stopped = $state(false);
   /** Each photo's strokes, and a count of changes (for the result's key). */
   let edits = $state<Map<File, { strokes: Stroke[]; rev: number }>>(new Map());
   let webpOk = $state(true);
@@ -201,6 +209,8 @@
       }
     }
     entries = [...entries, ...fresh];
+    // New photos start the work again, as a new file does in every tool that stops.
+    if (fresh.length) stopped = false;
     adding--;
   }
 
@@ -265,7 +275,9 @@
         (f) => {
           if (found.get(file) === p) foundDone = new Map(foundDone).set(file, f);
         },
-        () => found.delete(file),
+        () => {
+          if (found.get(file) === p) found.delete(file);
+        },
       );
     }
     return p;
@@ -282,16 +294,33 @@
     });
     starting = !model;
     const m = await getModel().finally(() => (starting = false));
-    finding = file;
     try {
-      const t0 = performance.now();
-      const out = await m.run({ [m.inputs[0]]: { type: 'float32', data: planar(data, SIDE, SIDE), dims: [1, 3, SIDE, SIDE] } });
-      const ms = performance.now() - t0;
+      const { out, ms } = await oneAtATime(async () => {
+        finding = file;
+        const t0 = performance.now();
+        const out = await m.run({ [m.inputs[0]]: { type: 'float32', data: planar(data, SIDE, SIDE), dims: [1, 3, SIDE, SIDE] } });
+        return { out, ms: performance.now() - t0 };
+      });
       const alpha = levels(out[m.outputs[0]].data);
       return { base: alphaCanvas(alpha, SIDE, SIDE), ms, threads: m.threads, empty: !bbox(alpha, SIDE, SIDE) };
     } finally {
-      finding = null;
+      if (finding === file) finding = null;
     }
+  }
+
+  // The model runs one photo at a time: one Cancel let go of may still be finishing in the worker.
+  let queue: Promise<unknown> = Promise.resolve();
+  function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
+    const p = queue.then(fn, fn);
+    queue = p.catch(() => {});
+    return p;
+  }
+
+  /** Stops the model's work: what it's looking at now is let go of, what it found stays. */
+  function cancel() {
+    stopped = true;
+    for (const f of [...found.keys()]) if (!foundDone.has(f)) found.delete(f);
+    finding = null;
   }
 
   const colourType = (kind: Kind) => {
@@ -307,7 +336,7 @@
   };
 
   const results = eachFile<Made>(
-    () => (ready ? entries.map((e) => e.file) : []),
+    () => (ready && !stopped ? entries.map((e) => e.file) : []),
     keyOf,
     async (file, stale) => {
       const e = untrack(() => entries).find((x) => x.file === file)!;
@@ -351,7 +380,8 @@
   let editing = $state.raw<{ file: File; photo: ImageBitmap; base: AnyCanvas } | null>(null);
   $effect(() => {
     const e = current;
-    if (!e || !ready) {
+    // Stopped, a photo the model hasn't looked at yet waits for Go on.
+    if (!e || !ready || (stopped && !foundDone.has(e.file))) {
       editing = null;
       return;
     }
@@ -401,10 +431,12 @@
   }
 
   const outputs = $derived(adding ? null : (results.values?.map((m) => m.output) ?? null));
-  const nextItems = $derived(outputs?.length === 1 ? [{ file: new File([outputs[0].blob], outputs[0].name, { type: outputs[0].blob.type }) }] : null);
+  const nextItems = $derived(outputs?.length ? outputs.map((x) => ({ file: new File([x.blob], x.name, { type: x.blob.type }) })) : null);
   const currentMade = $derived(current ? results.get(current.file) : undefined);
   const currentFound = $derived(current ? foundDone.get(current.file) : undefined);
   const nStrokes = $derived(editing ? strokesOf(editing.file).length : 0);
+  /** The model still has photos to look at: Cancel is offered. */
+  const pending = $derived(ready && !stopped && entries.some((e) => !foundDone.has(e.file) && !results.get(e.file)?.error));
 
   let resultUrl = $state<string | null>(null);
   $effect(() => {
@@ -438,6 +470,7 @@
       parts.push(formatBytes(made.value.output.blob.size, mark));
     }
     else if (made?.error) parts.push(w('failed', { name: e.file.name }));
+    else if (stopped) parts.push(w('stopped'));
     else if (finding === e.file) parts.push(w('findingShort'));
     else if (making === e.file) parts.push(w('making'));
     else parts.push(w('waiting'));
@@ -476,23 +509,21 @@
           {:else if current}
             <figure class="plate">
               <div class="frame waiting"><img src={current.thumb} alt="" /></div>
-              <figcaption><span>{currentMade?.error ? w('failed', { name: current.file.name }) : finding === current.file ? w('finding', { name: current.file.name }) : starting ? w('starting') : w('reading')}</span></figcaption>
+              <figcaption><span>{currentMade?.error ? w('failed', { name: current.file.name }) : stopped ? w('stopped') : finding === current.file ? w('finding', { name: current.file.name }) : starting ? w('starting') : w('reading')}</span></figcaption>
             </figure>
           {/if}
           {#if current?.work.scaled}<p class="note">{w('capped', { cap: CAP, size: `${current.work.width} × ${current.work.height}` })}</p>{/if}
           {#if currentFound?.empty && !nStrokes}<p class="note bad">{w('nothing')}</p>{/if}
           {#each entries as e, i (e.file)}
-            <FileRow name={e.file.name} thumb={e.thumb} meta={meta(e)} onremove={() => remove(i)}>
-              {#snippet actions()}
-                {#if entries.length > 1}
-                  {#if e === current}
-                    <span class="here m">{w('editing')}</span>
-                  {:else}
-                    <button type="button" class="edit" aria-label={`${w('edit')}: ${e.file.name}`} title={w('edit')} onclick={() => (chosen = e.file)}><Pencil aria-hidden="true" /></button>
-                  {/if}
-                {/if}
-              {/snippet}
-            </FileRow>
+            <FileRow
+              name={e.file.name}
+              thumb={e.thumb}
+              meta={meta(e)}
+              onremove={() => remove(i)}
+              onpick={entries.length > 1 ? () => (chosen = e.file) : undefined}
+              chosen={entries.length > 1 && e === current}
+              pickLabel={w('showName', { name: e.file.name })}
+            />
           {/each}
           <DropWell accept="image/*,.heic,.heif" multiple compact title={w('add')} onfiles={add} />
         {:else}
@@ -525,12 +556,13 @@
             <div>
               <dt>{w('ground')}</dt>
               <dd>
-                <div class="grounds" role="radiogroup" aria-label={w('ground')}>
-                  {#each GROUNDS as g (g)}
-                    <button type="button" class="swatch" role="radio" aria-checked={hex(o.colour) === g} aria-label={groundName[g]} title={groundName[g]} style:--c={g} onclick={() => (o.colour = g)}></button>
-                  {/each}
-                  <input type="color" class="pick" value={hex(o.colour) ?? '#ffffff'} aria-label={w('pick')} oninput={(e) => (o.colour = e.currentTarget.value)} />
-                  <code class="m">{(hex(o.colour) ?? '#ffffff').toUpperCase()}</code>
+                <div class="grounds">
+                  <div class="presets" role="radiogroup" aria-label={w('ground')}>
+                    {#each GROUNDS as g (g)}
+                      <button type="button" class="swatch" role="radio" aria-checked={hex(o.colour) === g} aria-label={groundName[g]} title={groundName[g]} style:--c={g} onclick={() => (o.colour = g)}></button>
+                    {/each}
+                  </div>
+                  <ColourIn value={hex(o.colour) ?? '#ffffff'} label={w('pick')} oninput={(v) => (o.colour = v)} />
                 </div>
               </dd>
             </div>
@@ -578,12 +610,20 @@
                   {#if made.noSticker}<span class="note bad">{w('noSticker')}</span>{/if}
                 {:else if currentMade?.error}
                   <span class="note bad" role="alert">{w('failed', { name: current.file.name })} {entries.length > 1 ? t('tool.removeToSave') : ''}</span>
+                {:else if stopped}
+                  <!-- Said once, below. -->
                 {:else if starting}
                   <span class="note">{w('starting')}</span>
                 {:else if finding === current.file}
                   <span class="note">{w('finding', { name: current.file.name })}</span>
                 {:else}
                   <span class="note">{w('making')}</span>
+                {/if}
+                {#if stopped}
+                  <span class="note">{w('stopped')}</span>
+                  <button type="button" class="btn small" onclick={() => (stopped = false)}>{w('goOn')}</button>
+                {:else if pending}
+                  <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
                 {/if}
               </dd>
             </div>
@@ -625,11 +665,16 @@
     opacity: 0.55;
   }
 
-  .grounds {
+  .grounds,
+  .presets {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+
+  .grounds {
+    gap: 8px 14px;
   }
 
   .swatch {
@@ -644,25 +689,6 @@
   .swatch[aria-checked='true'] {
     outline: 3px solid var(--mark);
     outline-offset: 2px;
-  }
-
-  .pick {
-    width: 44px;
-    height: 40px;
-    padding: 2px;
-    border: 1.5px solid var(--ink);
-    border-radius: 2px;
-    background: var(--card);
-    cursor: pointer;
-  }
-
-  .pick::-webkit-color-swatch-wrapper {
-    padding: 0;
-  }
-
-  .pick::-webkit-color-swatch {
-    border: 0;
-    border-radius: 0;
   }
 
   .size {
@@ -684,44 +710,6 @@
     display: block;
     border: 1.5px solid var(--ink);
     border-radius: 50%;
-  }
-
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    margin: 0;
-    background: transparent;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -9px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
   }
 
   .acts {
@@ -764,26 +752,6 @@
 
   .took {
     font-size: 12px;
-  }
-
-  .here {
-    font-size: 11px;
-    text-transform: uppercase;
-    color: var(--ink-2);
-    padding-inline: 6px;
-  }
-
-  .edit {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    color: var(--ink-2);
-  }
-
-  .edit :global(svg) {
-    width: 18px;
-    height: 18px;
   }
 
 </style>

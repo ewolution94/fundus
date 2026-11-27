@@ -85,13 +85,16 @@
       gain: 'gain',
       peakAfter: 'True peak afterwards {peak} dBTP.',
       short: 'It stays {short} LU under {target}: louder would push its peaks over {ceiling} dBTP. Only a limiter gets it there, and Fundus doesn’t add one.',
-      tooQuiet: '{name} is too quiet to measure (or under 0.4 s).',
+      tooQuiet: '{name} is too quiet to measure (or under {min} s).',
       tooQuietShort: 'Too quiet to measure',
       reading: 'Reading the sound…',
       measuring: 'Measuring {name}… {pct} %',
       writing: 'Writing {name}… {pct} %',
       workingN: 'File {i} of {n}… {pct} %',
       files: '{n} files, each to its own gain',
+      cancel: 'Cancel',
+      stopped: 'Stopped.',
+      restart: 'Start again',
       notSound: '{name} isn’t a sound or a video.',
       unreadable: 'This browser can’t read the sound in {name} ({format}).',
       unreadableBare: 'This browser can’t read the sound in {name}.',
@@ -134,13 +137,16 @@
       gain: 'Verstärkung',
       peakAfter: 'True Peak danach {peak} dBTP.',
       short: 'Es bleibt {short} LU unter {target}: lauter würde seine Spitzen über {ceiling} dBTP schieben. Dahin bringt es nur ein Limiter, und Fundus setzt keinen ein.',
-      tooQuiet: '{name} ist zu leise zum Messen (oder kürzer als 0,4 s).',
+      tooQuiet: '{name} ist zu leise zum Messen (oder kürzer als {min} s).',
       tooQuietShort: 'Zu leise zum Messen',
       reading: 'Der Ton wird gelesen…',
       measuring: '{name} wird gemessen… {pct} %',
       writing: '{name} wird geschrieben… {pct} %',
       workingN: 'Datei {i} von {n}… {pct} %',
       files: '{n} Dateien, jede mit eigener Verstärkung',
+      cancel: 'Abbrechen',
+      stopped: 'Abgebrochen.',
+      restart: 'Neu starten',
       notSound: '{name} ist kein Ton und kein Video.',
       unreadable: 'Dieser Browser kann den Ton in {name} ({format}) nicht lesen.',
       unreadableBare: 'Dieser Browser kann den Ton in {name} nicht lesen.',
@@ -162,7 +168,7 @@
   const depth = $derived<Depth>(o.depth === 16 ? 16 : 24);
   const kbps = $derived<Kbps>(BITRATES.includes(o.kbps) ? o.kbps : 320);
   const target = $derived(o.pick === 'own' ? readTarget(parseNumber(o.own)) : (TARGETS.find((x) => x.id === o.pick)?.value ?? -14));
-  const ceiling = level(CEILING, 'point');
+  const ceiling = $derived(level(CEILING, mark));
 
   interface Entry {
     file: File;
@@ -181,6 +187,8 @@
   let adding = $state(0);
   let errors = $state<string[]>([]);
   let chosen = $state<File | null>(null);
+  /** Cancel was tapped: nothing is measured or written until it's asked again (or more files come in). */
+  let stopped = $state(false);
   /** Each file's measurement, once made: the target and the format don't change it. */
   const measured = new SvelteMap<File, Loudness>();
   const progress = new SvelteMap<File, { what: 'measuring' | 'writing'; p: number }>();
@@ -206,6 +214,7 @@
 
   async function add(list: File[]) {
     errors = [];
+    stopped = false;
     adding++;
     const fresh: Entry[] = [];
     const phone = isPhone();
@@ -261,7 +270,7 @@
   const jobKey = $derived(`${Number.isFinite(target) ? target : 'none'}|${format}|${format === 'wav' ? depth : kbps}|${shared.names}`);
 
   const jobs = perFile<Made>(
-    () => entries.map((e) => e.file),
+    () => (stopped ? [] : entries.map((e) => e.file)),
     () => jobKey,
     (file, stale) => untrack(() => work(file, stale)),
   );
@@ -296,6 +305,11 @@
     } finally {
       progress.delete(file);
     }
+  }
+
+  /** Stops the measuring or writing between slices; the files, their measurements and the options stay. */
+  function cancel() {
+    stopped = true;
   }
 
   const outputs = $derived.by(() => {
@@ -361,7 +375,7 @@
         {#if stats}
           <Graph curve={stats.shortTerm} seconds={stats.seconds} target={Number.isFinite(target) ? target : null} integrated={stats.integrated} />
         {:else}
-          <div class="waiting"><span class="note" aria-live="polite">{working ? (working.what === 'measuring' ? w('measuring', { name: working.entry.file.name, pct: working.pct }) : w('reading')) : w('reading')}</span></div>
+          <div class="waiting"><span class="note" aria-live="polite">{stopped ? w('stopped') : working?.what === 'measuring' ? w('measuring', { name: working.entry.file.name, pct: working.pct }) : w('reading')}</span></div>
         {/if}
         <figcaption>
           <code>{w('graph')}</code>
@@ -410,7 +424,7 @@
     {/if}
     {#if adding}<p class="note" aria-live="polite">{w('reading')}</p>{/if}
     {#each errors as err (err)}<p class="note bad" role="alert">{err}</p>{/each}
-    {#each quiet as q (q.file)}<p class="note">{w('tooQuiet', { name: q.file.name })}</p>{/each}
+    {#each quiet as q (q.file)}<p class="note">{w('tooQuiet', { name: q.file.name, min: formatNumber(0.4, mark, { max: 1 }) })}</p>{/each}
 
     {#if stats && Number.isFinite(stats.integrated)}
       <Receipt title={w('measured')} aside={several ? shown!.file.name : w('aside')}>
@@ -498,6 +512,8 @@
               <span class="note">–</span>
             {:else if stats}
               <span class="note">{w('tooQuietShort')}</span>
+            {:else if stopped}
+              <!-- Said once, below. -->
             {:else if working}
               <span class="note" aria-live="polite">
                 {#if several}{w('workingN', { i: working.i + 1, n: entries.length, pct: working.pct })}{:else}{w(working.what, { name: working.entry.file.name, pct: working.pct })}{/if}
@@ -505,8 +521,14 @@
             {:else}
               <span class="note" aria-live="polite">{w('reading')}</span>
             {/if}
-            {#if stats && shownPlan && working && !several}
+            {#if stats && shownPlan && working && !several && !stopped}
               <span class="note" aria-live="polite">{w(working.what, { name: working.entry.file.name, pct: working.pct })}</span>
+            {/if}
+            {#if stopped}
+              <span class="note">{w('stopped')}</span>
+              <button type="button" class="btn small" onclick={() => (stopped = false)}>{w('restart')}</button>
+            {:else if jobs.busy && !outputs}
+              <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
             {/if}
           </dd>
         </div>

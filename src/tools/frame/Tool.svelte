@@ -13,6 +13,7 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import ColourIn from '../../components/kit/ColourIn.svelte';
   import Grounds from './Grounds.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
@@ -419,10 +420,7 @@
           <Grounds label={w('ground')} options={groundOptions} value={o.ground} onchange={(v) => (o.ground = v)} />
           <span class="note"><b class="name">{groundName}</b>{#if o.ground === 'picture'} · {w('pictureNote')}{:else if o.ground === 'none'} · {w('noneNote')}{/if}</span>
           {#if o.ground === 'colour'}
-            <div class="colour">
-              <input type="color" class="well-colour" value={/^#[0-9a-f]{6}$/i.test(o.colour) ? o.colour : '#ffffff'} aria-label={w('pickColour')} oninput={(e) => (o.colour = e.currentTarget.value)} />
-              <code class="m">{o.colour.toUpperCase()}</code>
-            </div>
+            <ColourIn value={o.colour} label={w('pickColour')} oninput={(v) => (o.colour = v)} />
           {/if}
         </dd>
       </div>
@@ -560,35 +558,5 @@
     color: var(--ink);
   }
 
-  .colour {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .well-colour {
-    width: 44px;
-    height: 40px;
-    padding: 2px;
-    border: 1.5px solid var(--ink);
-    border-radius: 2px;
-    background: var(--card);
-    cursor: pointer;
-  }
-
-  .well-colour::-webkit-color-swatch-wrapper {
-    padding: 0;
-  }
-
-  .well-colour::-webkit-color-swatch {
-    border: 0;
-    border-radius: 0;
-  }
-
-  .px {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--ink-2);
-  }
 
 </style>

@@ -85,6 +85,7 @@
       page: 'Page',
       shownPage: 'Page {n} with what goes on it',
       onEvery: 'On {n} pages',
+      opening: 'Opening {name}…',
     },
     de: {
       drawFailed: 'Seite {n} ließ sich nicht zeichnen.',
@@ -139,6 +140,7 @@
       page: 'Seite',
       shownPage: 'Seite {n} mit dem, was daraufkommt',
       onEvery: 'Auf {n} Seiten',
+      opening: '{name} wird geöffnet…',
     },
   });
 
@@ -165,6 +167,9 @@
   let opened = $state.raw<Opened | null>(null);
   let infos = $state.raw<PageInfo[]>([]);
   let problem = $state<string | null>(null);
+  /** The busy line while a file is read ("Opening letter.pdf…"), gone with the page or a failure. */
+  let opening = $state('');
+  let opens = 0;
   let current = $state(0);
   const views = new Map<number, string>();
   let viewUrl = $state<string | null>(null);
@@ -174,6 +179,19 @@
     const f = list[0];
     if (!f) return;
     problem = null;
+    const mine = ++opens;
+    opening = w('opening', { name: f.name });
+    try {
+      await read(f);
+    } catch {
+      // pageInfos on a page pdf.js can't read.
+      problem = w('broken', { name: f.name });
+    } finally {
+      if (mine === opens) opening = '';
+    }
+  }
+
+  async function read(f: File) {
     let next: Opened;
     try {
       next = await readPdf(f);
@@ -196,7 +214,13 @@
       problem = w(encrypted ? 'noChanges' : 'broken', { name: f.name });
       return;
     }
-    const pages = await pageInfos(next.doc);
+    let pages: PageInfo[];
+    try {
+      pages = await pageInfos(next.doc);
+    } catch (error) {
+      closePdf(next.doc);
+      throw error;
+    }
     close();
     generation++;
     file = f;
@@ -356,6 +380,7 @@
     {:else}
       <DropWell accept="application/pdf,.pdf" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
+    {#if opening}<p class="note" aria-live="polite">{opening}</p>{/if}
     {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
   </div>
 
@@ -496,6 +521,11 @@
     padding: 16px;
   }
 
+  /* On the white page, so the paper's red, not the theme's (pale pink in dark mode). */
+  .note.bad.drawfail {
+    color: var(--paper-bad);
+  }
+
   .turn {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -519,7 +549,7 @@
     margin: 0 auto;
     width: min(100%, calc(min(72vh, 780px) * var(--ratio)));
     aspect-ratio: var(--ratio);
-    background: #fff;
+    background: var(--paper);
     outline: 1px solid var(--ink);
   }
 

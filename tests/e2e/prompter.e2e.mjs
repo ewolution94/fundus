@@ -1,7 +1,8 @@
 // F-308 Teleprompter: on Playwright's clock (animation frames included), so the text moves exactly as
 // far as the time run. Start, the speed from the measured text, Space, the speed keys and their
 // readout, jumps, a drag while paused, Mirror and Flip, the countdown and the end, Esc; the options
-// kept and the text not; a text from the home; German; a phone.
+// kept and the text not; a text from the home; a .txt from the home or opened in the box (TextIn),
+// ⌘/Ctrl + Enter, Tab kept on the stage; German; a phone.
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -287,6 +288,43 @@ export default {
     await page.getByRole('dialog', { name: 'Teleprompter' }).waitFor();
     assert.ok(await page.getByRole('button', { name: 'Schließen' }).isVisible());
     await page.keyboard.press('Escape');
+  },
+
+  async 'a .txt from the home or opened in the box; ⌘ Enter starts; Tab stays on the stage'({ page, open, drop, assert, sees }) {
+    await noFullscreen(page);
+    await open('/');
+    await drop('notes.txt');
+    await page.getByRole('link', { name: /Teleprompter/ }).first().click();
+    await page.waitForSelector('main[data-ready]');
+    await sees('notes.txt opened');
+    const box = page.getByLabel('Text', { exact: true });
+    assert.match(await box.inputValue(), /quick brown fox/);
+    // Cleared, then opened from the box's own link (its file input), and a picture refused.
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    assert.equal(await box.inputValue(), '');
+    assert.ok(await page.getByRole('button', { name: 'Start' }).isDisabled());
+    await drop('photo.png');
+    await sees('photo.png isn’t a text file.');
+    assert.equal(await page.getByRole('alert').count(), 1);
+    await drop('notes.txt');
+    await sees('notes.txt opened');
+    assert.match(await box.inputValue(), /quick brown fox/);
+    await sees('words');
+
+    // ⌘/Ctrl + Enter in the box starts it.
+    await box.focus();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await stage(page).waitFor();
+    // Tab goes round the stage's own buttons, Shift+Tab too.
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press(i % 3 === 2 ? 'Shift+Tab' : 'Tab');
+      assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.stage')), `Tab ${i + 1} stays on the stage`);
+    }
+    // Esc leaves the stage, not the tool; focus home on Start.
+    await page.keyboard.press('Escape');
+    await stage(page).waitFor({ state: 'detached' });
+    assert.ok(page.url().endsWith('/teleprompter'), 'Esc didn’t leave the tool');
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Start');
   },
 
   async 'fits a phone'(t) {

@@ -98,7 +98,7 @@ export const UNITS: Unit[] = [
   { id: 'k-mcup', kind: 'kitchen', system: 'metric', name: w('Metric cups, 250 ml', 'Tassen, 250 ml'), short: w('cups', 'Tassen'), one: w('cup', 'Tasse'), factor: 250, pair: 'k-g', aliases: ['metric cup', 'metric cups', 'tasse', 'tassen'] },
   { id: 'k-tbsp', kind: 'kitchen', system: 'both', name: w('Tablespoons, 15 ml', 'Esslöffel, 15 ml'), short: w('tbsp', 'EL'), factor: 15, pair: 'k-g', aliases: ['tbsp', 'tablespoon', 'tablespoons', 'el', 'esslöffel'] },
   { id: 'k-tsp', kind: 'kitchen', system: 'both', name: w('Teaspoons, 5 ml', 'Teelöffel, 5 ml'), short: w('tsp', 'TL'), factor: 5, pair: 'k-g', aliases: ['tsp', 'teaspoon', 'teaspoons', 'tl', 'teelöffel'] },
-  { id: 'k-cup', kind: 'kitchen', system: 'imperial', name: w('US cups, 236.6 ml', 'US-Tassen, 236,6 ml'), short: w('US cups', 'US-Tassen'), one: w('US cup', 'US-Tasse'), factor: US_CUP * 1000, pair: 'k-g', aliases: ['cup', 'cups', 'us cup', 'us cups', 'us-tasse', 'us-tassen'] },
+  { id: 'k-cup', kind: 'kitchen', system: 'imperial', name: w('US cups, {ml} ml', 'US-Tassen, {ml} ml'), short: w('US cups', 'US-Tassen'), one: w('US cup', 'US-Tasse'), factor: US_CUP * 1000, pair: 'k-g', aliases: ['cup', 'cups', 'us cup', 'us cups', 'us-tasse', 'us-tassen'] },
   { id: 'k-oz', kind: 'kitchen', system: 'imperial', name: w('Ounces', 'Unzen'), short: w('oz'), factor: OUNCE * 1000, mass: true, pair: 'k-g', aliases: ['oz', 'ounce', 'ounces', 'unze', 'unzen'] },
 ];
 

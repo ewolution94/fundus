@@ -75,6 +75,7 @@
       blank: 'Blank',
       cell: 'Page {n}',
       writing: 'Writing the sheets…',
+      opening: 'Opening {name}…',
     },
     de: {
       drop: 'PDF hier ablegen oder auswählen',
@@ -122,6 +123,7 @@
       blank: 'Leer',
       cell: 'Seite {n}',
       writing: 'Die Blätter werden geschrieben…',
+      opening: '{name} wird geöffnet…',
     },
   });
 
@@ -133,6 +135,9 @@
   let lib = $state.raw<LibDoc | null>(null);
   let infos = $state.raw<PageInfo[]>([]);
   let problem = $state<string | null>(null);
+  /** The busy line while a file is read ("Opening letter.pdf…"), gone with the sheets or a failure. */
+  let opening = $state('');
+  let opens = 0;
   const thumbs = new Thumbs(360);
   let generation = 0;
 
@@ -140,6 +145,19 @@
     const f = list[0];
     if (!f) return;
     problem = null;
+    const mine = ++opens;
+    opening = w('opening', { name: f.name });
+    try {
+      await read(f);
+    } catch {
+      // pageInfos on a page pdf.js can't read.
+      problem = w('broken', { name: f.name });
+    } finally {
+      if (mine === opens) opening = '';
+    }
+  }
+
+  async function read(f: File) {
     let next: Opened;
     try {
       next = await readPdf(f);
@@ -159,7 +177,13 @@
       problem = w(loaded ? 'noChanges' : 'broken', { name: f.name });
       return;
     }
-    const pages = await pageInfos(next.doc);
+    let pages: PageInfo[];
+    try {
+      pages = await pageInfos(next.doc);
+    } catch (error) {
+      closePdf(next.doc);
+      throw error;
+    }
     close();
     generation++;
     file = f;
@@ -270,6 +294,7 @@
     {:else}
       <DropWell accept="application/pdf,.pdf" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
+    {#if opening}<p class="note" aria-live="polite">{opening}</p>{/if}
     {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
   </div>
 
@@ -385,7 +410,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: minmax(0, 1fr);
-    background: #fff;
+    background: var(--paper);
     outline: 1px solid var(--ink);
   }
 
@@ -399,12 +424,12 @@
     top: 0;
     bottom: 0;
     left: 50%;
-    border-left: 1px solid #c9c9c4;
+    border-left: 1px solid var(--paper-rule);
   }
 
   .side.fold::after {
     border-left-style: dashed;
-    border-left-color: #8a8a84;
+    border-left-color: var(--paper-mute);
   }
 
   .side.up::before {
@@ -413,7 +438,7 @@
     left: 0;
     right: 0;
     top: 50%;
-    border-top: 1px solid #c9c9c4;
+    border-top: 1px solid var(--paper-rule);
   }
 
   .cell {
@@ -436,7 +461,7 @@
     width: 100%;
     max-height: 100%;
     aspect-ratio: var(--r);
-    background: #f2f2ef;
+    background: var(--paper-sunk);
   }
 
   .num {
@@ -456,7 +481,7 @@
   }
 
   .none {
-    color: #8a8a84;
+    color: var(--paper-mute);
     text-transform: uppercase;
   }
 

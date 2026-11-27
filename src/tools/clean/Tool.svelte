@@ -18,7 +18,6 @@
   import { outName } from '../../lib/files.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { clean, anyStep, type CaseMode, type SortMode, type Changes } from './clean.ts';
-  import { readText } from '../../lib/textfile.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
 
@@ -142,18 +141,11 @@
   let text = $state('');
   let from = $state<string | null>(null);
 
+  // Text pasted on the home goes in once; a file dropped there opens in the box as if dropped on it
+  // (its name comes back with the text, for the saved file's).
   const given = untrack(() => texts(items));
   if (given.length) text = given.join('\n\n');
-  else {
-    const file = untrack(() => files(items))[0];
-    if (file)
-      void readText(file).then((r) => {
-        if ('text' in r) {
-          text = r.text;
-          from = file.name;
-        }
-      });
-  }
+  const handed = given.length ? undefined : untrack(() => files(items))[0];
 
   // A whole book waits for a pause in typing; everyday texts follow every key.
   let settled = $state('');
@@ -191,6 +183,7 @@
       label={w('text')}
       value={text}
       rows={12}
+      file={handed}
       oninput={(v, name) => {
         text = v;
         if (name !== undefined || !v) from = name ?? null;

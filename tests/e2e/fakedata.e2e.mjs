@@ -144,6 +144,14 @@ export default {
     if (engine === 'chromium') assert.equal((await clipboard()).trimEnd().split('\n').length, 4);
   },
 
+  async 'numbers written with the shared decimal mark'({ open, page, sees }) {
+    await page.addInitScript(() => localStorage.setItem('fundus:shared', JSON.stringify({ decimal: 'comma' })));
+    await open('/test-data');
+    await page.getByLabel('How many', { exact: true }).fill('25000');
+    await sees('From 1 to 10.000: making 10.000.');
+    await sees('First 20 of 10.000');
+  },
+
   async 'in German'({ open, page, sees, choose }) {
     await open('/test-data');
     await page.evaluate(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));

@@ -180,7 +180,7 @@
   const outputs = $derived(adding ? null : (jobs.values?.map((s) => s.output) ?? null));
   const first = $derived(entries[0]);
   const firstDone = $derived(first ? jobs.get(first.file) : undefined);
-  const nextItems = $derived(outputs?.length === 1 ? [{ file: new File([outputs[0].blob], outputs[0].name, { type: outputs[0].blob.type }) }] : null);
+  const nextItems = $derived(outputs?.length ? outputs.map((x) => ({ file: new File([x.blob], x.name, { type: x.blob.type }) })) : null);
 
   const percent = (before: number, after: number) => `−${formatNumber(Math.max(0, (1 - after / before) * 100), mark, { max: 0 })} %`;
 

@@ -80,7 +80,7 @@ export default {
     assert.deepEqual(Object.keys(zip).sort(), ['dev-messy-min.svg', 'foreign-min.svg', 'logo-min.svg', 'wide-min.svg']);
     for (const [name, data] of Object.entries(zip)) assert.match(decode(data), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, name);
     assert.match(decode(zip['foreign-min.svg']), /<foreignObject/);
-    // Show another one: its markup comes up.
+    // Show another one: a tap on its row, and its markup comes up.
     await page.getByRole('button', { name: 'Show wide.svg' }).click();
     await page.waitForFunction(() => document.querySelector('.svgo-work pre')?.textContent.includes('<circle'));
     assert.equal(await page.getByRole('button', { name: 'Show wide.svg' }).getAttribute('aria-pressed'), 'true');
@@ -110,6 +110,23 @@ export default {
     assert.equal(decode(both.find((f) => f.name === 'pasted-2-min.svg').bytes), '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>');
   },
 
+  async 'ids: shortened once the styles moved onto the elements; kept, and said, when a stylesheet stays'({ open, page, fill, check, save, sees, assert }) {
+    await open('/optimise-an-svg');
+    await fill('SVG markup', '<svg xmlns="http://www.w3.org/2000/svg"><style>.a{fill:red}</style><defs><circle id="the-dot" r="3"/></defs><use href="#the-dot" class="a"/></svg>');
+    await page.getByRole('button', { name: 'Optimise this' }).click();
+    const inlined = decode((await save()).bytes);
+    assert.doesNotMatch(inlined, /<style|the-dot/);
+    assert.match(inlined, /<circle id="a" r="3"\/>/);
+    assert.equal(await page.getByText('Ids kept as they are').count(), 0);
+    await page.getByRole('button', { name: /Remove/ }).click();
+    await fill('SVG markup', '<svg xmlns="http://www.w3.org/2000/svg"><style>.a:hover{fill:red}</style><defs><circle id="the-dot" r="3"/></defs><use href="#the-dot" class="a"/></svg>');
+    await page.getByRole('button', { name: 'Optimise this' }).click();
+    await sees('Ids kept as they are: the file has a stylesheet that may use them.');
+    assert.match(decode((await save()).bytes), /id="the-dot"/);
+    await check('Shorten ids', false);
+    await page.getByText('Ids kept as they are').waitFor({ state: 'detached' });
+  },
+
   async 'broken markup: where it breaks, in plain words'({ open, page, fill, sees, assert }) {
     await open('/optimise-an-svg');
     await fill('SVG markup', '<svg xmlns="http://www.w3.org/2000/svg">\n  <g>\n</svg>');
@@ -136,6 +153,25 @@ export default {
     await page.waitForFunction(() => document.querySelectorAll('.svgo-work pre')[1]?.textContent.startsWith('data:image/svg+xml;base64,'));
     const b64 = await code(page, 1);
     assert.equal(Buffer.from(b64.split(',')[1], 'base64').toString('utf8'), svg);
+  },
+
+  async 'a reload while the next tools are being found leaves no error'({ open, drop, page }) {
+    // The page reloads itself the moment the result is ready, while NextTools reads it for each
+    // tool: WebKit used to report a blob read cut off by the leaving page as an error of the page's.
+    for (let i = 0; i < 6; i++) {
+      await open('/optimise-an-svg');
+      await page.evaluate((wait) => {
+        const tick = () => {
+          const save = document.querySelector('button.save');
+          if (save && !save.disabled) setTimeout(() => location.reload(), wait);
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      }, i * 2);
+      await drop('logo.svg');
+      await page.waitForEvent('load');
+      await page.waitForSelector('main[data-ready]');
+    }
   },
 
   async 'SVG markup pasted on the home'({ open, page, assert }) {

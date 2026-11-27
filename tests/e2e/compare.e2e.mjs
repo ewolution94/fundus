@@ -97,6 +97,18 @@ export default {
     assert.equal(await page.getByLabel('After', { exact: true }).inputValue(), '');
   },
 
+  async 'two files from the home: the first opens left, the second right, or says why not'({ open, drop, page, assert, sees }) {
+    await open('/');
+    await drop(['notes.txt', 'photo.png']);
+    await page.locator('a[href="/compare-texts"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await sees('notes.txt opened');
+    await sees('photo.png isn’t a text file.');
+    assert.match(await page.getByLabel('Before', { exact: true }).inputValue(), /^Fundus {2}test notes\./);
+    assert.equal(await page.getByLabel('After', { exact: true }).inputValue(), '');
+    assert.equal(await page.locator('#compare-second ~ [role="alert"]').innerText(), 'photo.png isn’t a text file.');
+  },
+
   async 'not a text file: says so'({ open, drop, sees }) {
     await open('/compare-texts');
     await drop('letter.pdf', 1);

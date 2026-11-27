@@ -56,6 +56,10 @@
       page: 'Page {n}',
       pickPage: 'Page {n}, picked',
       board: 'The PDF’s pages',
+      opening: 'Opening {name}…',
+      cancel: 'Cancel',
+      stopped: 'Stopped.',
+      restart: 'Draw the pages',
     },
     de: {
       drop: 'PDF hier ablegen oder auswählen',
@@ -89,6 +93,10 @@
       page: 'Seite {n}',
       pickPage: 'Seite {n}, gewählt',
       board: 'Die Seiten des PDFs',
+      opening: '{name} wird geöffnet…',
+      cancel: 'Abbrechen',
+      stopped: 'Abgebrochen.',
+      restart: 'Seiten zeichnen',
     },
   });
 
@@ -100,7 +108,9 @@
   let opened = $state.raw<Opened | null>(null);
   let infos = $state.raw<PageInfo[]>([]);
   let problem = $state<{ kind: Problem; name: string } | null>(null);
-  let loading = $state(false);
+  /** The busy line while a file is read ("Opening letter.pdf…"), gone with the pages or a failure. */
+  let opening = $state('');
+  let opens = 0;
 
   let mode = $state<'all' | 'some'>('all');
   let picked = $state.raw<number[]>([]);
@@ -120,7 +130,8 @@
     const f = list[0];
     if (!f) return;
     problem = null;
-    loading = true;
+    const mine = ++opens;
+    opening = w('opening', { name: f.name });
     try {
       const next = await readPdf(f);
       const pages = await pageInfos(next.doc);
@@ -138,7 +149,7 @@
     } catch (error) {
       problem = { kind: problemOf(error), name: f.name };
     } finally {
-      loading = false;
+      if (mine === opens) opening = '';
     }
   }
 
@@ -183,6 +194,15 @@
   /** Drawn pages for the options in `cacheFor`; other options start it over. */
   const cache = new Map<number, Blob>();
   let cacheFor = '';
+  /** What the photos depend on: Cancel stops these, and any change starts again. */
+  const jobKey = $derived(`${thumbKey}|${dpi}|${format}|${shared.quality}|${shared.names}|${targets.join(',')}`);
+  /** The job Cancel stopped: kept stopped until an option changes or the pages are asked for again. */
+  let stoppedAt = $state<string | null>(null);
+  const stopped = $derived(stoppedAt !== null && stoppedAt === jobKey);
+
+  function cancel() {
+    stoppedAt = jobKey;
+  }
 
   $effect(() => {
     const doc = opened?.doc;
@@ -196,7 +216,7 @@
     const extension = ext;
     outputs = null;
     failed = null;
-    if (!doc || !list.length) {
+    if (!doc || !list.length || stopped) {
       progress = null;
       return;
     }
@@ -284,6 +304,7 @@
     {:else}
       <DropWell accept="application/pdf,.pdf" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
+    {#if opening}<p class="note" aria-live="polite">{opening}</p>{/if}
     {#if problem}<p class="note bad" role="alert">{w(problem.kind, { name: problem.name })}</p>{/if}
   </div>
 
@@ -366,9 +387,13 @@
               <span class="note">{outputs.length === 1 ? outputs[0].name : `${outputs[0].name} … ${outputs[outputs.length - 1].name}`}</span>
             {:else if failed !== null}
               <span class="note bad" role="alert">{w('drawFailed', { n: failed })}</span>
+            {:else if stopped}
+              <span class="note">{w('stopped')}</span>
+              <button type="button" class="btn small" onclick={() => (stoppedAt = null)}>{w('restart')}</button>
             {:else if progress}
               <span class="note" aria-live="polite">{w('drawing', { n: progress.done + 1, total: progress.total })}</span>
               <span class="bar" aria-hidden="true"><span style:width={`${(progress.done / progress.total) * 100}%`}></span></span>
+              <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
             {:else if !targets.length}
               <span class="note">{w('nonePicked')}</span>
             {/if}
@@ -378,7 +403,7 @@
     </dl>
 
     {#if opened}
-      <SaveButton {outputs} busy={!!progress || loading} {zipName} tool={tool.id} />
+      <SaveButton {outputs} busy={!!progress || !!opening} {zipName} tool={tool.id} />
       <NextTools items={nextItems} from={tool.id} prefer={['shrink', 'resize', 'blur']} />
     {/if}
   </div>
@@ -430,7 +455,7 @@
   /* Until its picture is drawn: the page's shape, empty. */
   .blank {
     height: 100%;
-    background: var(--card);
+    background: var(--paper);
     outline: 1px solid var(--rule);
   }
 

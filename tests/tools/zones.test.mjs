@@ -1,20 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { wall, offsetAt, zonedToUtc, offsetLabel, diffLabel, PLACES, placeById, placeForZone, search, strip, overlap, runs, status, zoneOk, usable } from '../../src/tools/zones/zones.ts';
-import { CITIES } from '../../src/tools/zones/cities.ts';
+import { wall, offsetAt, zonedToUtc, offsetLabel, diffLabel, strip, overlap, runs, status } from '../../src/tools/zones/zones.ts';
 
 const Z = (iso) => Date.parse(iso);
-const countries = (code) => (code ? [new Intl.DisplayNames(['en'], { type: 'region' }).of(code), new Intl.DisplayNames(['de'], { type: 'region' }).of(code)] : []);
-const zones = Intl.supportedValuesOf('timeZone');
-
-test('every city’s zone is one the browser knows, and every id is unique', () => {
-  assert.ok(CITIES.length >= 150, `${CITIES.length} cities`);
-  assert.equal(PLACES.length, CITIES.length, 'none left out');
-  for (const p of PLACES) assert.ok(zoneOk(p.zone), p.zone);
-  assert.equal(new Set(PLACES.map((p) => p.id)).size, PLACES.length);
-  for (const p of PLACES) assert.match(p.country, /^[A-Z]{2}$/, p.name.en);
-  assert.equal(usable('Not/AZone'), null);
-});
 
 test('offsets through daylight saving in Europe/Berlin', () => {
   assert.equal(offsetAt('Europe/Berlin', Z('2026-03-29T00:59:00Z')), 60);
@@ -77,40 +65,6 @@ test('labels', () => {
   assert.equal(diffLabel(-300), '−5 h');
   assert.equal(diffLabel(270), '+4:30 h');
   assert.equal(diffLabel(0), '±0 h');
-});
-
-test('search: cities in both languages, countries, any zone', () => {
-  const names = (q) => search(q, countries, zones).map((p) => p.name.en);
-  assert.equal(names('new y')[0], 'New York');
-  assert.equal(names('münchen')[0], 'Munich');
-  assert.equal(names('munchen')[0], 'Munich', 'without the umlaut');
-  assert.equal(names('Tokio')[0], 'Tokyo');
-  assert.equal(names('sao paulo')[0], 'São Paulo');
-  assert.ok(names('japan').includes('Tokyo'), 'by country');
-  assert.ok(names('Japan').includes('Osaka'));
-  assert.ok(names('vereinigte staaten').length > 0, 'by country in German');
-  const kol = search('Asia/Kolkata', countries, zones);
-  assert.ok(kol.some((p) => p.zone === 'Asia/Kolkata'));
-  const rare = search('ushuaia', countries, zones);
-  assert.equal(rare[0].id, 'tz:America/Argentina/Ushuaia', 'a zone with no city in the list');
-  assert.equal(rare[0].name.en, 'Ushuaia');
-  assert.ok(search('utc', countries, zones).some((p) => p.zone === 'UTC'));
-  assert.deepEqual(search('', countries, zones), []);
-  assert.deepEqual(search('xyzzy', countries, zones), []);
-  assert.ok(search('a', countries, zones).length <= 8);
-});
-
-test('places by id and for a zone', () => {
-  assert.equal(placeById('new-york').zone, 'America/New_York');
-  assert.equal(placeById('sao-paulo').name.en, 'São Paulo');
-  assert.equal(placeById('tz:America/Argentina/Ushuaia').name.en, 'Ushuaia');
-  assert.equal(placeById('tz:Nowhere/Land'), null);
-  assert.equal(placeById('atlantis'), null);
-  assert.equal(placeForZone('Europe/Berlin').name.en, 'Berlin', 'the city the zone is named after');
-  assert.equal(placeForZone('America/Detroit').name.en, 'Detroit');
-  assert.equal(placeForZone('Asia/Calcutta').name.en, 'New Delhi', 'an old name finds the cities');
-  assert.equal(search('calcutta', countries, zones).filter((p) => p.id.startsWith('tz:')).length, 0, 'no second Kolkata under its old name');
-  assert.equal(placeForZone('America/Argentina/Ushuaia').id, 'tz:America/Argentina/Ushuaia');
 });
 
 test('the strip: working hours there, on the home clock', () => {

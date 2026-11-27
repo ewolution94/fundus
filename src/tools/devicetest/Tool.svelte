@@ -10,6 +10,8 @@
   import { ChevronDown, Check as CheckIcon, TriangleAlert, SkipForward, ArrowRight } from '@lucide/svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
+  import { formatNumber } from '../../lib/numbers.ts';
+  import { shared } from '../../lib/settings.svelte.ts';
   import Screen from './Screen.svelte';
   import Touch from './Touch.svelte';
   import Keys from './Keys.svelte';
@@ -130,14 +132,14 @@
     const list: [string, string][] = [
       [w('screenFact'), w('screenValue', { w: screen.width, h: screen.height, dw: Math.round(screen.width * r), dh: Math.round(screen.height * r) })],
       [w('window'), `${win.w} × ${win.h} px`],
-      [w('ratio'), ratioText(r)],
+      [w('ratio'), ratioText(r, shared.decimal)],
       [w('touches'), navigator.maxTouchPoints ? String(navigator.maxTouchPoints) : w('noTouch')],
     ];
     const gamut = media('(color-gamut: rec2020)') ? 'Rec. 2020' : media('(color-gamut: p3)') ? 'Display P3' : 'sRGB';
     list.push([w('colours'), media('(dynamic-range: high)') ? `${gamut}, ${w('hdr')}` : gamut]);
     if (navigator.hardwareConcurrency) list.push([w('cores'), String(navigator.hardwareConcurrency)]);
     const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-    if (mem) list.push([w('memory'), w('atLeast', { n: mem })]);
+    if (mem) list.push([w('memory'), w('atLeast', { n: formatNumber(mem, shared.decimal) })]);
     return list;
   });
 

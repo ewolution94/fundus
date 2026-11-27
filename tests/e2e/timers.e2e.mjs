@@ -194,6 +194,32 @@ export default {
     assert.equal(await sw(page).locator('li').count(), 0);
   },
 
+  async 'Space starts and pauses the stopwatch, but not while a name is typed or a button has the focus'({ page, open, assert }) {
+    await hold(page);
+    await open('/timers');
+    await noon(page);
+    const shown = async () => (await sw(page).locator('.left').innerText()).trim();
+    await page.locator('h1').click();
+    await page.keyboard.press('Space');
+    await sw(page).getByRole('button', { name: 'Pause' }).waitFor();
+    await page.clock.runFor(2_000);
+    await page.keyboard.press('Space');
+    await sw(page).getByRole('button', { name: 'Resume' }).waitFor();
+    assert.equal(await shown(), '0:02.00');
+    assert.equal(await page.evaluate(() => scrollY), 0, 'the page didn’t scroll');
+    // A space in the name is the name's.
+    const name = page.getByLabel('Name', { exact: true });
+    await name.click();
+    await page.keyboard.type('Tea break');
+    assert.equal(await name.inputValue(), 'Tea break');
+    await sw(page).getByRole('button', { name: 'Resume' }).waitFor();
+    // A focused button takes its own Space: Reset resets, the stopwatch doesn't start.
+    await sw(page).getByRole('button', { name: 'Reset' }).focus();
+    await page.keyboard.press('Space');
+    assert.equal(await shown(), '0:00.00');
+    await sw(page).getByRole('button', { name: 'Start' }).waitFor();
+  },
+
   async 'the screen stays on, or it says why not'({ page, open, sees, assert }) {
     await hold(page);
     await open('/timers');

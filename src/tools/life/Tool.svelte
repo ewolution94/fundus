@@ -320,10 +320,7 @@
       </div>
       <div>
         <dt>{w('time')}</dt>
-        <dd class="time-row">
-          <input class="time-in" type="time" aria-label={w('time')} value={time} oninput={(e) => (time = e.currentTarget.value)} />
-          <small class="note">{w('timeHint')}</small>
-        </dd>
+        <dd><DateIn type="time" label={w('time')} value={time} hint={w('timeHint')} oninput={(v) => (time = v)} /></dd>
       </div>
       <div>
         <dt>{w('keepLabel')}</dt>
@@ -432,42 +429,6 @@
 </div>
 
 <style>
-  .time-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-  }
-
-  .time-in {
-    flex: 0 1 140px;
-    min-width: 0;
-    width: 140px;
-    min-height: 40px;
-    padding: 2px 0;
-    border: 0;
-    border-bottom: 2px solid var(--ink);
-    border-radius: 0;
-    background: none;
-    color: var(--ink);
-    font-family: var(--sans);
-    font-size: 20px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    outline: none;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-
-  .time-in:focus {
-    box-shadow: 0 3px 0 var(--mark);
-  }
-
-  .time-in::-webkit-date-and-time-value {
-    text-align: left;
-    min-height: 1.4em;
-  }
-
   .age {
     display: flex;
     flex-wrap: wrap;

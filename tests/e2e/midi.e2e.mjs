@@ -124,6 +124,26 @@ export default {
     assert.match(await page.locator('.time').innerText(), /Bar 3/);
   },
 
+  async 'Space plays and stops, from the ruler too; never while a lane is renamed'({ open, drop, page, assert }) {
+    await open('/midi-tracks');
+    await page.locator('h1').click();
+    await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(() => scrollY), 0, 'nothing to play: the page is left alone');
+    await drop('song.mid');
+    await page.getByRole('button', { name: 'Play', exact: true }).waitFor();
+    await page.getByRole('slider', { name: /Where Play starts/ }).focus();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Stop', exact: true }).waitFor();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Play', exact: true }).waitFor();
+    const name = page.locator('.lane input.name').first();
+    await name.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' 2');
+    assert.match(await name.inputValue(), / 2$/);
+    assert.equal(await page.getByRole('button', { name: 'Stop', exact: true }).count(), 0, 'typing a space plays nothing');
+  },
+
   async 'Solo plays one track; Keep none leaves nothing to save'({ open, drop, page, assert, sees }) {
     await open('/midi-tracks');
     await drop('song.mid');

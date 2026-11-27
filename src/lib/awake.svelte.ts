@@ -1,6 +1,7 @@
 // The screen kept on (Wake Lock) while a tool needs it, taken back when the page shows again, and full
 // screen where the browser has it for a page (not the iPhone: there a tool's stage covers the window
-// instead). Timers, the teleprompter and the flip clock use it.
+// instead). Used by Timers, Teleprompter, Flip clock, Ring light, Mirror, Spirit level, the Tuner
+// and Test a used device.
 
 export type AwakeNote = '' | 'on' | 'off' | 'denied';
 

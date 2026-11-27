@@ -348,8 +348,8 @@
 
     {#if opened}
       <SaveButton {outputs} busy={jobs.busy} tool={tool.id} />
-      <!-- Without its sound, only the video tools: the sound ones would find nothing. -->
-      <NextTools items={nextItems} from={tool.id} prefer={['vshrink', 'gif', 'audio']} max={o.mute || !opened.audio ? 2 : 4} />
+      <!-- The sound tools only for a result with sound: accepts() reads its tracks. -->
+      <NextTools items={nextItems} from={tool.id} prefer={['vshrink', 'gif', 'audio']} />
     {/if}
   </div>
 </div>

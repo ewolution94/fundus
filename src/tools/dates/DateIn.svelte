@@ -1,25 +1,34 @@
 <!--
   A date to pick: the browser's own date field (its picker on a phone), drawn as an underlined
   figure like NumIn, with a small Today beside it. The value is ISO ("2026-10-31") or empty.
+  `type="time"` is a time of day in the same look ("14:30"), as Time zones and Life in numbers
+  ask for one; `hint` is a short line beside the field ("If you know it").
 -->
 <script lang="ts">
   interface Props {
     value: string;
     label: string;
     oninput: (value: string) => void;
+    type?: 'date' | 'time';
     /** Today's ISO date for the Today button; none without it. */
     today?: string;
     todayLabel?: string;
+    hint?: string;
   }
 
-  let { value, label, oninput, today, todayLabel = 'Today' }: Props = $props();
+  let { value, label, oninput, type = 'date', today, todayLabel = 'Today', hint }: Props = $props();
 </script>
 
 <div class="date-row">
-  <input class="date-in" type="date" aria-label={label} min="0001-01-01" max="9999-12-31" {value} oninput={(e) => oninput(e.currentTarget.value)} />
+  {#if type === 'time'}
+    <input class="date-in time" type="time" aria-label={label} {value} oninput={(e) => oninput(e.currentTarget.value)} />
+  {:else}
+    <input class="date-in" type="date" aria-label={label} min="0001-01-01" max="9999-12-31" {value} oninput={(e) => oninput(e.currentTarget.value)} />
+  {/if}
   {#if today}
     <button type="button" class="btn small" disabled={value === today} onclick={() => oninput(today)}>{todayLabel}</button>
   {/if}
+  {#if hint}<small class="note">{hint}</small>{/if}
 </div>
 
 <style>
@@ -50,6 +59,10 @@
     outline: none;
     -webkit-appearance: none;
     appearance: none;
+  }
+
+  .date-in.time {
+    flex-basis: 140px;
   }
 
   .date-in:focus {

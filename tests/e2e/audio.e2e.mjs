@@ -64,6 +64,20 @@ function longMp3(minutes) {
 
 const near = (assert, value, expected, tolerance, what) => assert.ok(Math.abs(value - expected) <= tolerance, `${what}: ${value}, expected ${expected} ± ${tolerance}`);
 
+/** Every worker's answers held back a while (the MP3 encoder's): work long enough to cancel. */
+const slowWorker = (page, ms = 1000) =>
+  page.addInitScript((ms) => {
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      set onmessage(f) {
+        super.onmessage = f && ((e) => setTimeout(() => f.call(this, e), ms));
+      }
+      get onmessage() {
+        return super.onmessage;
+      }
+    };
+  }, ms);
+
 /** Waits for the trim to be drawn (the one file decoded). */
 const waveform = (page) => page.getByRole('slider', { name: 'Start of the part kept' }).waitFor();
 
@@ -222,6 +236,27 @@ export default {
     assert.equal(wavInfo(wav.bytes).riff, 'RIFF');
   },
 
+  async 'Cancel stops converting and keeps the file, without a failure; Convert it starts again'({ open, drop, page, save, assert, sees, shot }) {
+    await slowWorker(page);
+    await open('/convert-audio');
+    await drop('tone.wav');
+    const cancel = page.locator('dl.spec').getByRole('button', { name: 'Cancel', exact: true });
+    await cancel.waitFor();
+    await shot('converting-390', 390);
+    await cancel.click();
+    await sees('Stopped.');
+    await shot('stopped-390', 390);
+    await page.waitForTimeout(2500);
+    assert.ok(await page.locator('button.save').isDisabled(), 'nothing to save');
+    assert.equal(await page.locator('.note.bad').count(), 0, 'no failure');
+    assert.equal(await page.getByText('tone.wav').count() > 0, true, 'the file stays');
+    assert.equal(await page.getByRole('radio', { name: 'MP3', exact: true }).getAttribute('aria-checked'), 'true', 'the format stays');
+    await page.getByRole('button', { name: 'Convert it', exact: true }).click();
+    const out = await save({ timeout: 60_000 });
+    assert.equal(out.name, 'tone.mp3');
+    near(assert, mp3(out.bytes).seconds, 6, 0.15, 'seconds');
+  },
+
   async 'Play plays the part kept, then stops'({ open, drop, fill, page, assert }) {
     await open('/convert-audio');
     await drop('tone.wav');
@@ -280,6 +315,20 @@ export default {
     for (let i = 0; i < 600 && !asked.some(lame); i++) await page.waitForTimeout(100);
     assert.ok(workers.some((u) => /mp3\.worker/.test(u)), 'the worker started');
     assert.ok(asked.some(lame), 'LAME fetched');
+  },
+
+  async 'on the home a video is offered here only when it has sound'({ open, drop, page, assert, sees }) {
+    await open('/');
+    await drop('video-silent.mp4');
+    await sees('Cut its start and end');
+    assert.equal(await page.getByRole('link', { name: /Keep its sound as an MP3|How loud is its sound/ }).count(), 0, 'no sound tools for a silent video');
+    await open('/');
+    await drop('video-hd.mp4');
+    await sees('Cut its start and end');
+    await sees('How loud is its sound?');
+    await page.getByRole('link', { name: /Keep its sound as an MP3/ }).click();
+    await page.waitForSelector('main[data-ready]');
+    await sees('video-hd.mp4');
   },
 
   async 'fits a phone'({ open, drop, page, save, fitsPhone, shot }) {

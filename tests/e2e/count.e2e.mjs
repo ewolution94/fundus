@@ -63,6 +63,21 @@ export default {
     assert.equal(await val(page, 'Words').innerText(), '5');
   },
 
+  async 'a file from the home: opened with its line, or why not'({ open, drop, page, assert, sees }) {
+    await open('/');
+    await drop('notes.txt');
+    await page.locator('a[href="/count-words"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await sees('notes.txt opened');
+    assert.equal(await val(page, 'Words').innerText(), '23');
+    await open('/');
+    await drop('photo.png');
+    await page.locator('a[href="/count-words"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await page.getByRole('alert').filter({ hasText: 'photo.png isn’t a text file.' }).waitFor();
+    assert.equal(await page.getByLabel('Text', { exact: true }).inputValue(), '');
+  },
+
   async 'empty and cleared'({ open, fill, page, assert, shot }) {
     await open('/count-words');
     await shot('empty', 1280);

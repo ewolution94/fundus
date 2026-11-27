@@ -1,8 +1,9 @@
 // F-805 Mirror. In Chromium the fake camera: the front camera asked for, its picture playing mirrored
 // (the switch turns it round), Fill and Fit, the zoom (the fake camera has none of its own, so the
 // screen enlarges), the warm light frame, Freeze into a canvas in memory and back, the size it
-// delivers; the stream stopped by Stop, by a hidden page and by leaving; the settings kept and no
-// picture anywhere. A refused camera says so. WebKit has no camera headless: it says why. German; a phone.
+// delivers; the stream stopped by Stop, by a hidden page and by leaving; the screen kept on while the
+// camera is (a stubbed Wake Lock); the settings kept and no picture anywhere. A refused camera says so.
+// WebKit has no camera headless: it says why. German; a phone.
 
 import { lightRgb, css } from '../../src/tools/ringlight/ringlight.ts';
 
@@ -21,6 +22,30 @@ const watch = (page) =>
       return s;
     };
   });
+/** A Wake Lock that counts: asked, released, and the sentinels still held. */
+const wakeLock = (page) =>
+  page.addInitScript(() => {
+    window.__locks = { asked: 0, released: 0, held: [] };
+    const fake = {
+      request: async (type) => {
+        window.__locks.asked++;
+        const s = new EventTarget();
+        s.type = type;
+        s.released = false;
+        s.release = async () => {
+          if (s.released) return;
+          s.released = true;
+          window.__locks.released++;
+          window.__locks.held = window.__locks.held.filter((x) => x !== s);
+          s.dispatchEvent(new Event('release'));
+        };
+        window.__locks.held.push(s);
+        return s;
+      },
+    };
+    Object.defineProperty(Navigator.prototype, 'wakeLock', { get: () => fake, configurable: true });
+  });
+const locks = (page) => page.evaluate(() => ({ asked: window.__locks.asked, released: window.__locks.released, held: window.__locks.held.length }));
 const live = (page) => page.evaluate(() => window.__tracks.filter((t) => t.readyState === 'live').length);
 const playing = (page) => page.waitForFunction(() => {
   const v = document.querySelector('.glass video');
@@ -138,6 +163,48 @@ export default {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.glass'));
     assert.equal(await live(page), 0, 'left: ended');
+  },
+
+  async 'the screen stays on while the camera is on'({ page, open, assert, sees, engine }) {
+    await wakeLock(page);
+    await watch(page);
+    await open('/mirror');
+    await sees('The screen stays on while the mirror is on.');
+    assert.deepEqual(await locks(page), { asked: 0, released: 0, held: 0 }, 'not before the camera');
+    if (engine !== 'chromium') return;
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    await playing(page);
+    await page.waitForFunction(() => window.__locks.held.length === 1);
+    assert.deepEqual(await locks(page), { asked: 1, released: 0, held: 1 });
+    // Hidden: the camera stops and the lock goes; shown again, it isn't asked for again.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sees('The camera stopped while the page was hidden.');
+    await page.waitForTimeout(100);
+    assert.deepEqual(await locks(page), { asked: 1, released: 1, held: 0 });
+    await page.getByRole('button', { name: 'Start again' }).click();
+    await playing(page);
+    await page.waitForFunction(() => window.__locks.held.length === 1);
+    // Stop lets it go, and so does leaving.
+    await page.getByRole('button', { name: 'Stop the camera' }).click();
+    await page.waitForFunction(() => window.__locks.held.length === 0);
+    await page.getByRole('button', { name: 'Start the mirror' }).click();
+    await playing(page);
+    await page.waitForFunction(() => window.__locks.held.length === 1);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.glass') && window.__locks.held.length === 0);
+  },
+
+  async 'no Wake Lock: it says so'({ page, open, sees }) {
+    await page.addInitScript(() => {
+      delete Navigator.prototype.wakeLock;
+    });
+    await open('/mirror');
+    await sees('This browser can’t keep the screen on: keep it awake yourself.');
   },
 
   async 'a refused camera says so'({ page, open, assert, sees }) {

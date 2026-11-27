@@ -7,9 +7,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
+  import TextIn from '../../components/kit/TextIn.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
-  import { readText } from '../../lib/textfile.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { allStyles, plain, isFancy } from './fancy.ts';
 
@@ -19,7 +19,6 @@
     en: {
       text: 'Text',
       placeholder: 'Type or paste a name, a line, a word',
-      clear: 'Clear',
       sample: 'Your text',
       styles: 'In 16 styles',
       plain: 'Plain again',
@@ -47,7 +46,6 @@
     de: {
       text: 'Text',
       placeholder: 'Einen Namen, eine Zeile, ein Wort tippen oder einfügen',
-      clear: 'Leeren',
       sample: 'Dein Text',
       styles: 'In 16 Stilen',
       plain: 'Wieder normal',
@@ -76,13 +74,10 @@
 
   let text = $state('');
 
-  // What came from the home or another tool: a text, or a .txt.
+  // What came from the home or another tool: a text, or a .txt (the box opens it as if dropped on it).
   const given = untrack(() => texts(items));
   if (given.length) text = given.join('\n\n');
-  else {
-    const file = untrack(() => files(items))[0];
-    if (file) void readText(file).then((r) => 'text' in r && (text = r.text));
-  }
+  const handed = given.length ? undefined : untrack(() => files(items))[0];
 
   const fancy = $derived(isFancy(text));
   const plainText = $derived(fancy ? plain(text) : '');
@@ -94,11 +89,7 @@
 
 <div class="cols">
   <div class="stack compose">
-    <div class="h">
-      <label for="fancy-text">{w('text')}</label>
-      {#if text}<em><button type="button" class="link clear" onclick={() => (text = '')}>{w('clear')}</button></em>{/if}
-    </div>
-    <textarea id="fancy-text" class="field" rows="3" spellcheck="false" placeholder={w('placeholder')} value={text} oninput={(e) => (text = e.currentTarget.value)}></textarea>
+    <TextIn id="fancy-text" label={w('text')} value={text} rows={3} placeholder={w('placeholder')} file={handed} oninput={(v) => (text = v)} />
     <p class="note">{w('note')}</p>
   </div>
 
@@ -124,24 +115,8 @@
 </div>
 
 <style>
-  .h label {
-    min-width: 0;
-  }
-
-  /* 40 px to tap, without making the heading taller. */
-  .h .clear {
-    font-size: 13px;
-    text-transform: none;
-    letter-spacing: 0;
-    padding: 11px 0;
-    margin: -11px 0;
-  }
-
-  textarea {
-    font-family: var(--sans);
-  }
-
-  textarea.field {
+  /* A name or a line: the box is shorter than a text tool's. */
+  .compose :global(textarea.field) {
     min-height: 96px;
   }
 

@@ -1,6 +1,7 @@
 <!--
   One line of a receipt: what it is, a dotted leader, the value in mono, and Copy. `hl` puts the
-  value under the highlighter (the answer), `total` sets the line heavier.
+  value under the highlighter (the answer), `total` sets the line heavier. `wrap` lets a long value
+  (a CSS colour code) break inside its line, a size smaller on a phone, instead of running off it.
 -->
 <script lang="ts">
   import CopyButton from './CopyButton.svelte';
@@ -12,13 +13,14 @@
     copy?: string | null;
     hl?: boolean;
     total?: boolean;
+    wrap?: boolean;
   }
 
-  let { label, value, copy, hl = false, total = false }: Props = $props();
+  let { label, value, copy, hl = false, total = false, wrap = false }: Props = $props();
 </script>
 
 <!-- `answer`, not `hl`: the global .hl draws the highlighter across the whole box. -->
-<div class="line" class:answer={hl} class:total>
+<div class="line" class:answer={hl} class:total class:wrap>
   <span class="lab">{label}</span>
   <span class="lead" aria-hidden="true"></span>
   <span class="val">{value}</span>
@@ -56,6 +58,17 @@
     font-size: 15px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  .wrap .val {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 419px) {
+    .wrap .val {
+      font-size: 13px;
+    }
   }
 
   .answer .val {

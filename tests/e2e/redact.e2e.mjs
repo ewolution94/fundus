@@ -6,7 +6,7 @@
 
 import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { textOf } from './booklet.e2e.mjs';
-import { samples } from './pdfimg.e2e.mjs';
+import { samples, opensWithBusyLine, paperInDark } from './pdfimg.e2e.mjs';
 
 /** The picture a rebuilt page is: its JPEG bytes and pixel size. */
 async function pictureOf(bytes, n) {
@@ -178,6 +178,46 @@ export default {
     await ready(page);
     const out = await save();
     assert.equal((await PDFDocument.load(out.bytes)).getPageCount(), 1);
+  },
+
+  async 'Cancel stops the rebuild, keeps the PDF and the boxes; Redact it, or a change, goes on'(t) {
+    const { open, drop, choose, assert, page, sees, shot, fitsPhone } = t;
+    await samples(t);
+    await open('/redact-a-pdf');
+    await choose('Pictures', '300 dpi');
+    await drop('pdf-long.pdf');
+    await find(page, 'Long');
+    await sees('40 of 40 blacked out');
+    await page.getByText(/Rebuilding page \d+ of 40/).waitFor();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByText(/Rebuilding page/).count(), 0, 'nothing is rebuilt after Cancel');
+    assert.equal(await page.getByRole('alert').count(), 0, 'Cancel is no failure');
+    assert.equal(await page.locator('button.save').isDisabled(), true);
+    await sees('40 of 40 blacked out');
+    assert.equal(await page.getByRole('radio', { name: '300 dpi' }).getAttribute('aria-checked'), 'true');
+    await shot('stopped-1280', 1280);
+    await fitsPhone();
+    // Asked again, it goes on, and stops again.
+    await page.getByRole('button', { name: 'Redact it', exact: true }).click();
+    await page.getByText(/Rebuilding page \d+ of 40/).waitFor();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    // A box turned off is a change: it starts again by itself.
+    await page.locator('.term summary b').click();
+    await page.getByRole('switch', { name: /^Page 1\b/ }).click();
+    await sees('39 of 40 blacked out');
+    await page.getByText(/Rebuilding page \d+ of 39/).waitFor();
+  },
+
+  async 'while the PDF is read it says so; the pages, or the failure, take the line’s place; the pages stay paper in the dark'(t) {
+    const { open, page, assert } = t;
+    await open('/redact-a-pdf');
+    await opensWithBusyLine(t, 'pdf4-personal.pdf', '.pages .paper');
+    const { paper, ground } = await paperInDark(page, '.paper');
+    assert.equal(paper, 'rgb(255, 255, 255)');
+    assert.notEqual(ground, paper);
   },
 
   async 'not a PDF, a locked one, one protected against changes: each says so'(t) {

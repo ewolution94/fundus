@@ -25,8 +25,22 @@ export function sniff(head: Uint8Array): Kind {
 }
 
 /** The kind of a File, reading only its first bytes. */
-export async function kindOf(file: Blob): Promise<Kind> {
-  return sniff(new Uint8Array(await file.slice(0, 1024).arrayBuffer()));
+// One read per file: NextTools asks for every tool's `accepts` at once, and each read cut off by a
+// page that's leaving shows up as a page error in WebKit.
+const kinds = new WeakMap<Blob, Promise<Kind>>();
+
+export function kindOf(file: Blob): Promise<Kind> {
+  let kind = kinds.get(file);
+  if (!kind) {
+    kind = file
+      .slice(0, 1024)
+      .arrayBuffer()
+      .then((bytes) => sniff(new Uint8Array(bytes)));
+    // A failed read isn't kept: the next ask tries again.
+    kind.catch(() => kinds.delete(file));
+    kinds.set(file, kind);
+  }
+  return kind;
 }
 
 export const MIME: Record<Exclude<Kind, 'other'>, string> = {

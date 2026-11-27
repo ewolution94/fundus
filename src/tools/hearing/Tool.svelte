@@ -13,6 +13,7 @@
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { unlockAudio } from '../../lib/sound.ts';
+  import { space } from '../../lib/space.ts';
   import { parseNumber, formatNumber } from '../../lib/numbers.ts';
   import type { Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
@@ -62,7 +63,7 @@
       again: 'Test again',
       gone: 'Gone',
       goneHint: 'Tap Gone, or press Space, the moment you can’t hear it.',
-      startHint: 'The tone starts at 2,000 Hz and climbs. Three runs per ear.',
+      startHint: 'The tone starts at {hz} and climbs. Three runs per ear.',
       runOf: 'Run {n} of {total}',
       results: 'Results',
       resultsNote: 'the middle of three runs',
@@ -95,10 +96,10 @@
       presets: 'Presets',
       a440: 'A 440 Hz',
       k1: '1 kHz',
-      mosquito: 'Mosquito 17.4 kHz',
+      mosquito: 'Mosquito {k} kHz',
       play: 'Play',
       stop: 'Stop',
-      range: 'From 20 to 20,000 Hz.',
+      range: 'From {min} to {max} Hz.',
       toneNote: 'Use headphones at a low volume. High tones may be beyond your speakers.',
     },
     de: {
@@ -116,7 +117,7 @@
       again: 'Noch mal testen',
       gone: 'Weg',
       goneHint: 'Tipp auf Weg oder drück die Leertaste, sobald du ihn nicht mehr hörst.',
-      startHint: 'Der Ton beginnt bei 2.000 Hz und steigt. Drei Läufe pro Ohr.',
+      startHint: 'Der Ton beginnt bei {hz} und steigt. Drei Läufe pro Ohr.',
       runOf: 'Lauf {n} von {total}',
       results: 'Ergebnisse',
       resultsNote: 'die Mitte aus drei Läufen',
@@ -144,10 +145,10 @@
       presets: 'Vorlagen',
       a440: 'Kammerton A 440 Hz',
       k1: '1 kHz',
-      mosquito: 'Mosquito 17,4 kHz',
+      mosquito: 'Mosquito {k} kHz',
       play: 'Abspielen',
       stop: 'Stopp',
-      range: 'Von 20 bis 20.000 Hz.',
+      range: 'Von {min} bis {max} Hz.',
       toneNote: 'Nimm Kopfhörer und stell sie leise. Hohe Töne schaffen Lautsprecher oft nicht.',
     },
   });
@@ -176,14 +177,12 @@
   let span = 0;
   let lag = 0;
   let frame = 0;
-  // A Space that said "Gone" mustn't also press the button it leaves focused.
-  let spaceHeld = false;
 
   const done = $derived(runs[o.ear].length);
   const startLabel = $derived(done >= RUNS ? w('again') : done === 0 ? w('start') : w('startRun', { n: done + 1, total: RUNS }));
 
   async function start() {
-    if (phase !== 'idle' || spaceHeld) return;
+    if (phase !== 'idle') return;
     problem = '';
     const ctx = unlockAudio({ playback: true });
     if (!ctx) {
@@ -256,28 +255,8 @@
     live = START_HZ;
   }
 
-  // Space says "Gone" while a run plays.
-  $effect(() => {
-    if (o.mode !== 'test') return;
-    const isSpace = (e: KeyboardEvent) => e.code === 'Space' || e.key === ' ';
-    const down = (e: KeyboardEvent) => {
-      if (!isSpace(e) || phase !== 'running') return;
-      e.preventDefault();
-      spaceHeld = true;
-      gone();
-    };
-    const up = (e: KeyboardEvent) => {
-      if (!isSpace(e) || !spaceHeld) return;
-      e.preventDefault();
-      setTimeout(() => (spaceHeld = false));
-    };
-    addEventListener('keydown', down);
-    addEventListener('keyup', up);
-    return () => {
-      removeEventListener('keydown', down);
-      removeEventListener('keyup', up);
-    };
-  });
+  // Space starts a run and says "Gone" while it plays; with tones, it plays and stops the tone.
+  $effect(() => space(o.mode === 'test' ? () => (phase === 'running' ? gone() : void start()) : () => (playing ? stopTone() : play())));
 
   const EARS: Ear[] = ['left', 'right', 'both'];
   const results = $derived(EARS.filter((e) => runs[e].length).map((e) => ({ ear: e, runs: runs[e], result: resultOf(runs[e]) })));
@@ -398,10 +377,11 @@
           class:ink={phase !== 'running'}
           class:gone={phase === 'running'}
           disabled={phase === 'starting'}
+          aria-keyshortcuts="Space"
           onclick={() => (phase === 'running' ? gone() : start())}>{phase === 'running' ? w('gone') : startLabel}</button
         >
         <p class="note" aria-live="polite">
-          {#if phase === 'running'}{w('runOf', { n: done + 1, total: RUNS })} · {w('goneHint')}{:else}{w('startHint')}{/if}
+          {#if phase === 'running'}{w('runOf', { n: done + 1, total: RUNS })} · {w('goneHint')}{:else}{w('startHint', { hz: hzText(START_HZ) })}{/if}
         </p>
         {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
         {#if panless}<p class="note">{w('noPan')}</p>{/if}
@@ -495,14 +475,14 @@
                 value={hzToSlider(hz)}
                 oninput={(e) => setHz(sliderToHz(Number(e.currentTarget.value)))}
               />
-              {#if !typedOk}<span class="note bad" role="alert">{w('range')}</span>{/if}
+              {#if !typedOk}<span class="note bad" role="alert">{w('range', { min: formatNumber(TONE_MIN, mark), max: formatNumber(TONE_MAX, mark) })}</span>{/if}
             </dd>
           </div>
           <div>
             <dt>{w('presets')}</dt>
             <dd class="presets">
               {#each PRESETS as p (p.id)}
-                <button type="button" class="btn small" aria-pressed={Math.round(hz) === p.hz} onclick={() => setHz(p.hz)}>{w(p.id)}</button>
+                <button type="button" class="btn small" aria-pressed={Math.round(hz) === p.hz} onclick={() => setHz(p.hz)}>{w(p.id, { k: formatNumber(p.hz / 1000, mark, { max: 1 }) })}</button>
               {/each}
             </dd>
           </div>
@@ -538,7 +518,7 @@
           <span class="figure" data-tone={hz}>{@render figure(formatNumber(tidyHz(hz), mark, { max: 1 }))}</span>
           <span class="unit">Hz</span>
         </div>
-        <button type="button" class="btn main ink" aria-pressed={playing} onclick={() => (playing ? stopTone() : play())}>
+        <button type="button" class="btn main ink" aria-pressed={playing} aria-keyshortcuts="Space" onclick={() => (playing ? stopTone() : play())}>
           {#if playing}<Square aria-hidden="true" />{w('stop')}{:else}<Play aria-hidden="true" />{w('play')}{/if}
         </button>
         {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
@@ -597,25 +577,11 @@
     font-weight: 700;
   }
 
-  .main {
-    width: 100%;
-    min-height: 64px;
-    font-size: 20px;
-    font-weight: 800;
-  }
-
-  .main :global(svg) {
-    width: 20px;
-    height: 20px;
-  }
-
   /* "Gone": the one thing to press, under the highlighter. */
   .main.gone {
     background: var(--mark);
     color: var(--mark-ink);
     border-color: var(--ink);
-    min-height: 96px;
-    font-size: 28px;
   }
 
   .vol {
@@ -628,44 +594,6 @@
     flex: none;
     min-width: 5ch;
     text-align: right;
-  }
-
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    margin: 0;
-    background: transparent;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -9px;
-    background: var(--card);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    background: var(--card);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
   }
 
   .presets {

@@ -4,7 +4,7 @@
 
 import { fileURLToPath } from 'node:url';
 import { PDFDocument, PDFArray, decodePDFRawStream } from 'pdf-lib';
-import { samples } from './pdfimg.e2e.mjs';
+import { samples, opensWithBusyLine, paperInDark } from './pdfimg.e2e.mjs';
 
 const fonts = fileURLToPath(new URL('../../node_modules/pdfjs-dist/standard_fonts/', import.meta.url));
 
@@ -188,6 +188,15 @@ export default {
     await page.getByRole('link', { name: /Booklet/ }).first().click();
     await page.waitForSelector('main[data-tool="booklet"][data-ready]');
     await page.locator('.side').nth(3).waitFor();
+  },
+
+  async 'while the PDF is read it says so; the sheets, or the failure, take the line’s place; the sheets stay paper in the dark'(t) {
+    const { open, page, assert } = t;
+    await open('/make-a-booklet');
+    await opensWithBusyLine(t, 'letter.pdf', '.sides .side');
+    const { paper, ground } = await paperInDark(page, '.side');
+    assert.equal(paper, 'rgb(255, 255, 255)');
+    assert.notEqual(ground, paper, 'the page around it is dark');
   },
 
   async 'dark, at both widths'({ open, drop, page, shot }) {

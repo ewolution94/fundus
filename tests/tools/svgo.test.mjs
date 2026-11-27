@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULTS, config, run, looksLikeSvg, utf8Size, saved, dataUriUrl, dataUriBase64 } from '../../src/tools/svgo/svgo.ts';
+import { DEFAULTS, config, run, looksLikeSvg, utf8Size, saved, idsKept, dataUriUrl, dataUriBase64 } from '../../src/tools/svgo/svgo.ts';
 
 // An editor's file in miniature: a declaration, a comment, metadata, long decimals, unused ids and
 // defs, a colour in rgb(), a title and a description, a size.
@@ -59,6 +59,29 @@ test('each switch does its one thing', () => {
   const pretty = run(MESSY, { ...DEFAULTS, pretty: true }).data;
   assert.ok(pretty.split('\n').length > 5 && pretty.includes('\n  <'));
   assert.ok(pretty.endsWith('\n'));
+});
+
+test('ids and a stylesheet: inlined first, then shortened; a stylesheet that stays keeps them', () => {
+  const ids = '<defs><circle id="the-dot" r="3"/></defs><use href="#the-dot" x="5"/><rect id="unused-id" width="5" height="5"/>';
+  const svg = (style, shapes = '<rect class="a" width="5" height="5"/>') => `<svg xmlns="http://www.w3.org/2000/svg"><style>${style}</style>${shapes}${ids}</svg>`;
+  // Every rule moves onto its element, the <style> goes before cleanupIds runs: the ids are shortened.
+  const inlined = run(svg('.a{fill:red}'), DEFAULTS).data;
+  assert.doesNotMatch(inlined, /<style|the-dot|unused-id/);
+  assert.match(inlined, /<circle id="a" r="3"\/>.*href="#a"/);
+  assert.equal(idsKept(inlined, DEFAULTS), false);
+  // What can't move (a :hover, a media query, a class on several elements) keeps the stylesheet,
+  // and SVGO keeps every id, as it may be looked up there: the tool says so.
+  for (const kept of [svg('.a:hover{fill:red}'), svg('@media (prefers-color-scheme:dark){.a{fill:#fff}}'), svg('.a{fill:red}', '<rect class="a" width="5" height="5"/><circle class="a" cx="20" r="4"/>')]) {
+    const data = run(kept, DEFAULTS).data;
+    assert.match(data, /<style>/);
+    assert.match(data, /id="the-dot"/);
+    assert.equal(idsKept(data, DEFAULTS), true, data);
+    assert.equal(idsKept(data, { ...DEFAULTS, cleanupIds: false }), false, 'not when ids are kept on purpose');
+  }
+  // With Styles onto the elements off, the block stays and so do the ids.
+  assert.equal(idsKept(run(svg('.a{fill:red}'), { ...DEFAULTS, inlineStyles: false }).data, DEFAULTS), true);
+  // No ids left, nothing to say.
+  assert.equal(idsKept('<svg xmlns="http://www.w3.org/2000/svg"><style>.a:hover{fill:red}</style><path class="a" d="M0 0h5v5H0z"/></svg>', DEFAULTS), false);
 });
 
 test('the config: the preset with overrides, nothing that takes the viewBox', () => {

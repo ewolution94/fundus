@@ -311,7 +311,7 @@ export const TOOLS = [
     gives: { en: 'What hides · clean text', de: 'Was sich versteckt · sauberer Text' },
     words: ['unsichtbar', 'invisible', 'hidden', 'versteckt', 'zero width', 'nullbreite', 'leerzeichen', 'space', 'nbsp', 'geschütztes leerzeichen', 'bom', 'zeichen', 'characters', 'unicode', 'kyrillisch', 'cyrillic', 'homoglyph', 'doppelgänger', 'iban', 'weird', 'komisch'],
     accepts: ['invisible', 'text'],
-    shared: [],
+    shared: ['names'],
   },
   {
     id: 'prompter', chip: 'text', no: 308, path: 'teleprompter',

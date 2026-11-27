@@ -9,12 +9,15 @@
   import { X } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import SharedNote from '../../components/kit/SharedNote.svelte';
+  import PlaceIn from '../../components/kit/PlaceIn.svelte';
+  import DateIn from '../dates/DateIn.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
-  import { wall, offsetAt, zonedToUtc, offsetLabel, diffLabel, placeById, placeForZone, search, strip, overlap, runs, status, usable, type Place, type Status, type Hour } from './zones.ts';
+  import { placeById, placeForZone, usable, countryIn, type Place } from '../../lib/places.ts';
+  import { wall, offsetAt, zonedToUtc, offsetLabel, diffLabel, strip, overlap, runs, status, type Status, type Hour } from './zones.ts';
 
   let { items }: { tool: Tool; items: Item[] } = $props();
 
@@ -26,8 +29,6 @@
       add: 'Add',
       addLabel: 'Add a place',
       placeholder: 'City, country or zone',
-      foundLabel: 'Places found',
-      noMatch: 'No place or zone called “{q}”.',
       date: 'Date',
       time: 'Time',
       timeAt: 'Time at home',
@@ -58,8 +59,6 @@
       add: 'Dazu',
       addLabel: 'Ort hinzufügen',
       placeholder: 'Stadt, Land oder Zone',
-      foundLabel: 'Gefundene Orte',
-      noMatch: 'Kein Ort und keine Zone namens „{q}“.',
       date: 'Datum',
       time: 'Uhrzeit',
       timeAt: 'Uhrzeit zu Hause',
@@ -87,6 +86,11 @@
 
   // Which places and whether it's now or a picked time are kept; the picked time is not.
   const o = remember('zones', { mode: 'now' as 'now' | 'pick', places: [] as string[] });
+  // A place kept under an old id ("new-delhi") is kept under its own from now on.
+  untrack(() => {
+    const ids = o.places.map((id) => placeById(id)?.id ?? id);
+    if (ids.some((id, i) => id !== o.places[i])) o.places = ids;
+  });
 
   const lang = $derived(locale());
   const home = $derived(usable(shared.homeZone) ?? 'UTC');
@@ -145,34 +149,10 @@
   const timeIn = (t: number, zone: string) => new Intl.DateTimeFormat(intl, { hour: twelve ? 'numeric' : '2-digit', minute: '2-digit', timeZone: zone }).format(t);
   const weekdayIn = (t: number, zone: string) => new Intl.DateTimeFormat(intl, { weekday: 'short', timeZone: zone }).format(t);
 
-  const countryName = $derived.by(() => {
-    const names = (l: string) => {
-      try {
-        return new Intl.DisplayNames([l], { type: 'region' });
-      } catch {
-        return null;
-      }
-    };
-    const en = names('en');
-    const de = names('de');
-    return (code: string) => (code ? [en?.of(code) ?? code, de?.of(code) ?? code] : []);
-  });
-  const country = (p: Place) => (p.country ? countryName(p.country)[lang === 'de' ? 1 : 0] : p.zone);
-
-  const allZones = (() => {
-    try {
-      return (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf('timeZone');
-    } catch {
-      return [] as string[];
-    }
-  })();
-
-  let query = $state('');
-  const found = $derived(search(query, countryName, allZones));
+  const country = (p: Place) => (p.country ? countryIn(p.country, lang) : p.zone);
 
   function addPlace(p: Place) {
     if (!o.places.includes(p.id) && p.id !== homePlace.id) o.places = [...o.places, p.id];
-    query = '';
   }
 
   function removePlace(id: string) {
@@ -227,13 +207,6 @@
     pickTime = `${pad(r[0])}:00`;
     o.mode = 'pick';
   }
-
-  function keys(e: KeyboardEvent) {
-    if (e.key === 'Enter' && found.length) {
-      e.preventDefault();
-      addPlace(found[0]);
-    } else if (e.key === 'Escape') query = '';
-  }
 </script>
 
 <div class="zones">
@@ -252,46 +225,19 @@
     <dl class="spec">
       <div>
         <dt>{w('add')}</dt>
-        <dd class="finder">
-          <input
-            class="field"
-            type="text"
-            enterkeyhint="done"
-            autocomplete="off"
-            spellcheck="false"
-            aria-label={w('addLabel')}
-            placeholder={w('placeholder')}
-            value={query}
-            oninput={(e) => (query = e.currentTarget.value)}
-            onkeydown={keys}
-          />
-          {#if query.trim()}
-            {#if found.length}
-              <ul class="found" aria-label={w('foundLabel')}>
-                {#each found as p (p.id)}
-                  <li>
-                    <button type="button" onclick={() => addPlace(p)}>
-                      <b>{p.name[lang]}</b>
-                      <small>{p.country ? `${country(p)} · ` : ''}{offsetLabel(offsetAt(p.zone, at))}</small>
-                    </button>
-                  </li>
-                {/each}
-              </ul>
-            {:else}
-              <span class="note">{w('noMatch', { q: query.trim() })}</span>
-            {/if}
-          {/if}
+        <dd>
+          <PlaceIn zones label={w('addLabel')} placeholder={w('placeholder')} meta={(p) => `${p.country ? `${country(p)} · ` : ''}${offsetLabel(offsetAt(p.zone, at))}`} onpick={addPlace} />
         </dd>
       </div>
       {#if o.mode === 'pick'}
         <div>
           <dt>{w('date')}</dt>
-          <dd><input class="when" type="date" aria-label={w('date')} value={pickDate} oninput={(e) => (pickDate = e.currentTarget.value)} /></dd>
+          <dd><DateIn label={w('date')} value={pickDate} oninput={(v) => (pickDate = v)} /></dd>
         </div>
         <div>
           <dt>{w('timeAt')}</dt>
           <dd>
-            <input class="when" type="time" aria-label={w('timeAt')} value={pickTime} oninput={(e) => (pickTime = e.currentTarget.value)} />
+            <DateIn type="time" label={w('timeAt')} value={pickTime} oninput={(v) => (pickTime = v)} />
             {#if !Number.isFinite(picked)}<span class="note bad" role="alert">{w('badTime')}</span>{/if}
           </dd>
         </div>
@@ -362,79 +308,6 @@
   .zones {
     display: grid;
     gap: 18px;
-  }
-
-  .finder {
-    width: 100%;
-  }
-
-  .finder .field {
-    max-width: 360px;
-  }
-
-  .found {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    max-width: 360px;
-    border: 1.5px solid var(--ink);
-    background: var(--card);
-  }
-
-  .found li + li {
-    border-top: 1px solid var(--rule);
-  }
-
-  .found button {
-    display: grid;
-    width: 100%;
-    min-height: 44px;
-    padding: 6px 10px;
-    text-align: left;
-  }
-
-  .found b {
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .found small {
-    font-size: 12px;
-    color: var(--ink-2);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .found button:hover {
-      background: var(--sunk);
-    }
-  }
-
-  .when {
-    min-height: 40px;
-    padding: 2px 0;
-    border: 0;
-    border-bottom: 2px solid var(--ink);
-    border-radius: 0;
-    background: none;
-    color: var(--ink);
-    font-size: 20px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    outline: none;
-    -webkit-appearance: none;
-    appearance: none;
-    max-width: 230px;
-    width: 100%;
-  }
-
-  .when:focus {
-    box-shadow: 0 3px 0 var(--mark);
-  }
-
-  .when::-webkit-date-and-time-value {
-    text-align: left;
-    min-height: 1.4em;
   }
 
   .rows {

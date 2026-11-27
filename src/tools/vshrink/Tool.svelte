@@ -73,7 +73,7 @@
       fallback: 'This browser can’t write H.264: it saves {codec}, which some players can’t play.',
       noAudioEncoder: 'This browser can’t encode sound: the video is saved without it.',
       failed: 'Couldn’t shrink {name}.',
-      typeTarget: 'Type a size in MB, like 8 or 19,5.',
+      typeTarget: 'Type a size in MB, like {a} or {b}.',
     },
     de: {
       drop: 'Video hier ablegen oder auswählen',
@@ -115,7 +115,7 @@
       fallback: 'Dieser Browser kann kein H.264 schreiben: er speichert {codec}, das manche Player nicht abspielen.',
       noAudioEncoder: 'Dieser Browser kann keinen Ton kodieren: das Video wird ohne gespeichert.',
       failed: '{name} ließ sich nicht verkleinern.',
-      typeTarget: 'Gib eine Größe in MB ein, etwa 8 oder 19,5.',
+      typeTarget: 'Gib eine Größe in MB ein, etwa {a} oder {b}.',
     },
   });
 
@@ -124,6 +124,7 @@
   // The target, the size and the sound are kept; the video is not.
   const o = remember('vshrink', { target: '25' as Choice, own: '', height: 'auto' as Asked, mute: false });
   const mark = $derived(shared.decimal);
+  const example = $derived({ a: formatNumber(8, mark), b: formatNumber(19.5, mark, { max: 1 }) });
 
   /** What shrinking made. */
   interface Made {
@@ -347,7 +348,7 @@
           />
           {#if o.target === 'own'}
             <NumIn value={o.own} label={w('ownLabel')} unit="MB" size="mid" width="160px" oninput={(v) => (o.own = v)} />
-            {#if o.own.trim() && !Number.isFinite(targetMb)}<span class="note bad">{w('typeTarget')}</span>{/if}
+            {#if o.own.trim() && !Number.isFinite(targetMb)}<span class="note bad" role="alert">{w('typeTarget', example)}</span>{/if}
           {/if}
         </dd>
       </div>
@@ -402,7 +403,7 @@
           <dt>{w('result')}</dt>
           <dd>
             {#if !Number.isFinite(target)}
-              <span class="note">{w('typeTarget')}</span>
+              <span class="note">{w('typeTarget', example)}</span>
             {:else if already}
               <span class="note">{w('already', { size: formatBytes(opened.file.size, mark), target: targetText })}</span>
             {:else if plan?.tooSmall}
@@ -432,8 +433,8 @@
 
     {#if opened}
       <SaveButton {outputs} busy={jobs.busy} tool={tool.id} />
-      <!-- Without its sound, only the video tools: the sound ones would find nothing. -->
-      <NextTools items={nextItems} from={tool.id} prefer={['trim', 'gif', 'audio']} max={o.mute || !opened.audio ? 2 : 4} />
+      <!-- The sound tools only for a result with sound: accepts() reads its tracks. -->
+      <NextTools items={nextItems} from={tool.id} prefer={['trim', 'gif', 'audio']} />
     {/if}
   </div>
 </div>

@@ -123,6 +123,28 @@ export default {
     assert.equal(text, 'Right: the top this device plays', 'two of three reached the top');
   },
 
+  async 'Space from the page: it starts a run and says Gone; with tones it plays and stops'({ page, open, choose, assert }) {
+    await startClock(page);
+    await open('/hearing-test');
+    await hold(page);
+    await page.locator('h1').click();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Gone' }).waitFor();
+    await page.clock.runFor(3000);
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Start run 2 of 3' }).waitFor();
+    const one = await runs(page, 'both');
+    assert.equal(one.length, 1);
+    assert.ok(one[0] > 2000 && one[0] < 4000, `${one[0]}`);
+    await choose('Mode', 'Tones');
+    await page.locator('h1').click();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Stop', exact: true }).waitFor();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Play', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => scrollY), 0, 'the page didn’t scroll');
+  },
+
   async 'the sound stops when the page is hidden'({ page, open, assert }) {
     await startClock(page);
     await open('/hearing-test');
@@ -176,14 +198,26 @@ export default {
     assert.equal(await page.getByRole('radio', { name: 'Square' }).getAttribute('aria-checked'), 'true');
   },
 
-  async 'German'({ page, open, choose, assert, sees, shot }) {
+  async 'German'({ page, open, choose, assert, sees, shot, fill }) {
     await page.addInitScript(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));
     await open('/hearing-test');
     await sees('Das ist kein medizinischer Test');
     await choose('Modus', 'Töne');
     await page.getByRole('button', { name: 'Mosquito 17,4 kHz' }).click();
     assert.equal(await page.locator('[data-tone]').innerText(), '17.400');
+    await fill('Frequenz', '30000');
+    await sees('Von 20 bis 20.000 Hz.');
     await shot('tones-de-390', 390);
+    await choose('Modus', 'Test');
+    await sees('Der Ton beginnt bei 2.000 Hz und steigt.');
+  },
+
+  async 'numbers follow the decimal setting in English too'({ page, open, choose, sees }) {
+    await page.addInitScript(() => localStorage.setItem('fundus:shared', JSON.stringify({ decimal: 'comma' })));
+    await open('/hearing-test');
+    await sees('The tone starts at 2.000 Hz and climbs.');
+    await choose('Mode', 'Tones');
+    await page.getByRole('button', { name: 'Mosquito 17,4 kHz' }).waitFor();
   },
 
   async 'fits a phone'({ page, open, choose, fitsPhone }) {

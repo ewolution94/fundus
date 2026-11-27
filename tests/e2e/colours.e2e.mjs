@@ -1,7 +1,7 @@
 // F-403 Colours: a typed colour in every code, a pick from a photo (tap and arrow keys), the
 // contrast against white, black or a typed colour, a colour from the home, nothing kept.
 
-const line = (page, label) => page.locator(`.code-row:has(.lab:text-is("${label}")) .val`);
+const line = (page, label) => page.locator(`.line:has(.lab:text-is("${label}")) .val`);
 
 export default {
   async 'a typed colour in every code'({ open, fill, assert, page, sees, shot }) {
@@ -42,7 +42,7 @@ export default {
   async 'Copy puts the code on the clipboard'({ open, fill, page, assert, clipboard, engine }) {
     await open('/colours');
     await fill('Colour', 'gold');
-    await page.locator('.code-row:has(.lab:text-is("RGB")) button').click();
+    await page.locator('.line:has(.lab:text-is("RGB")) button').click();
     if (engine === 'chromium') assert.equal(await clipboard(), 'rgb(255, 215, 0)');
   },
 
@@ -147,17 +147,28 @@ export default {
     assert.ok(!stored.includes('abcdef'), 'the colour is never stored');
   },
 
-  async 'in German'({ open, page, sees }) {
+  async 'in German, with the decimal comma'({ open, fill, page, assert, sees, text }) {
     await open('/colours');
     await page.evaluate(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));
     await page.reload();
     await page.waitForSelector('main[data-ready]');
     await sees('Kontrast');
     await sees('Aus einem Foto');
+    await fill('Farbe', '#777');
+    assert.equal(await text('.ratio'), '4,69:1');
+    assert.deepEqual(await page.locator('.grades small').allInnerTexts(), ['4,5:1', '3:1', '7:1', '4,5:1']);
+    await sees('Groß: ab 24 px, oder 18,7 px fett');
+    // The codes stay CSS: a point, whatever the setting.
+    assert.equal(await line(page, 'HSL').innerText(), 'hsl(0, 0%, 46.7%)');
   },
 
-  async 'fits a phone'({ open, drop, fill, page, fitsPhone }) {
+  async 'fits a phone'({ open, drop, fill, page, assert, fitsPhone }) {
     await open('/colours');
+    await fill('Colour', 'oklch(0.909262 0.164713 97.6115 / 0.333)');
+    await page.setViewportSize({ width: 390, height: 844 });
+    // The longest code wraps inside its line rather than pushing the page sideways.
+    const box = await line(page, 'OKLCH').boundingBox();
+    assert.ok(box.x + box.width <= 390, `the OKLCH code ends at ${Math.round(box.x + box.width)} px`);
     await fill('Colour', 'rgba(255, 225, 74, 0.333)');
     await drop('photo.jpg');
     await page.waitForFunction(() => document.querySelector('.pick canvas')?.width > 0);

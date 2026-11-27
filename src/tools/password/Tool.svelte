@@ -359,43 +359,4 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-
-  /* An ink rule with a highlighter knob: the choice. */
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    margin: 0;
-    background: transparent;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -9px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
 </style>

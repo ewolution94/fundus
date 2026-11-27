@@ -1,9 +1,9 @@
 <!--
   F-401 Make a QR code: a link, guest Wi-Fi, a contact card or plain text, with its error correction;
-  shown big, saved as PNG (crisp, with its quiet zone) or SVG, the SVG copied. Scan: from a photo
-  (jsQR) or the camera (BarcodeDetector where the browser has it, jsQR on the frames elsewhere). A
-  scanned code is shown, never opened. The camera stops when the tool closes, Make is picked, or the
-  page is hidden.
+  shown big, saved as PNG (crisp, with its quiet zone) or SVG (both made before Save is tapped), the
+  SVG copied. Scan: from a photo (jsQR) or the camera (BarcodeDetector where the browser has it, jsQR
+  on the frames elsewhere). A scanned code is shown, never opened. The camera stops when the tool
+  closes, Make is picked, or the page is hidden (and says so).
 -->
 <script lang="ts">
   import { untrack, tick } from 'svelte';
@@ -13,13 +13,12 @@
   import CopyButton from '../../components/kit/CopyButton.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
-  import { words, t } from '../../lib/i18n.svelte.ts';
-  import { remember, yours } from '../../lib/memory.svelte.ts';
+  import { words } from '../../lib/i18n.svelte.ts';
+  import { remember } from '../../lib/memory.svelte.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
-  import { save, type Output } from '../../lib/save.ts';
+  import type { Output } from '../../lib/save.ts';
   import { isPhoto, decode, draw, fit, makeCanvas, toBlob } from '../../lib/images.ts';
   import type { Tool } from '../../lib/catalog.ts';
-  import { toast } from '../../../vendor/ewo/elements/toaster.js';
   import { link, looksLikeLink, wifi, vcard, matrix, svgPath, svgFile, pixels, scaleFor, parseScanned, scannedText, TooLong, type Ecc, type Auth, type Matrix, type Scanned } from './qr.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
@@ -63,12 +62,14 @@
       shortWpa: 'A WPA password has 8 to 63 characters: phones won’t join with this one.',
       tooLong: 'Too much for one QR code: shorten it, or choose less error correction.',
       figure: 'Version {v} · {n} × {n} modules',
-      saveSvg: 'Save SVG',
+      format: 'Format',
       copySvg: 'Copy SVG',
       codeFor: 'QR code: {what}',
       dropScan: 'Drop a photo of a QR code here, or choose one',
       dropScanHint: 'A screenshot, a photo, a saved code. It stays on this device.',
       camera: 'Use the camera',
+      cameraAgain: 'Scan again',
+      paused: 'The camera stopped while the page was hidden.',
       stop: 'Stop the camera',
       pointAt: 'Point the camera at a QR code.',
       reading: 'Looking for a code in {name}…',
@@ -130,12 +131,14 @@
       shortWpa: 'Ein WPA-Passwort hat 8 bis 63 Zeichen: mit diesem verbinden sich Telefone nicht.',
       tooLong: 'Zu viel für einen QR-Code: kürz es, oder wähl weniger Fehlerkorrektur.',
       figure: 'Version {v} · {n} × {n} Module',
-      saveSvg: 'SVG speichern',
+      format: 'Format',
       copySvg: 'SVG kopieren',
       codeFor: 'QR-Code: {what}',
       dropScan: 'Foto eines QR-Codes hier ablegen oder auswählen',
       dropScanHint: 'Ein Screenshot, ein Foto, ein gespeicherter Code. Es bleibt auf diesem Gerät.',
       camera: 'Kamera benutzen',
+      cameraAgain: 'Noch mal lesen',
+      paused: 'Die Kamera wurde angehalten, während die Seite verdeckt war.',
       stop: 'Kamera stoppen',
       pointAt: 'Halte die Kamera auf einen QR-Code.',
       reading: 'Suche einen Code in {name}…',
@@ -163,7 +166,10 @@
 
   type Kind = 'link' | 'wifi' | 'contact' | 'text';
   // What it makes and how are kept; what's typed into it is not.
-  const o = remember('qr', { mode: 'make' as 'make' | 'scan', kind: 'link' as Kind, ecc: 'M' as Ecc, auth: 'WPA' as Auth });
+  const o = remember('qr', { mode: 'make' as 'make' | 'scan', kind: 'link' as Kind, ecc: 'M' as Ecc, auth: 'WPA' as Auth, format: 'png' as 'png' | 'svg' });
+  untrack(() => {
+    if (o.format !== 'png' && o.format !== 'svg') o.format = 'png';
+  });
 
   let url = $state('');
   let net = $state({ ssid: '', password: '', hidden: false });
@@ -239,16 +245,10 @@
       clearTimeout(timer);
     };
   });
-  const outputs = $derived(png ? [png] : null);
+  // The SVG is ready as soon as the code is: Save hands out whichever is chosen.
+  const svgOut = $derived<Output | null>(made ? { blob: new Blob([svg], { type: 'image/svg+xml' }), name: `${made.name}.svg` } : null);
+  const outputs = $derived(o.format === 'svg' ? (svgOut ? [svgOut] : null) : png ? [png] : null);
   const nextItems = $derived(png ? [{ file: new File([png.blob], png.name, { type: 'image/png' }) }] : null);
-
-  async function saveSvg() {
-    if (!made) return;
-    const result = await save([{ blob: new Blob([svg], { type: 'image/svg+xml' }), name: `${made.name}.svg` }]);
-    if (result === 'cancelled') return;
-    yours.used(tool.id);
-    toast(result === 'shared' ? t('tool.shared') : t('tool.saved'), { tone: 'ok', duration: 2200 });
-  }
 
   const emptyLine = $derived(o.kind === 'link' ? w('emptyLink') : o.kind === 'wifi' ? w('emptyWifi') : o.kind === 'contact' ? w('emptyContact') : w('emptyText'));
 
@@ -258,11 +258,14 @@
   let scanNote = $state('');
   let scanBad = $state(false);
   let busy = $state(false);
+  /** The camera stopped because the page was hidden: it says so, and the button offers it again. */
+  let paused = $state(false);
 
   async function scanFiles(list: File[]) {
     const file = list[0];
     if (!file) return;
     stopCamera();
+    paused = false;
     found = null;
     scanBad = false;
     scanNote = w('reading', { name: file.name });
@@ -316,6 +319,7 @@
     found = null;
     scanBad = false;
     scanNote = '';
+    paused = false;
     if (!navigator.mediaDevices?.getUserMedia) {
       scanNote = w('noCameraHere');
       scanBad = true;
@@ -327,6 +331,13 @@
       const name = (error as DOMException)?.name;
       scanNote = name === 'NotAllowedError' || name === 'SecurityError' ? w('denied') : name === 'NotFoundError' || name === 'OverconstrainedError' ? w('noCamera') : w('cameraFailed');
       scanBad = true;
+      return;
+    }
+    // Hidden while the browser asked (the phone locked): the camera doesn't start behind it.
+    if (document.visibilityState === 'hidden') {
+      stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+      pause();
       return;
     }
     filming = true;
@@ -386,12 +397,29 @@
     if (scanNote === w('pointAt')) scanNote = '';
   }
 
+  /** Stopped by a hidden page (a tab switch, the phone locked): said, not left sitting there. */
+  function pause() {
+    stopCamera();
+    paused = true;
+    scanBad = false;
+    scanNote = w('paused');
+  }
+
   // The camera never outlives the Scan side, the tool, or a hidden page.
   $effect(() => {
-    if (o.mode !== 'scan') untrack(stopCamera);
+    if (o.mode !== 'scan')
+      untrack(() => {
+        stopCamera();
+        if (paused) {
+          paused = false;
+          scanNote = '';
+        }
+      });
   });
   $effect(() => {
-    const hide = () => document.visibilityState === 'hidden' && stopCamera();
+    const hide = () => {
+      if (document.visibilityState === 'hidden' && filming) pause();
+    };
     document.addEventListener('visibilitychange', hide);
     return () => {
       document.removeEventListener('visibilitychange', hide);
@@ -457,9 +485,24 @@
         </figure>
         {#if made && payload.problem}<p class="note bad" role="alert">{payload.problem}</p>{/if}
         {#if made}
-          <SaveButton {outputs} busy={!png} tool={tool.id} />
+          <dl class="spec">
+            <div>
+              <dt>{w('format')}</dt>
+              <dd>
+                <Seg
+                  label={w('format')}
+                  value={o.format}
+                  options={[
+                    { value: 'png', label: 'PNG' },
+                    { value: 'svg', label: 'SVG' },
+                  ]}
+                  onchange={(f) => (o.format = f)}
+                />
+              </dd>
+            </div>
+          </dl>
+          <SaveButton {outputs} busy={o.format === 'png' && !png} tool={tool.id} />
           <div class="acts">
-            <button type="button" class="btn" onclick={saveSvg}>{w('saveSvg')}</button>
             <CopyButton text={svg} variant="button" label={w('copySvg')} />
           </div>
           <NextTools items={nextItems} from={tool.id} prefer={['topdf', 'resize']} />
@@ -579,7 +622,7 @@
           <button type="button" class="btn" onclick={stopCamera}>{w('stop')}</button>
         {:else}
           <DropWell accept="image/*,.heic,.heif" title={w('dropScan')} hint={w('dropScanHint')} onfiles={scanFiles} />
-          <button type="button" class="btn ink cam-btn" onclick={startCamera} disabled={busy}>{w('camera')}</button>
+          <button type="button" class="btn ink cam-btn" onclick={startCamera} disabled={busy}>{paused ? w('cameraAgain') : w('camera')}</button>
         {/if}
         {#if scanNote}<p class="note" class:bad={scanBad} role={scanBad ? 'alert' : undefined} aria-live="polite">{scanNote}</p>{/if}
       </div>

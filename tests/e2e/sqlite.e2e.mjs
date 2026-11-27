@@ -1,9 +1,9 @@
 // F-914 Open a database: the sample shop (tables, a view, indexes, a BLOB, a number past 2^53),
 // browsed a page at a time and sorted; SQL run with Ctrl/Cmd + Enter, several statements, errors in
-// SQLite's words, a runaway query stopped; CSV (the shared separator) and JSON out; the database
-// saved with its changes (and refused while a transaction is open); an empty one; a file that isn't
-// one; German. Settings go in before the page loads: a reload after the worker started trips
-// WebKit's COEP check on Vite's dev server.
+// SQLite's words, a runaway query stopped; CSV (the shared separator) and JSON out, ready before the
+// tap and on into the next tool; the database saved with its changes (and refused while a
+// transaction is open); an empty one; a file that isn't one; German. Settings go in before the page
+// loads: a reload after the worker started trips WebKit's COEP check on Vite's dev server.
 
 import initSqlJs from 'sql.js';
 
@@ -102,41 +102,70 @@ export default {
     await page.waitForFunction(() => document.querySelector('.sql-range')?.textContent === '1–3 of 3');
   },
 
-  async 'CSV with the shared separator, JSON exact, a result out'({ open, drop, page, assert, save }) {
+  async 'CSV with the shared separator, JSON exact, a result out, ready before the tap'({ open, drop, page, assert, save, choose }) {
     await settings(page, { csv: 'semicolon' });
     await open('/open-a-database');
     await drop('dev-shop.sqlite');
     await page.locator('.sql-browse tbody tr').first().waitFor();
-    await page.getByRole('button', { name: 'Save customers as CSV' }).click();
-    let lines = [];
-    const csv = await new Promise((resolve) => page.once('download', async (d) => resolve({ name: d.suggestedFilename(), bytes: new Uint8Array(await (await import('node:fs/promises')).readFile(await d.path())) })));
+    // The table shown, made as soon as it's chosen: Save names it.
+    await page.getByRole('button', { name: 'Save customers.csv' }).waitFor();
+    const csv = await save();
     assert.equal(csv.name, 'customers.csv');
-    lines = decode(csv.bytes).trimEnd().split('\n');
+    const lines = decode(csv.bytes).trimEnd().split('\n');
     assert.equal(lines.length, 251);
     assert.equal(lines[0], 'id;name;email;city;joined');
     assert.ok(decode(csv.bytes).includes('Größe') || decode(csv.bytes).includes('Müller'));
-    void save;
 
     await page.getByRole('button', { name: 'Browse products' }).click();
     await page.waitForFunction(() => document.querySelector('.sql-browse h2')?.textContent.startsWith('products'));
-    const got = new Promise((resolve) => page.once('download', async (d) => resolve(new Uint8Array(await (await import('node:fs/promises')).readFile(await d.path())))));
-    await page.getByRole('button', { name: 'Save products as JSON' }).click();
-    const json = decode(await got);
+    await choose('Format', 'JSON');
+    assert.equal(await page.getByRole('radiogroup', { name: 'Separator' }).count(), 0, 'no separator for JSON');
+    await page.getByRole('button', { name: 'Save products.json' }).waitFor();
+    const json = decode((await save()).bytes);
     assert.match(json, /"barcode": 9007199254740993,/, 'the digits as they are, no rounding');
     const parsed = JSON.parse(json);
     assert.equal(parsed.length, 12);
     assert.equal(parsed[0].picture.slice(0, 12), 'iVBORw0KGgoA');
     assert.equal(parsed[2].picture, null);
 
+    // A query's result is what goes out next.
     await run(page, "SELECT name, quantity, note FROM orders JOIN products ON products.id = product_id WHERE note IS NOT NULL ORDER BY orders.id LIMIT 3");
-    const out = new Promise((resolve) => page.once('download', async (d) => resolve({ name: d.suggestedFilename(), bytes: new Uint8Array(await (await import('node:fs/promises')).readFile(await d.path())) })));
-    await page.getByRole('button', { name: 'Save result as CSV' }).click();
-    const result = await out;
+    assert.equal(await page.getByRole('radiogroup', { name: 'Export' }).getByRole('radio', { name: 'Result', exact: true }).getAttribute('aria-checked'), 'true');
+    await choose('Format', 'CSV');
+    await page.getByRole('button', { name: 'Save result.csv' }).waitFor();
+    const result = await save();
     assert.equal(result.name, 'result.csv');
     const rows = decode(result.bytes).trimEnd().split('\n');
     assert.equal(rows[0], 'name;quantity;note');
     assert.equal(rows.length, 4);
     assert.match(rows[1], /;"Leave at the door; ""fragile"""$/);
+    // Browsing a table takes the export back to it.
+    await page.getByRole('button', { name: 'Browse customers' }).click();
+    await page.getByRole('button', { name: 'Save customers.csv' }).waitFor();
+  },
+
+  async 'the export goes on to CSV & Excel'({ open, drop, page, sees, assert }) {
+    await open('/open-a-database');
+    await drop('dev-shop.sqlite');
+    await page.getByRole('button', { name: 'Save customers.csv' }).waitFor();
+    const next = page.getByRole('navigation', { name: 'Go on with the result' });
+    await next.getByRole('link', { name: /CSV & Excel/ }).click();
+    await page.waitForSelector('main[data-tool="csv"][data-ready]');
+    await sees('customers.csv');
+    assert.ok(await page.getByText('Müller').first().isVisible() || (await page.getByText('Berlin').count()) > 0);
+  },
+
+  async 'a big table is made only when asked'({ open, page, save, assert }) {
+    await open('/open-a-database');
+    await page.getByRole('button', { name: 'Start an empty database' }).click();
+    await run(page, 'CREATE TABLE big AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 100001) SELECT x FROM c');
+    await page.getByRole('button', { name: 'Browse big' }).click();
+    await page.waitForFunction(() => document.querySelector('.sql-range')?.textContent.endsWith('of 100,001'));
+    assert.equal(await page.locator('button.save').isDisabled(), true, 'nothing made yet');
+    await page.getByRole('button', { name: 'Make big.csv' }).click();
+    const file = await save();
+    assert.equal(file.name, 'big.csv');
+    assert.equal(decode(file.bytes).trimEnd().split('\n').length, 100_002);
   },
 
   async 'saved with its changes; not while a transaction is open'({ open, drop, page, sees, assert, save }) {

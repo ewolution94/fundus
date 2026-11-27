@@ -23,6 +23,16 @@
   /* The highlighter, always with ink on it. */
   --mark: light-dark(#ffe14a, #e9cb35);
   --mark-ink: #121212;
+  /* A PDF page or a printed sheet drawn in a tool: paper, so white in dark mode too (Sign, Booklet,
+     Redact, Stamp, Arrange). */
+  --paper: #ffffff;
+  --paper-ink: #121212;
+  --paper-rule: #c9c9c4;
+  --paper-mute: #8a8a84;
+  --paper-sunk: #f2f2ef;
+  /* A failure drawn on the paper ("Page 3 couldn't be drawn."): the light theme's red, on white in
+     dark mode too. */
+  --paper-bad: #b42318;
   /* Its slanted stroke (.hl), the shape linear-gradient(177deg, transparent 10%, --mark 10% 88%,
      transparent 88%) made, drawn in SVG: edges at 3° through 10%/10% and 88%/88% of the box. Safari
      draws a slanted gradient's edge as stairs, however soft its stops. One per theme, below. */
@@ -403,6 +413,67 @@ select {
   height: 16px;
 }
 
+/* The one big action of a tool that plays, listens, flips or goes full screen (Noise, Tuner, Hearing
+   test, Coin, dice, pick one, Flip clock): one size everywhere. Saving stays the sticky .save. */
+.btn.main {
+  width: 100%;
+  min-height: 56px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.btn.main svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* A slider: a ruled line with a square handle in the marker yellow (the user, 2026-11-27), as tall as
+   a finger, and a page on a phone still scrolls when a thumb starts on it vertically. A tool styles
+   only what's its own (Ring light's warmth ramp), never the handle. */
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  touch-action: pan-y;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--ink);
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -10px;
+  background: var(--mark);
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+}
+
+.range::-moz-range-track {
+  height: 2px;
+  background: var(--ink);
+}
+
+.range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  background: var(--mark);
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+}
+
+.range:disabled {
+  opacity: 0.4;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .btn:not(:disabled):hover {
     background: var(--sunk);
@@ -542,4 +613,13 @@ select.field {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* ── The photo tools (Resize & crop, Meme maker, Screenshot frame, Carousel slicer) ──────────────
+   A size in pixels as the big answer: the unit beside the number, small, mono and quiet
+   (`<div class="big"><b>1080 × 1350</b><span class="px">px</span></div>`). */
+.big .px {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-2);
 }

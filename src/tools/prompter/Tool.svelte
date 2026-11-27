@@ -12,14 +12,14 @@
   import { Play, Pause, Minus, Plus, X, RotateCcw } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import Check from '../../components/kit/Check.svelte';
+  import TextIn from '../../components/kit/TextIn.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
-  import { readText } from '../../lib/textfile.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { Awake, canFullscreen, enterFullscreen, exitFullscreen, onFullscreenChange } from '../../lib/awake.svelte.ts';
   import { lockScroll } from '../../../vendor/ewo/elements/scroll-lock.js';
-  import { trapTab } from './trap.ts';
+  import { cycleTab } from '../../lib/cycle.ts';
   import { countWords, clampWpm, pxPerSecond, timeLeftMs, clock, estimate, jump, MIN_WPM, MAX_WPM, DEFAULT_WPM, STEP_WPM } from './prompter.ts';
 
   let { items }: { tool: Tool; items: Item[] } = $props();
@@ -27,7 +27,7 @@
   const w = words({
     en: {
       text: 'Text',
-      placeholder: 'Type or paste what you’ll read out.',
+      placeholder: 'Type or paste what you’ll read out, or drop a .txt here',
       'words.one': '{n} word',
       'words.other': '{n} words',
       speed: 'Speed',
@@ -66,7 +66,7 @@
     },
     de: {
       text: 'Text',
-      placeholder: 'Den Text tippen oder einfügen, den du vorliest',
+      placeholder: 'Den Text tippen oder einfügen, den du vorliest, oder eine .txt hier ablegen',
       'words.one': '{n} Wort',
       'words.other': '{n} Wörter',
       speed: 'Tempo',
@@ -118,13 +118,10 @@
 
   let text = $state('');
 
-  // A text pasted on the home, or a .txt dropped there, goes in once.
+  // A text pasted on the home goes in once; a .txt dropped there opens in the box as if dropped on it.
   const given = untrack(() => texts(items));
   if (given.length) text = given.join('\n\n');
-  else {
-    const file = untrack(() => files(items))[0];
-    if (file) void readText(file).then((r) => 'text' in r && (text = r.text));
-  }
+  const handed = given.length ? undefined : untrack(() => files(items))[0];
 
   const count = $derived(countWords(text));
   const length = $derived(estimate(count, o.wpm));
@@ -382,7 +379,7 @@
         close();
         break;
       case 'Tab':
-        if (stage) trapTab(e, stage);
+        if (stage) cycleTab(e, stage);
         break;
     }
   }
@@ -456,20 +453,19 @@
 
 <div class="cols">
   <div class="stack">
-    <textarea
-      class="field script"
-      aria-label={w('text')}
-      placeholder={w('placeholder')}
-      spellcheck="true"
-      value={text}
-      oninput={(e) => (text = e.currentTarget.value)}
+    <!-- ⌘/Ctrl + Enter in the box starts it. -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="script"
       onkeydown={(e) => {
-        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target instanceof HTMLTextAreaElement) {
           e.preventDefault();
           start();
         }
       }}
-    ></textarea>
+    >
+      <TextIn id="prompter-text" label={w('text')} value={text} rows={12} placeholder={w('placeholder')} file={handed} oninput={(v) => (text = v)} />
+    </div>
     <small class="m tally">{w('words', { n: count })}</small>
   </div>
 
@@ -534,7 +530,7 @@
         </dd>
       </div>
     </dl>
-    <button type="button" class="btn ink go" disabled={!count} bind:this={startButton} onclick={start}><Play aria-hidden="true" />{w('start')}</button>
+    <button type="button" class="btn ink main" disabled={!count} bind:this={startButton} onclick={start}><Play aria-hidden="true" />{w('start')}</button>
     <p class="note">{w('keys')}</p>
     <p class="note">{canLock ? w('lockOn') : w('lockOff')}</p>
   </div>
@@ -597,7 +593,7 @@
 <style>
   /* ── Setup ── */
 
-  .script {
+  .script :global(textarea) {
     min-height: 300px;
     font-size: 17px;
   }
@@ -637,58 +633,9 @@
     min-width: 8ch;
   }
 
-  /* An ink rule with a highlighter knob: the choice. */
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    margin: 0;
-    background: transparent;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -9px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
   .length .about {
     font-size: 15px;
     color: var(--ink-2);
-  }
-
-  .go {
-    min-height: 48px;
-    font-size: 16px;
-  }
-
-  .go :global(svg) {
-    width: 18px;
-    height: 18px;
   }
 
   /* ── The stage: dark in both themes, over the whole window ── */

@@ -3,7 +3,7 @@
 // PDF coordinates, mapped onto the page as shown the way pdf.js draws it, against the box on screen.
 
 import { PDFDocument, PDFArray, PDFName, decodePDFRawStream } from 'pdf-lib';
-import { samples } from './pdfimg.e2e.mjs';
+import { samples, opensWithBusyLine, paperInDark } from './pdfimg.e2e.mjs';
 
 /** pdf.js's viewport at scale 1 (display_utils.js), on its own here: a PDF point to (u, v) on the page as shown. */
 function viewport([x0, y0, x1, y1], rotation) {
@@ -350,6 +350,17 @@ export default {
     await sees('pdf-broken.pdf is damaged');
     await drop('pdf-nochanges.pdf');
     await sees('pdf-nochanges.pdf is protected against changes');
+  },
+
+  async 'while the PDF is read it says so; the page, or the failure, takes the line’s place; page and pad stay paper in the dark'(t) {
+    const { open, page, assert } = t;
+    await open('/sign-a-pdf');
+    await opensWithBusyLine(t, 'letter.pdf', '.page');
+    for (const what of ['.page', '.pad']) {
+      const { paper, ground } = await paperInDark(page, what);
+      assert.equal(paper, 'rgb(255, 255, 255)', what);
+      assert.notEqual(ground, paper);
+    }
   },
 
   async 'empty, then on to the other PDF tools, and fits a phone'({ open, drop, page, shot, fitsPhone }) {

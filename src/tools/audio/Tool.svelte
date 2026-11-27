@@ -78,12 +78,15 @@
       workingAt: 'Converting {name}… {pct} %',
       workingN: 'Converting {i} of {n}…',
       files: '{n} files',
+      cancel: 'Cancel',
+      stopped: 'Stopped.',
+      restart: 'Convert it',
       notSound: '{name} isn’t a sound or a video.',
       unreadable: 'This browser can’t read the sound in {name} ({format}).',
       unreadableBare: 'This browser can’t read the sound in {name}.',
       tooLong: '{name} runs {minutes} minutes, longer than Fundus converts at once on this device: up to {computer} minutes on a computer, {phone} on a phone.',
       failed: 'Couldn’t convert {name}.',
-      badTime: 'Type a time like 0:05.0.',
+      badTime: 'Type a time like {example}.',
       cantPlay: 'This browser can’t play it here; the saved file has the sound.',
     },
     de: {
@@ -114,12 +117,15 @@
       workingAt: '{name} wird umgewandelt… {pct} %',
       workingN: '{i} von {n} wird umgewandelt…',
       files: '{n} Dateien',
+      cancel: 'Abbrechen',
+      stopped: 'Abgebrochen.',
+      restart: 'Umwandeln',
       notSound: '{name} ist kein Ton und kein Video.',
       unreadable: 'Dieser Browser kann den Ton in {name} ({format}) nicht lesen.',
       unreadableBare: 'Dieser Browser kann den Ton in {name} nicht lesen.',
       tooLong: '{name} dauert {minutes} Minuten, länger als Fundus auf diesem Gerät auf einmal umwandelt: bis zu {computer} Minuten am Computer, {phone} am Handy.',
       failed: '{name} ließ sich nicht umwandeln.',
-      badTime: 'Gib eine Zeit wie 0:05,0 ein.',
+      badTime: 'Gib eine Zeit wie {example} ein.',
       cantPlay: 'Dieser Browser kann es hier nicht abspielen; die gespeicherte Datei hat den Ton.',
     },
   });
@@ -158,6 +164,8 @@
   let entries = $state<Entry[]>([]);
   let adding = $state(0);
   let errors = $state<string[]>([]);
+  /** Cancel was tapped: nothing converts until it's asked again (or more files come in). */
+  let stopped = $state(false);
   const progress = new SvelteMap<File, number>();
 
   // ── Words for what went wrong ─────────────────────────────────────────────────────────
@@ -182,6 +190,7 @@
 
   async function add(list: File[]) {
     errors = [];
+    stopped = false;
     adding++;
     const fresh: Entry[] = [];
     const phone = isPhone();
@@ -298,7 +307,7 @@
   const jobKey = $derived(`${format}|${format === 'mp3' ? kbps : 16}|${trimKey}|${shared.names}`);
 
   const jobs = perFile<Made>(
-    () => entries.map((e) => e.file),
+    () => (stopped ? [] : entries.map((e) => e.file)),
     () => jobKey,
     // Read the options as they are now, without the job's effect following them (the key does).
     (file, stale) => untrack(() => convert(file, stale)),
@@ -329,6 +338,11 @@
     } finally {
       progress.delete(file);
     }
+  }
+
+  /** Stops the conversion between slices; the files, the trim and the options stay. */
+  function cancel() {
+    stopped = true;
   }
 
   const outputs = $derived.by(() => {
@@ -480,7 +494,7 @@
             <button type="button" class="btn play" onclick={reset} disabled={!isTrimmed(span, sound!.duration)}>{w('whole')}</button>
           </div>
         </div>
-        {#if badTime}<p class="note bad" role="alert">{w('badTime')}</p>{/if}
+        {#if badTime}<p class="note bad" role="alert">{w('badTime', { example: formatTime(5, mark) })}</p>{/if}
         {#if cantPlay}<p class="note">{w('cantPlay')}</p>{/if}
         <audio bind:this={player} src={sound!.url} preload="auto" onended={stop}></audio>
       {/if}
@@ -556,12 +570,14 @@
                 {#if after < before * 0.99}<em>{percent(before, after)}</em>{/if}
               </div>
               {#if outputs.length > 1}<span class="note">{w('files', { n: outputs.length })}</span>{/if}
-            {:else if working}
-              <span class="note" aria-live="polite">
-                {#if entries.length > 1}{w('workingN', { i: working.i + 1, n: entries.length })} {working.pct} %{:else}{w('workingAt', { name: working.entry.file.name, pct: working.pct })}{/if}
-              </span>
+            {:else if stopped}
+              <span class="note">{w('stopped')}</span>
+              <button type="button" class="btn small" onclick={() => (stopped = false)}>{w('restart')}</button>
             {:else}
-              <span class="note" aria-live="polite">{w('working', { name: first.file.name })}</span>
+              <span class="note" aria-live="polite">
+                {#if !working}{w('working', { name: first.file.name })}{:else if entries.length > 1}{w('workingN', { i: working.i + 1, n: entries.length })} {working.pct} %{:else}{w('workingAt', { name: working.entry.file.name, pct: working.pct })}{/if}
+              </span>
+              <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
             {/if}
           </dd>
         </div>

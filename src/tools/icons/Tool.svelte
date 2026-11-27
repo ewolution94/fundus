@@ -15,6 +15,7 @@
   import Seg from '../../components/kit/Seg.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
+  import ColourIn from '../../components/kit/ColourIn.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
@@ -420,14 +421,12 @@
             ] as { value: Ground; label: string }[]}
             onchange={(v) => (o.ground = v)}
           />
-          <div class="colour">
-            {#if o.ground === 'own'}
-              <input type="color" class="pick" value={ground} aria-label={w('ownLabel')} oninput={(e) => (o.own = e.currentTarget.value)} />
-            {:else}
-              <span class="swatch" style:background={ground}></span>
-            {/if}
-            <code class="m">{ground.toUpperCase()}</code>
-          </div>
+          {#if o.ground === 'own'}
+            <ColourIn value={ground} label={w('ownLabel')} oninput={(v) => (o.own = v)} />
+          {:else}
+            <!-- The colour a preset gives, drawn as the picker draws it. -->
+            <span class="colour"><span class="swatch" style:background={ground}></span><code>{ground.toUpperCase()}</code></span>
+          {/if}
           {#if o.ground === 'picture' && picture && !picture.corner}<span class="note">{w('seeThrough')}</span>{/if}
           <span class="note">{w('groundNote')}</span>
         </dd>
@@ -633,35 +632,24 @@
   }
 
   .colour {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 10px;
   }
 
   .swatch {
-    width: 28px;
-    height: 28px;
-    border: 1.5px solid var(--ink);
-    border-radius: 2px;
-  }
-
-  .pick {
-    width: 44px;
+    flex: none;
+    box-sizing: border-box;
+    width: 40px;
     height: 40px;
-    padding: 2px;
     border: 1.5px solid var(--ink);
-    border-radius: 2px;
-    background: var(--card);
-    cursor: pointer;
   }
 
-  .pick::-webkit-color-swatch-wrapper {
-    padding: 0;
-  }
-
-  .pick::-webkit-color-swatch {
-    border: 0;
-    border-radius: 0;
+  .colour code {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
 
   /* On a phone the list goes under its label: the names need the width. */

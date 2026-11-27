@@ -134,7 +134,23 @@ export default {
     await choose('Art', 'Küche');
     await fill('Wert', '2');
     assert.equal(await val(text, 'Gramm'), '250 g');
+    await page.getByText('Die US-Tasse hat 236,6 ml').waitFor();
+    assert.ok(await page.getByText('US-Tassen, 236,6 ml', { exact: true }).count());
     await shot('kitchen-de-390', 390);
+  },
+
+  async 'the numbers in the notes follow the decimal setting'({ page, open, fill, choose, assert, sees }) {
+    await page.addInitScript(() => localStorage.setItem('fundus:shared', JSON.stringify({ decimal: 'comma' })));
+    await open('/convert-units');
+    await fill('Value', 'abc');
+    await sees('Not a value we know: try 12,5 or 5 km.');
+    await choose('Kind', 'Temperature');
+    await fill('Value', '-300 °C');
+    await sees('Below absolute zero (−273,15 °C)');
+    await choose('Kind', 'Kitchen');
+    await fill('Value', '1');
+    await sees('The US cup is 236,6 ml');
+    assert.equal(await page.getByLabel('Unit', { exact: true }).evaluate((el) => el.selectedOptions[0].textContent), 'US cups, 236,6 ml');
   },
 
   async 'fits a phone'({ page, open, fill, choose, fitsPhone }) {

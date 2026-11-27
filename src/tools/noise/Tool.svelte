@@ -15,6 +15,7 @@
   import { formatNumber } from '../../lib/numbers.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { unlockAudio } from '../../lib/sound.ts';
+  import { space } from '../../lib/space.ts';
   import type { Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { FADE_OUT, KINDS, LOOP_SECONDS, THIRDS, TIMERS, countdown, hertz, render, sleepPlan, slope, span, spectrum, thirds, volumeGain, type Kind } from './noise.ts';
@@ -366,6 +367,9 @@
     }
   }
 
+  // Space plays and stops.
+  $effect(() => space(() => void play()));
+
   // The sound stops when the tool closes (not when the page hides: that's what a sleep timer is for).
   $effect(() => () => {
     generation++;
@@ -401,7 +405,7 @@
       <figcaption><span>{w('spectrum')}</span><code>{slopeText}</code><span>{w('loop', { n: LOOP_SECONDS[kind] })}</span></figcaption>
     </figure>
 
-    <button type="button" class="btn main" class:ink={phase === 'off'} aria-pressed={phase !== 'off'} onclick={play}>
+    <button type="button" class="btn main" class:ink={phase === 'off'} aria-pressed={phase !== 'off'} aria-keyshortcuts="Space" onclick={play}>
       {#if phase === 'off'}<Play aria-hidden="true" />{w('play')}{:else}<Square aria-hidden="true" />{w('stop')}{/if}
     </button>
     <p class="state" class:bad={!!problem} data-phase={phase}>
@@ -487,18 +491,6 @@
     white-space: nowrap;
   }
 
-  .main {
-    width: 100%;
-    min-height: 56px;
-    font-size: 18px;
-    font-weight: 800;
-  }
-
-  .main :global(svg) {
-    width: 20px;
-    height: 20px;
-  }
-
   .state {
     display: flex;
     flex-wrap: wrap;
@@ -533,48 +525,5 @@
     font-family: var(--mono);
     font-size: 14px;
     font-variant-numeric: tabular-nums;
-  }
-
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    margin: 0;
-    background: transparent;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -9px;
-    background: var(--card);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    background: var(--card);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
   }
 </style>

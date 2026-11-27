@@ -8,12 +8,14 @@
   import { untrack } from 'svelte';
   import Check from '../../components/kit/Check.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
+  import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
   import TextIn from '../../components/kit/TextIn.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
+  import { shared } from '../../lib/settings.svelte.ts';
+  import { outName } from '../../lib/files.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
-  import { readText } from '../../lib/textfile.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { scan, MAX_MARKED, type Kind, type Script } from './invisible.ts';
 
@@ -102,13 +104,13 @@
   const o = remember('invisible', { nbsp: false });
 
   let text = $state('');
+  /** The file the text came from, for the saved file's name. */
+  let from = $state<string | null>(null);
 
+  // Text pasted on the home goes in once; a file dropped there opens in the box as if dropped on it.
   const given = untrack(() => texts(items));
   if (given.length) text = given.join('\n\n');
-  else {
-    const file = untrack(() => files(items))[0];
-    if (file) void readText(file).then((r) => 'text' in r && (text = r.text));
-  }
+  const handed = given.length ? undefined : untrack(() => files(items))[0];
 
   // A whole book waits for a pause in typing; everyday texts follow every key.
   let settled = $state(untrack(() => text));
@@ -134,6 +136,10 @@
   });
   const changed = $derived(r.clean !== settled);
   const nextItems = $derived(changed && r.clean.trim() ? [{ text: r.clean }] : null);
+  // Only once typing has settled: Save never hands out the text as it was a moment ago.
+  const outputs = $derived(
+    changed && r.clean && settled === text ? [{ blob: new Blob([r.clean], { type: 'text/plain;charset=utf-8' }), name: outName(from ?? 'text.txt', 'clean', 'txt', shared.names) }] : null,
+  );
 
   const name = (k: Kind) => (locale() === 'de' ? k.de : k.en);
   const script = (s: Script) => w(s);
@@ -154,7 +160,18 @@
 
 <div class="cols">
   <div class="stack">
-    <TextIn id="invisible-text" label={w('text')} value={text} rows={8} placeholder={w('placeholder')} oninput={(v) => (text = v)} />
+    <TextIn
+      id="invisible-text"
+      label={w('text')}
+      value={text}
+      rows={8}
+      placeholder={w('placeholder')}
+      file={handed}
+      oninput={(v, name) => {
+        text = v;
+        if (name !== undefined || !v) from = name ?? null;
+      }}
+    />
   </div>
 
   <div class="stack">
@@ -215,6 +232,7 @@
         <div class="acts">
           <CopyButton text={r.clean} variant="button" label={w('copy')} />
         </div>
+        <SaveButton {outputs} tool={tool.id} />
         <NextTools items={nextItems} from={tool.id} prefer={['clean', 'count', 'compare']} />
       {:else}
         <p class="note">{w('same')}</p>
@@ -367,5 +385,13 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+  }
+
+  @media (min-width: 760px) {
+    .wide :global(.save) {
+      justify-self: start;
+      width: auto;
+      min-width: 320px;
+    }
   }
 </style>

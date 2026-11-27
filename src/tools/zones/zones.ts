@@ -1,8 +1,7 @@
 // The sums of Time zones, with the browser's own zone data (Intl) and plain arithmetic: no zone
-// library, so daylight saving is whatever the browser's tz database says for that day. Plain
-// TypeScript with erasable types, tested as it is.
-
-import { CITIES, OLD_NAMES } from './cities.ts';
+// library, so daylight saving is whatever the browser's tz database says for that day. The places
+// (cities, zones by name) are lib/places.ts's, shared with Sun & moon. Plain TypeScript with
+// erasable types, tested as it is.
 
 const HOUR = 3_600_000;
 const MIN = 60_000;
@@ -71,119 +70,6 @@ export function diffLabel(minutes: number): string {
   const sign = minutes > 0 ? '+' : '−';
   const a = Math.abs(minutes);
   return `${sign}${Math.floor(a / 60)}${a % 60 ? `:${String(a % 60).padStart(2, '0')}` : ''} h`;
-}
-
-/** Whether a zone name works in this browser. */
-export function zoneOk(zone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const canonicalCache = new Map<string, string>();
-/** The name the browser resolves a zone to ("Asia/Kolkata" and "Asia/Calcutta" are one). */
-export function canonical(zone: string): string {
-  let c = canonicalCache.get(zone);
-  if (c === undefined) {
-    try {
-      c = new Intl.DateTimeFormat('en-US', { timeZone: zone }).resolvedOptions().timeZone;
-    } catch {
-      c = zone;
-    }
-    canonicalCache.set(zone, c);
-  }
-  return c;
-}
-
-/** The name this browser knows a zone by (its old one, for an older browser), or null. */
-export const usable = (zone: string): string | null => (zoneOk(zone) ? zone : OLD_NAMES[zone] && zoneOk(OLD_NAMES[zone]) ? OLD_NAMES[zone] : null);
-
-// ── Places ───────────────────────────────────────────────────────────────────────────────────
-
-export interface Place {
-  /** A city's slug ("new-york"), or "tz:" and a zone for a zone picked by name. */
-  id: string;
-  name: { en: string; de: string };
-  /** ISO country code; none for a bare zone. */
-  country: string;
-  zone: string;
-}
-
-const slug = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-export const PLACES: Place[] = CITIES.flatMap(([en, de, country, zone]) => {
-  const z = usable(zone);
-  return z ? [{ id: slug(en), name: { en, de: de || en }, country, zone: z }] : [];
-});
-
-/** A zone's own words: "America/Argentina/Buenos_Aires" → "Buenos Aires". */
-export const zoneCity = (zone: string) => (zone.split('/').pop() ?? zone).replace(/_/g, ' ');
-
-/** A place from its id; a bare zone becomes a place of its own. */
-export function placeById(id: string): Place | null {
-  if (id.startsWith('tz:')) {
-    const zone = usable(id.slice(3));
-    return zone ? { id, name: { en: zoneCity(zone), de: zoneCity(zone) }, country: '', zone } : null;
-  }
-  return PLACES.find((p) => p.id === id) ?? null;
-}
-
-/** The place for a zone: the city the zone is named after, else the zone's first city, else the zone. */
-export function placeForZone(zone: string): Place {
-  const same = PLACES.filter((p) => canonical(p.zone) === canonical(zone));
-  return same.find((p) => p.name.en === zoneCity(zone)) ?? same[0] ?? { id: `tz:${zone}`, name: { en: zoneCity(zone), de: zoneCity(zone) }, country: '', zone };
-}
-
-/** Lower case, without accents, "ß" as "ss", separators as spaces. */
-export const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/ß/g, 'ss')
-    .replace(/[/_\-.,’']+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/**
- * Places for what's typed: a city in English or German, a country, or any IANA zone by name
- * ("kolkata", "Asia/Kol", "utc"). Best first: a name that starts with it, then a word in a name,
- * then the country, then the zone.
- */
-export function search(query: string, countryName: (code: string) => string[], allZones: string[], limit = 8): Place[] {
-  const q = fold(query);
-  if (!q) return [];
-  const scored: { place: Place; score: number }[] = [];
-  for (const place of PLACES) {
-    const names = [fold(place.name.en), fold(place.name.de)];
-    const countries = countryName(place.country).map(fold);
-    let score = -1;
-    if (names.some((n) => n === q)) score = 0;
-    else if (names.some((n) => n.startsWith(q))) score = 1;
-    else if (names.some((n) => n.split(' ').some((word) => word.startsWith(q)))) score = 2;
-    else if (countries.some((c) => c === q || c.startsWith(q) || c.split(' ').some((word) => word.startsWith(q)))) score = 3;
-    else if (fold(place.zone).includes(q) || fold(canonical(place.zone)).includes(q)) score = 4;
-    if (score >= 0) scored.push({ place, score });
-  }
-  scored.sort((a, b) => a.score - b.score || a.place.name.en.localeCompare(b.place.name.en));
-  const out = scored.map((s) => s.place);
-  // Zones by name, for anywhere the list has no city (a zone may come under its old name too).
-  const covered = new Set(out.map((p) => canonical(p.zone)));
-  for (const zone of allZones.includes('UTC') ? allZones : [...allZones, 'UTC']) {
-    if (covered.has(canonical(zone)) || !fold(zone).includes(q)) continue;
-    out.push({ id: `tz:${zone}`, name: { en: zoneCity(zone), de: zoneCity(zone) }, country: '', zone });
-    covered.add(canonical(zone));
-  }
-  return out.slice(0, limit);
 }
 
 // ── A time that suits both ───────────────────────────────────────────────────────────────────

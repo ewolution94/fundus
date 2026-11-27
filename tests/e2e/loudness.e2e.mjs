@@ -89,6 +89,20 @@ async function readings(page) {
 
 const measured = (page) => page.locator('.receipt').waitFor({ timeout: 30_000 });
 
+/** Every worker's answers held back a while (the MP3 encoder's): work long enough to cancel. */
+const slowWorker = (page, ms = 1000) =>
+  page.addInitScript((ms) => {
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      set onmessage(f) {
+        super.onmessage = f && ((e) => setTimeout(() => f.call(this, e), ms));
+      }
+      get onmessage() {
+        return super.onmessage;
+      }
+    };
+  }, ms);
+
 export default {
   async 'a 1 kHz tone at −23 dBFS reads −23.0 LUFS, and brought to −14 it reads −14.0'({ page, open, drop, save, assert, sees, choose, shot }) {
     await open('/loudness');
@@ -227,6 +241,24 @@ export default {
     assert.equal(await page.getByLabel('Your target in LUFS').inputValue(), '−20,5');
   },
 
+  async 'Cancel stops the writing and keeps the measurement, without a failure; Start again finishes it'({ page, open, drop, save, assert, sees, choose }) {
+    await slowWorker(page);
+    await open('/loudness');
+    await choose('Format', 'MP3');
+    await drop('audio4-sine-23.wav');
+    await measured(page);
+    await sees('Writing audio4-sine-23.wav');
+    await page.locator('dl.spec').getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await page.waitForTimeout(1500);
+    assert.ok(await page.locator('button.save').isDisabled(), 'nothing to save');
+    assert.equal(await page.locator('.note.bad').count(), 0, 'no failure');
+    assert.equal((await readings(page)).Integrated, '−23.0 LUFS', 'the measurement stays');
+    await page.getByRole('button', { name: 'Start again', exact: true }).click();
+    const out = await save({ timeout: 60_000 });
+    assert.equal(out.name, 'audio4-sine-23-14lufs.mp3');
+  },
+
   async 'too short to measure, and not a sound'({ page, open, drop, sees, assert }) {
     await open('/loudness');
     await drop('audio4-blip.wav');
@@ -253,7 +285,7 @@ export default {
     await drop('audio4-sine-23.wav');
     await measured(page);
     await sees('Integriert');
-    await sees('Nur Verstärkung');
+    await sees('Nur Verstärkung, der True Peak bleibt unter −1,0 dBTP.');
     await sees('−23,0 LUFS');
   },
 

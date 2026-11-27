@@ -81,6 +81,21 @@ export default {
     assert.equal(await page.locator('pre.out').innerText(), 'Too many spaces');
   },
 
+  async 'a file from the home: saved under its name, or says why not'({ open, drop, page, assert, sees, save }) {
+    await open('/');
+    await drop('notes.txt');
+    await page.locator('a[href="/clean-up-text"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await sees('notes.txt opened');
+    assert.equal((await save()).name, 'notes-clean.txt');
+    await open('/');
+    await drop('photo.png');
+    await page.locator('a[href="/clean-up-text"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await page.getByRole('alert').filter({ hasText: 'photo.png isn’t a text file.' }).waitFor();
+    assert.equal(await page.getByLabel('Text', { exact: true }).inputValue(), '');
+  },
+
   async 'fits a phone'({ open, drop, check, fitsPhone }) {
     await open('/clean-up-text');
     await drop('notes.txt');

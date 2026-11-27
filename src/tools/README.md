@@ -55,6 +55,13 @@ tests/e2e/<id>.e2e.mjs         the tool end to end in a browser with real files
   ellipsis follows the word without a space ("Reading…"); a failure is `note bad` with
   `role="alert"` and never leaves a busy line standing; Esc inside an editor lets the chosen box
   go (`preventDefault()`), and only a second Esc leaves the tool.
+  Shared looks (2026-11-27): a slider is `<input type="range" class="range">` and takes its look from
+  `app.css` (the marker-yellow square handle, the user's pick; a tool styles only its own track, like
+  Ring light's warmth ramp); a tool's one big play/listen/flip/full-screen button is `.btn.main`
+  (`.btn.main.ink` while it's off); where several files share one big view, a tap on the file's row
+  shows it there (`FileRow`'s `onpick`/`chosen`, the user's pick), never an icon of its own; a PDF page
+  or printed sheet drawn in a tool uses `--paper`, `--paper-ink`, `--paper-rule`, `--paper-mute` and
+  `--paper-sunk`, and `--paper-bad` for a failure drawn on it (white in dark mode too); a colour is picked with `ColourIn`.
 - **Options the tool keeps:** `const o = remember('<id>', { mode: 'a' as 'a' | 'b', … })` at the top
   of the script; `o.mode = 'b'` saves it. Only choices, never content.
 - **Shared settings:** read `shared.photoFormat`, `shared.quality` (0–100), `shared.stripLocation`,
@@ -101,11 +108,14 @@ screen region: the choice, or the answer. No other colour, no shadows, no rounde
 | Component | For |
 |---|---|
 | `DropWell` | Files in: tap for the picker, drop on it, or paste anywhere while it's shown. `accept`, `multiple`, `title`, `hint`, `compact` (the "add more" well under a list), `onfiles(files)` |
-| `FileRow` | One file: `name`, `meta`, `thumb` (object URL), `onremove`, an `actions` snippet for its buttons |
+| `FileRow` | One file: `name`, `meta`, `thumb` (object URL), `onremove`, an `actions` snippet for its buttons; `onpick`, `chosen` and `pickLabel` where the row picks the file shown in the tool's big view (the whole row is the button; the one shown has the thick left bar) |
 | `Seg` | A choice of a few (radios): `label`, `value`, `options [{ value, label, disabled?, title? }]`, `onchange`, `large` for a tool's main mode |
 | `Check` | On or off (a switch): `checked`, `label`, `hint`, `onchange` |
 | `NumIn` | A number to type, big and underlined: `value` (the text as typed), `label`, `unit`, `prefix`, `size` ('big' or 'mid'), `width`, `oninput`. Read it with `parseNumber()` |
-| `Receipt` + `Line` | Results as a receipt: `Line label value copy hl total`; `copy` is what Copy copies (a plain number), `null` for no Copy |
+| `Receipt` + `Line` | Results as a receipt: `Line label value copy hl total wrap`; `copy` is what Copy copies (a plain number), `null` for no Copy; `wrap` lets a long value (a CSS colour code) break inside its line |
+| `ColourIn` | A colour to pick: the native picker as a 40 px square swatch with the hex beside it in mono. `value` ('#rrggbb'), `label`, `oninput(hex)`, `id` |
+| `PlaceIn` | A city to find (one list in `lib/cities.ts`, the search in `lib/places.ts`, other names and spellings too): `label`, `placeholder`, `meta(place)` for its line, `onpick(place, guessedFrom?)`, `zones` (bare IANA zones as places, Time zones), `coords` (typed coordinates, Sun & moon), `id` |
+| `DateIn` (`tools/dates/DateIn.svelte`) | A date, or with `type="time"` a time of day, in the one look: `value`, `label`, `oninput`, `today` + `todayLabel` for a Today link, `hint` for a short line beside it |
 | `CopyButton` | Copy a text: `text`, `variant` ('tag' or 'button') |
 | `SaveButton` | The Save bar: `outputs` (`{ blob, name }[]`, or null while not ready), `busy`, `zipName`, `tool`, `label`. Share sheet on a phone, download elsewhere, a ZIP from the Many files count on |
 | `NextTools` | Chaining: `items` (the result as `[{ file }]`), `from` (this tool's id), `prefer` (ids first) |
@@ -147,6 +157,15 @@ Icons: `@lucide/svelte`, 16–18 px, `aria-hidden="true"`.
   `openModel(path)` (`lib/onnx.ts`) runs an ONNX model in a worker on WebAssembly threads:
   `model.run({ [model.inputs[0]]: { type: 'float32', data, dims } })`; `planar(rgba, w, h)` makes the
   NCHW input. A tool never fetches anything itself.
+- **Keys and the screen:** `space(toggle)` (`space.ts`) starts and stops a tool's one running thing
+  with Space (not while typing, on a button, with a modifier or a dialog open), returns its cleanup;
+  give the button `aria-keyshortcuts="Space"`. `cycleTab(e, root)` (`cycle.ts`) keeps Tab inside a
+  full-screen stage (Flip clock, Teleprompter, Ring light, the device test). `Awake`
+  (`awake.svelte.ts`) keeps the screen on while a tool needs it, with its note.
+- **Places:** one city list (`cities.ts`) and its search (`places.ts`), through the kit's `PlaceIn`.
+- **Long work stops the same way:** a Cancel button in the Result row while it runs (Shrink a video
+  shows it), then "Stopped." with a button that goes on; files, options and finished results stay,
+  no failure is said, and a new file or a changed option starts the work again by itself.
 
 ## Phones and computers alike
 

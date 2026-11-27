@@ -27,7 +27,7 @@
   const w = words({
     en: {
       count: 'How many',
-      clamped: 'From 1 to 10,000: making {n}.',
+      clamped: 'From 1 to {max}: making {n}.',
       country: 'Country',
       de: 'Germany',
       uk: 'UK',
@@ -80,7 +80,7 @@
     },
     de: {
       count: 'Wie viele',
-      clamped: 'Von 1 bis 10.000: es werden {n}.',
+      clamped: 'Von 1 bis {max}: es werden {n}.',
       country: 'Land',
       de: 'Deutschland',
       uk: 'UK',
@@ -194,7 +194,7 @@
           <dt>{w('count')}</dt>
           <dd>
             <NumIn label={w('count')} value={countText} width="160px" inputmode="numeric" oninput={setCount} />
-            {#if counted.clamped && countText.trim()}<span class="note">{w('clamped', { n: num(counted.n) })}</span>{/if}
+            {#if counted.clamped && countText.trim()}<span class="note">{w('clamped', { max: num(MAX_ROWS), n: num(counted.n) })}</span>{/if}
           </dd>
         </div>
         <div>

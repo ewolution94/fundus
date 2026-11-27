@@ -1,6 +1,6 @@
 // F-511 Sun & moon: Berlin's longest day against NOAA, the curve and the moon; Tromsø's midnight
 // sun and polar night; typed coordinates with a guessed zone and the home time beside; a date
-// pasted on the home; German; the city kept, coordinates not.
+// pasted on the home; German; the city kept, coordinates not. The place finder is Time zones' too.
 
 const at = (page, iso) => page.clock.setFixedTime(new Date(iso));
 const val = (text, label) => text(`.line:has(.lab:text-is("${label}")) .val`);
@@ -79,6 +79,19 @@ export default {
     assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage))).includes('151.21'));
   },
 
+  async 'the cities Time zones knows, and other names'({ page, open, fill, assert, text, sees }) {
+    await at(page, '2026-06-21T08:00:00Z');
+    await open('/sun-and-moon');
+    await fill('A city, or coordinates', 'seattle');
+    await page.getByLabel('A city, or coordinates', { exact: true }).press('Enter');
+    assert.equal(await text('.here'), 'Seattle');
+    await sees('United States · 47.61° N, 122.33° W');
+    await fill('A city, or coordinates', 'bombay');
+    await page.getByRole('button', { name: /^Mumbai/ }).click();
+    assert.equal(await text('.here'), 'Mumbai');
+    assert.equal(await page.getByLabel('A city, or coordinates', { exact: true }).inputValue(), '', 'the field empties');
+  },
+
   async 'a day pasted on the home'({ page, open, assert }) {
     await at(page, '2026-10-01T08:00:00Z');
     await open('/');
@@ -102,6 +115,7 @@ export default {
     await page.getByRole('button', { name: 'Tag davor' }).click();
     assert.equal(await val(text, 'Phase'), 'Zunehmende Sichel');
     await sees('Einen „Mein Standort“ gibt es hier nicht');
+    await sees('Deutschland · 52,52° N, 13,40° O');
     await shot('de-1280', 1280);
   },
 

@@ -16,7 +16,7 @@
   import { shared } from '../../lib/settings.svelte.ts';
   import { Awake, canFullscreen, enterFullscreen, exitFullscreen, onFullscreenChange } from '../../lib/awake.svelte.ts';
   import { lockScroll } from '../../../vendor/ewo/elements/scroll-lock.js';
-  import { cycleTab } from '../devicetest/cycle.ts';
+  import { cycleTab } from '../../lib/cycle.ts';
   import { MIN_K, MAX_K, STEP_K, MIN_LEVEL, MAX_LEVEL, STEP_LEVEL, lightRgb, css, clampTo, feel } from './ringlight.ts';
 
   const w = words({
@@ -238,7 +238,7 @@
         <span>{o.shape === 'full' ? w('full') : w('frame')}</span>
       </figcaption>
     </figure>
-    <button type="button" class="btn ink go" bind:this={onButton} onclick={turnOn}><Lightbulb aria-hidden="true" />{w('on')}</button>
+    <button type="button" class="btn ink main" bind:this={onButton} onclick={turnOn}><Lightbulb aria-hidden="true" />{w('on')}</button>
     <p class="note">{w('keys')}</p>
   </div>
 
@@ -320,16 +320,6 @@
     border: 22px solid var(--light);
   }
 
-  .go {
-    min-height: 48px;
-    font-size: 16px;
-  }
-
-  .go :global(svg) {
-    width: 18px;
-    height: 18px;
-  }
-
   .controls {
     display: grid;
     gap: 6px;
@@ -356,52 +346,14 @@
     white-space: nowrap;
   }
 
-  /* An ink rule with a highlighter knob: the choice. The colour's rule runs warm to cool. */
-  .range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    min-width: 0;
-    height: 44px;
-    margin: 0;
-    background: transparent;
-    touch-action: pan-y;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 22px;
-    height: 22px;
-    margin-top: -10px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
-  .range::-moz-range-track {
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .range::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    background: var(--mark);
-    border: 1.5px solid var(--ink);
-    border-radius: 0;
-  }
-
+  /* The colour's own rule runs warm to cool; the handle is app.css's. */
   .warmth::-webkit-slider-runnable-track {
     height: 6px;
     background: var(--ramp);
     border: 1px solid var(--ink);
   }
 
+  /* app.css's 22 px handle, centred on the 6 px ramp (its border inside: (4 − 22) / 2). */
   .warmth::-webkit-slider-thumb {
     margin-top: -9px;
   }

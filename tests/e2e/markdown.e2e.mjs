@@ -1,7 +1,7 @@
 // F-311 Markdown: the sample notes opened, the preview (GFM tables, task boxes, strikethrough, links
 // in a new tab, the web picture as its name and no request for it), Copy formatted and Copy HTML,
 // saved as .md and as a page; a Google Docs paste the other way, opened formatted again; the
-// phone's tabs; Markdown pasted on the home.
+// phone's choice of Markdown or Preview; Markdown pasted on the home, and a file it refuses.
 
 const preview = (page) => page.locator('[data-out="preview"]');
 
@@ -125,21 +125,24 @@ export default {
     await sees('That came without formatting');
   },
 
-  async 'on the phone: Markdown and Preview as tabs'({ open, fill, page, assert, shot }) {
+  async 'on the phone: Markdown or Preview, one at a time'({ open, fill, choose, page, assert, shot }) {
     await page.setViewportSize({ width: 390, height: 844 });
     await open('/markdown');
     await fill('Markdown', '# Hello\n\nSome *text*.');
-    assert.ok(!(await preview(page).isVisible()), 'the preview waits behind its tab');
-    await page.getByRole('tab', { name: 'Preview' }).click();
+    assert.ok(!(await preview(page).isVisible()), 'the preview waits behind its choice');
+    const views = page.getByRole('radiogroup', { name: 'Markdown or preview' });
+    assert.equal(await views.getByRole('radio', { name: 'Markdown', exact: true }).getAttribute('aria-checked'), 'true');
+    await choose('Markdown or preview', 'Preview');
     await preview(page).locator('h1', { hasText: 'Hello' }).waitFor();
     assert.ok(!(await page.getByLabel('Markdown', { exact: true }).isVisible()));
     await shot('tabs-390', 390);
-    await page.getByRole('tab', { name: 'Markdown' }).click();
+    // The arrow keys move the choice, as in every Seg.
+    await views.getByRole('radio', { name: 'Preview', exact: true }).press('ArrowLeft');
     assert.ok(await page.getByLabel('Markdown', { exact: true }).isVisible());
     // From 760 px both sit side by side.
     await page.setViewportSize({ width: 1280, height: 900 });
     assert.ok(await preview(page).isVisible());
-    assert.ok(!(await page.getByRole('tab', { name: 'Preview' }).isVisible()));
+    assert.ok(!(await views.isVisible()));
   },
 
   async 'remembers the way and the format, not the text'({ open, choose, fill, page, assert }) {
@@ -165,6 +168,31 @@ export default {
     await page.waitForSelector('main[data-ready]');
     await preview(page).locator('h1', { hasText: 'Shopping' }).waitFor();
     assert.equal(await preview(page).locator('input[type=checkbox]').count(), 2);
+  },
+
+  async 'a .md dropped on the home opens here with its line, once; a file it can’t read says so'({ open, drop, fill, choose, page, assert, sees, save }) {
+    // Kept on the other way: a file from the home turns it back.
+    await page.addInitScript(() => localStorage.setItem('fundus:tool:markdown', JSON.stringify({ mode: 'html', save: 'md' })));
+    await open('/');
+    await drop('text4-notes.md');
+    await page.locator('a[href="/markdown"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await sees('text4-notes.md opened');
+    assert.equal(await page.getByRole('radio', { name: 'Markdown → formatted' }).getAttribute('aria-checked'), 'true');
+    await preview(page).locator('h1', { hasText: 'Team offsite, 12 June' }).waitFor();
+    assert.equal((await save()).name, 'text4-notes.md');
+    // The other way and back: the box keeps what was typed, the file doesn't open again.
+    await fill('Markdown', '# Mine');
+    await choose('Which way', 'Formatted → Markdown');
+    await choose('Which way', 'Markdown → formatted');
+    await page.waitForTimeout(150);
+    assert.equal(await page.getByLabel('Markdown', { exact: true }).inputValue(), '# Mine');
+    await open('/');
+    await drop('photo.png');
+    await page.locator('a[href="/markdown"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await page.getByRole('alert').filter({ hasText: 'photo.png isn’t a text file.' }).waitFor();
+    assert.equal(await page.getByLabel('Markdown', { exact: true }).inputValue(), '');
   },
 
   async 'fits the phone'({ open, drop, sees, fitsPhone }) {

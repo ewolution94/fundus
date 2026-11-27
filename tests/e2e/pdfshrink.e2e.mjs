@@ -8,7 +8,7 @@
 import { readFile } from 'node:fs/promises';
 import { PDFDocument, PDFName, PDFRawStream, PDFDict } from 'pdf-lib';
 import { textOf } from './booklet.e2e.mjs';
-import { samples } from './pdfimg.e2e.mjs';
+import { samples, opensWithBusyLine, slowBitmaps } from './pdfimg.e2e.mjs';
 
 /** Every picture in a PDF: its dictionary's say and its bytes. */
 async function picturesOf(bytes) {
@@ -160,6 +160,43 @@ export default {
     await choose('At most', '2 MB');
     await sees('Already under 2 MB: it stays as it is.');
     assert.equal(await page.locator('button.save').isDisabled(), true);
+  },
+
+  async 'to a size, cancelled: the search stops, the PDF and the size stay; Shrink it goes on'(t) {
+    const { open, drop, choose, save, assert, page, sees, shot, fitsPhone } = t;
+    // Each photo takes a moment longer, so the search is still on when Cancel is tapped.
+    await slowBitmaps(page, 600);
+    await open('/shrink-a-pdf');
+    await choose('Shrink', 'To a size');
+    await choose('At most', '500 KB');
+    await drop('pdf4-photos.pdf');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await page.waitForTimeout(800);
+    assert.equal(await page.getByText(/Trying \d+ dpi|Reading the photos/).count(), 0, 'nothing goes on after Cancel');
+    assert.equal(await page.getByRole('alert').count(), 0, 'Cancel is no failure');
+    assert.equal(await page.locator('button.save').isDisabled(), true);
+    await page.getByText('pdf4-photos.pdf').first().waitFor();
+    assert.equal(await page.getByRole('radio', { name: '500 KB' }).getAttribute('aria-checked'), 'true');
+    await shot('stopped-390', 390);
+    await fitsPhone();
+    // By resolution still works at once, and back on To a size it stays stopped until asked.
+    await choose('Shrink', 'By resolution');
+    await sees(/Photo \d+ of \d+…|Reading the photos…/);
+    assert.equal(await page.getByRole('button', { name: 'Cancel', exact: true }).count(), 0, 'by resolution there’s no search to cancel');
+    await choose('Shrink', 'To a size');
+    await sees('Stopped.');
+    await page.evaluate(() => (window.__slow = 0));
+    await page.getByRole('button', { name: 'Shrink it', exact: true }).click();
+    await sees(/At \d+ dpi, quality \d+\./, 60_000);
+    await ready(page);
+    const out = await save();
+    assert.ok(out.bytes.length <= 500_000, `${out.bytes.length}`);
+  },
+
+  async 'while the PDF is read it says so; the photos, or the failure, take the line’s place'(t) {
+    await t.open('/shrink-a-pdf');
+    await opensWithBusyLine(t, 'letter.pdf', 'text=3 pages ·');
   },
 
   async 'no photos: the original kept, nothing to save'({ open, drop, assert, page, sees }) {

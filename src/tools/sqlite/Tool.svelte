@@ -3,7 +3,8 @@
   views, indexes and triggers with row counts and CREATE statements; a table browsed 100 rows a page,
   sorted by a column; SQL run (Ctrl or Cmd + Enter, several statements, the result with its time and
   the rows changed, errors in SQLite's words); changes in memory only until the database is saved;
-  a table or a result out as CSV (the shared separator) or JSON. Nothing kept (sqlite.ts).
+  a table or a result out as CSV (the shared separator) or JSON, made as soon as it's chosen so Save
+  hands it over straight from the tap, and on into the next tool. Nothing kept (sqlite.ts).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -12,6 +13,8 @@
   import SharedNote from '../../components/kit/SharedNote.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
   import Seg from '../../components/kit/Seg.svelte';
+  import SaveButton from '../../components/kit/SaveButton.svelte';
+  import NextTools from '../../components/kit/NextTools.svelte';
   import Grid from './Grid.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared, setShared } from '../../lib/settings.svelte.ts';
@@ -23,7 +26,7 @@
   import { PAGE, SHOW, KEEP, duration, type Thing, type Row, type Result } from './sqlite.ts';
   import type { Job, Reply } from './sqlite.worker.ts';
 
-  let { items }: { tool: Tool; items: Item[] } = $props();
+  let { tool, items }: { tool: Tool; items: Item[] } = $props();
 
   const w = words({
     en: {
@@ -72,11 +75,14 @@
       prev: 'Previous page',
       next: 'Next page',
       sortBy: 'Sort by {column}',
-      csv: 'CSV',
-      json: 'JSON',
-      saveCsv: 'Save {name} as CSV',
-      saveJson: 'Save {name} as JSON',
+      export: 'Export',
+      exportTable: 'Table',
+      exportResult: 'Result',
+      format: 'Format',
       blobs: 'BLOBs come out in base64; NULL is an empty CSV field.',
+      prepare: 'Make {name}',
+      bigTable: 'A big table: its file is made when you ask, so browsing stays quick.',
+      exportFailed: 'Couldn’t make {name}: {message}',
       rowsLabel: 'Rows of {name}',
       sql: 'SQL',
       sqlLabel: 'SQL to run',
@@ -144,9 +150,14 @@
       prev: 'Vorige Seite',
       next: 'Nächste Seite',
       sortBy: 'Nach {column} sortieren',
-      saveCsv: '{name} als CSV speichern',
-      saveJson: '{name} als JSON speichern',
+      export: 'Export',
+      exportTable: 'Tabelle',
+      exportResult: 'Ergebnis',
+      format: 'Format',
       blobs: 'BLOBs kommen als Base64; NULL ist ein leeres CSV-Feld.',
+      prepare: '{name} erstellen',
+      bigTable: 'Eine große Tabelle: die Datei entsteht erst auf Wunsch, damit das Blättern flott bleibt.',
+      exportFailed: '{name} ließ sich nicht erstellen: {message}',
       rowsLabel: 'Zeilen von {name}',
       sqlLabel: 'Auszuführendes SQL',
       sqlPh: "SELECT * FROM customers WHERE city = 'Berlin';",
@@ -302,6 +313,7 @@
     current = name;
     offset = 0;
     sort = { column: null, desc: false };
+    exportWhat = 'table';
   }
 
   /** A column head: ascending, then descending, then as stored. */
@@ -322,6 +334,8 @@
     try {
       const r = await ask<Ran & { schema: Thing[] }>({ op: 'run', sql });
       ran = { result: r.result, total: r.result?.total ?? 0, changed: r.changed, statements: r.statements, ms: r.ms, error: r.error };
+      // What a query gives is what's likely wanted out next.
+      exportWhat = r.result ? 'result' : 'table';
       things = r.schema;
       if (r.changed > 0 || JSON.stringify(things.map((t) => [t.type, t.name, t.sql])) !== before) dirty = true;
       if (!thing) current = things.find((t) => t.type === 'table' || t.type === 'view')?.name ?? null;
@@ -353,11 +367,53 @@
 
   const safeName = (name: string) => name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim() || 'table';
 
-  async function exportData(table: string | null, format: 'csv' | 'json') {
-    const text = await ask<string>({ op: 'export', table, format, sep });
-    const name = `${table === null ? w('resultName') : safeName(table)}.${format}`;
-    await save([{ blob: new Blob([text], { type: format === 'json' ? 'application/json' : 'text/csv' }), name }]);
-  }
+  // ── The export: the table shown or the last result, as CSV or JSON ──────────────────────────
+  // Made as soon as it's chosen (and again after SQL ran), so Save hands it over straight from the
+  // tap: on the iPhone the share sheet opens only from the tap itself, not after a wait on the
+  // worker. A table past BIG rows is made only when asked, so browsing it stays quick.
+  const BIG = KEEP;
+  let exportWhat = $state<'table' | 'result'>('table');
+  let format = $state<'csv' | 'json'>('csv');
+  const exporting = $derived(phase !== 'open' ? null : exportWhat === 'result' && ran?.result ? { table: null, name: w('resultName') } : thing ? { table: thing.name, name: safeName(thing.name) } : null);
+  const exportName = $derived(exporting ? `${exporting.name}.${format}` : '');
+  const exportKey = $derived(exporting ? JSON.stringify([exporting.table, format, sep, version]) : '');
+  const bigExport = $derived(!!exporting && exporting.table !== null && (thing?.rows ?? Infinity) > BIG);
+  let askedFor = $state('');
+  let made = $state<{ key: string; blob: Blob; name: string } | null>(null);
+  let making = $state(false);
+  let exportProblem = $state<string | null>(null);
+  let exportSeq = 0;
+  $effect(() => {
+    // The key names everything the file depends on: the table or result, the format, the separator,
+    // and the data's version (every run of SQL).
+    const key = exportKey;
+    const wait = bigExport && askedFor !== key;
+    const [what, name, fmt, separator] = untrack(() => [exporting, exportName, format, sep] as const);
+    exportProblem = null;
+    if (!what || wait) {
+      exportSeq++;
+      made = null;
+      making = false;
+      return;
+    }
+    const mine = ++exportSeq;
+    making = true;
+    ask<string>({ op: 'export', table: what.table, format: fmt, sep: separator }).then(
+      (text) => {
+        if (mine !== exportSeq) return;
+        made = { key, blob: new Blob([text], { type: fmt === 'json' ? 'application/json' : 'text/csv;charset=utf-8' }), name };
+        making = false;
+      },
+      (error) => {
+        if (mine !== exportSeq) return;
+        made = null;
+        making = false;
+        if ((error as Error).message !== 'stopped') exportProblem = w('exportFailed', { name, message: (error as Error).message });
+      },
+    );
+  });
+  const outputs = $derived(made && made.key === exportKey ? [{ blob: made.blob, name: made.name }] : null);
+  const nextItems = $derived(outputs ? [{ file: new File([outputs[0].blob], outputs[0].name, { type: outputs[0].blob.type }) }] : null);
 
   async function saveDb() {
     notice = null;
@@ -455,23 +511,64 @@
             {#if notice}<span class="note bad" role="alert">{notice}</span>{/if}
           </dd>
         </div>
-        <div>
-          <dt>{w('separator')}</dt>
-          <dd>
-            <Seg
-              label={w('separator')}
-              value={shared.csv}
-              options={[
-                { value: 'semicolon', label: `${w('sep_semicolon')} ;` },
-                { value: 'comma', label: `${w('sep_comma')} ,` },
-              ]}
-              onchange={(v) => setShared('csv', v, v === 'semicolon' ? w('nowSemicolon') : w('nowComma'))}
-            />
-            <SharedNote setting="csv" />
-            <span class="note">{w('blobs')}</span>
-          </dd>
-        </div>
+        {#if thing || ran?.result}
+          <div>
+            <dt>{w('export')}</dt>
+            <dd>
+              <Seg
+                label={w('export')}
+                value={exportWhat === 'result' && ran?.result ? 'result' : 'table'}
+                options={[
+                  { value: 'table', label: w('exportTable'), disabled: !thing },
+                  { value: 'result', label: w('exportResult'), disabled: !ran?.result },
+                ]}
+                onchange={(v) => (exportWhat = v)}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt>{w('format')}</dt>
+            <dd>
+              <Seg
+                label={w('format')}
+                value={format}
+                options={[
+                  { value: 'csv', label: 'CSV' },
+                  { value: 'json', label: 'JSON' },
+                ]}
+                onchange={(v) => (format = v)}
+              />
+              <span class="note">{w('blobs')}</span>
+            </dd>
+          </div>
+          {#if format === 'csv'}
+            <div>
+              <dt>{w('separator')}</dt>
+              <dd>
+                <Seg
+                  label={w('separator')}
+                  value={shared.csv}
+                  options={[
+                    { value: 'semicolon', label: `${w('sep_semicolon')} ;` },
+                    { value: 'comma', label: `${w('sep_comma')} ,` },
+                  ]}
+                  onchange={(v) => setShared('csv', v, v === 'semicolon' ? w('nowSemicolon') : w('nowComma'))}
+                />
+                <SharedNote setting="csv" />
+              </dd>
+            </div>
+          {/if}
+        {/if}
       </dl>
+      {#if thing || ran?.result}
+        {#if bigExport && askedFor !== exportKey}
+          <button type="button" class="btn sql-make" onclick={() => (askedFor = exportKey)}>{w('prepare', { name: exportName })}</button>
+          <p class="note">{w('bigTable')}</p>
+        {/if}
+        {#if exportProblem}<p class="note bad" role="alert">{exportProblem}</p>{/if}
+        <SaveButton {outputs} busy={making} tool={tool.id} />
+        <NextTools items={nextItems} from={tool.id} prefer={format === 'csv' ? ['csv', 'csvjson'] : ['json', 'csvjson', 'yaml']} />
+      {/if}
     {/if}
   </div>
 
@@ -483,10 +580,6 @@
           <button type="button" class="btn small" aria-label={w('prev')} disabled={offset === 0} onclick={() => (offset = Math.max(0, offset - PAGE))}><ChevronLeft aria-hidden="true" size={16} /></button>
           <span class="sql-range" aria-live="polite">{total ? w('rowsOf', { from: num(offset + 1), to: num(Math.min(offset + PAGE, total)), total: num(total) }) : w('noRows')}</span>
           <button type="button" class="btn small" aria-label={w('next')} disabled={offset >= lastOffset} onclick={() => (offset = Math.min(lastOffset, offset + PAGE))}><ChevronRight aria-hidden="true" size={16} /></button>
-        </div>
-        <div class="sql-out">
-          <button type="button" class="btn small" aria-label={w('saveCsv', { name: thing.name })} onclick={() => exportData(thing!.name, 'csv')}>{w('csv')}</button>
-          <button type="button" class="btn small" aria-label={w('saveJson', { name: thing.name })} onclick={() => exportData(thing!.name, 'json')}>{w('json')}</button>
         </div>
       </div>
       {#if rows}
@@ -525,16 +618,12 @@
           {/if}
         </div>
         {#if ran.result}
-          <div class="sql-bar">
-            <span class="note">
-              {#if ran.result.total > SHOW}{w('cut', { shown: num(SHOW) })}{/if}
+          {#if ran.result.total > SHOW}
+            <p class="note">
+              {w('cut', { shown: num(SHOW) })}
               {#if ran.result.total > KEEP}{' '}{w('keptCut', { n: num(KEEP) })}{/if}
-            </span>
-            <div class="sql-out">
-              <button type="button" class="btn small" aria-label={w('saveCsv', { name: w('resultName') })} onclick={() => exportData(null, 'csv')}>{w('csv')}</button>
-              <button type="button" class="btn small" aria-label={w('saveJson', { name: w('resultName') })} onclick={() => exportData(null, 'json')}>{w('json')}</button>
-            </div>
-          </div>
+            </p>
+          {/if}
           <Grid columns={ran.result.columns} rows={ran.result.rows} label={w('resultLabel')} blob={w('blob')} />
         {/if}
       {/if}
@@ -547,7 +636,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .sql-empty {
+  .sql-empty,
+  .sql-make {
     justify-self: start;
     display: inline-flex;
     align-items: center;

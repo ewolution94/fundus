@@ -82,6 +82,10 @@
       nothing: 'Find a word or draw a box first.',
       means: 'What it does',
       meansText: 'A page with a box becomes a picture of itself with the boxes burned in: nothing under them survives, and its text can’t be selected or searched anymore. Pages without a box stay as they are. The file’s details (title, author, dates), bookmarks, attachments and form fields go.',
+      opening: 'Opening {name}…',
+      cancel: 'Cancel',
+      stopped: 'Stopped.',
+      restart: 'Redact it',
     },
     de: {
       drop: 'PDF hier ablegen oder auswählen',
@@ -134,6 +138,10 @@
       nothing: 'Such zuerst ein Wort oder zieh einen Balken.',
       means: 'Was passiert',
       meansText: 'Eine Seite mit Balken wird zum Bild ihrer selbst, die Balken eingebrannt: Nichts darunter bleibt, und ihr Text lässt sich nicht mehr markieren oder durchsuchen. Seiten ohne Balken bleiben, wie sie sind. Die Angaben der Datei (Titel, Autor, Daten), Lesezeichen, Anhänge und Formularfelder gehen.',
+      opening: '{name} wird geöffnet…',
+      cancel: 'Abbrechen',
+      stopped: 'Abgebrochen.',
+      restart: 'Schwärzen',
     },
   });
 
@@ -149,6 +157,9 @@
   let lib = $state.raw<LibDoc | null>(null);
   let infos = $state.raw<PageInfo[]>([]);
   let problem = $state<string | null>(null);
+  /** The busy line while a file is read ("Opening letter.pdf…"), gone with the pages or a failure. */
+  let opening = $state('');
+  let opens = 0;
   let generation = $state(0);
   const thumbs = new Thumbs(1400);
   /** Each page's text, read once when a search needs it. */
@@ -160,6 +171,19 @@
     const f = list[0];
     if (!f) return;
     problem = null;
+    const mine = ++opens;
+    opening = w('opening', { name: f.name });
+    try {
+      await read(f);
+    } catch {
+      // pageInfos on a page pdf.js can't read.
+      problem = w('broken', { name: f.name });
+    } finally {
+      if (mine === opens) opening = '';
+    }
+  }
+
+  async function read(f: File) {
     let next: Opened;
     try {
       next = await readPdf(f);
@@ -179,7 +203,13 @@
       problem = w(loaded ? 'noChanges' : 'broken', { name: f.name });
       return;
     }
-    const pages = await pageInfos(next.doc);
+    let pages: PageInfo[];
+    try {
+      pages = await pageInfos(next.doc);
+    } catch (error) {
+      closePdf(next.doc);
+      throw error;
+    }
     close();
     generation++;
     file = f;
@@ -515,6 +545,16 @@
     return part;
   }
 
+  /** What the redacted PDF depends on: Cancel stops the rebuild for these, and any change (a box,
+   *  the resolution, another PDF) starts it again. The pages rebuilt so far are kept for it. */
+  const jobKey = $derived(`${generation}|${o.dpi}|${shared.names}|${JSON.stringify([...boxesOn])}`);
+  let stoppedAt = $state<string | null>(null);
+  const stopped = $derived(stoppedAt !== null && stoppedAt === jobKey);
+
+  function cancel() {
+    stoppedAt = jobKey;
+  }
+
   $effect(() => {
     const source = lib;
     const by = boxesOn;
@@ -523,7 +563,7 @@
     const name = file?.name ?? 'redacted.pdf';
     const names = shared.names;
     // Not while a box is being dragged: once it's let go.
-    const go = !!source && by.size > 0;
+    const go = !!source && by.size > 0 && !stopped;
     outputs = null;
     writeFailed = false;
     writing = go;
@@ -671,6 +711,7 @@
     {:else}
       <DropWell accept="application/pdf,.pdf" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
+    {#if opening}<p class="note" aria-live="polite">{opening}</p>{/if}
     {#if problem}<p class="note bad" role="alert">{problem}</p>{/if}
   </div>
 
@@ -698,8 +739,12 @@
               <span class="note">{w('rebuilt', { n: boxesOn.size, total: infos.length })}</span>
             {:else if writeFailed}
               <span class="note bad" role="alert">{w('writeFailed')}</span>
+            {:else if stopped}
+              <span class="note">{w('stopped')}</span>
+              <button type="button" class="btn small" onclick={() => (stoppedAt = null)}>{w('restart')}</button>
             {:else if writing}
               <span class="note" aria-live="polite">{progress ?? w('rebuilding', { n: 1, total: boxesOn.size })}</span>
+              <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
             {/if}
           </dd>
         </div>
@@ -840,7 +885,7 @@
     position: relative;
     width: 100%;
     aspect-ratio: var(--ratio);
-    background: #fff;
+    background: var(--paper);
     outline: 1px solid var(--ink);
     cursor: crosshair;
     user-select: none;
@@ -885,11 +930,11 @@
   /* The chosen box lets what's under it show, to line it up; the saved PDF has it solid. */
   .box.on {
     background: rgb(0 0 0 / 0.55);
-    outline: 1.5px dashed #121212;
+    outline: 1.5px dashed var(--paper-ink);
   }
 
   .box:focus-visible {
-    outline: 2px solid #121212;
+    outline: 2px solid var(--paper-ink);
   }
 
   .del {
@@ -900,9 +945,9 @@
     height: 32px;
     display: grid;
     place-items: center;
-    background: #fff;
-    color: #121212;
-    border: 1.5px solid #121212;
+    background: var(--paper);
+    color: var(--paper-ink);
+    border: 1.5px solid var(--paper-ink);
   }
 
   .del :global(svg) {
@@ -927,8 +972,8 @@
     top: 11px;
     width: 10px;
     height: 10px;
-    background: #fff;
-    border: 1.5px solid #121212;
+    background: var(--paper);
+    border: 1.5px solid var(--paper-ink);
   }
 
   .means {

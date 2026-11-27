@@ -198,6 +198,30 @@ export default {
     if (engine === 'chromium') assert.equal(await page.evaluate(() => navigator.mediaSession.metadata), null);
   },
 
+  async 'Space plays and stops, from the page or the volume slider; a held key toggles once'({ page, open, assert, sees }) {
+    await open('/noise');
+    await page.locator('h1').click();
+    await page.keyboard.press('Space');
+    await sees('Playing Pink noise.');
+    await page.getByRole('button', { name: 'Stop', exact: true }).waitFor();
+    await page.keyboard.press('Space');
+    await sees('Nothing plays until you tap Play.');
+    // The slider has no use for Space: it plays from there too, and the page doesn't scroll.
+    await page.getByRole('slider', { name: 'Volume' }).focus();
+    await page.keyboard.down('Space');
+    // Held down, the key repeats: those don't toggle again.
+    await page.evaluate(() => {
+      for (let i = 0; i < 3; i++) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', repeat: true, bubbles: true, cancelable: true }));
+    });
+    await page.keyboard.up('Space');
+    await sees('Playing Pink noise.');
+    await page.waitForTimeout(300);
+    await sees('Playing Pink noise.');
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Play', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => scrollY), 0, 'the page didn’t scroll');
+  },
+
   async 'German'({ page, open, sees }) {
     await page.addInitScript(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));
     await open('/noise');

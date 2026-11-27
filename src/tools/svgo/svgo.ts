@@ -81,6 +81,12 @@ export function run(svg: string, o: Options): Result {
   }
 }
 
+/** Ids SVGO left as they were because a stylesheet stayed in the file: its rules may find an element
+ *  by its id, so cleanupIds does nothing then. inlineStyles runs before it and takes a <style> away
+ *  once every rule has moved onto its element; what stays (a :hover, a media query, a class on
+ *  several elements) keeps the ids too. */
+export const idsKept = (data: string, o: Options) => o.cleanupIds && /<style\b[^>]*>(?!\s*<\/style>)/.test(data) && /\sid="/.test(data);
+
 /** Markup with an <svg> element in it (after any declaration, doctype or comment). */
 export const looksLikeSvg = (text: string) => /<svg[\s>]/i.test(text);
 

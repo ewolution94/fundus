@@ -22,6 +22,7 @@
   import { formatBytes, outName, stem, isMidi } from '../../lib/files.ts';
   import { formatNumber } from '../../lib/numbers.ts';
   import { unlockAudio } from '../../lib/sound.ts';
+  import { space } from '../../lib/space.ts';
   import type { Output } from '../../lib/save.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import {
@@ -453,6 +454,11 @@
 
   $effect(() => () => stop());
 
+  // Space plays and stops, once there's a song.
+  $effect(() => {
+    if (song) return space(() => (playing ? stop() : play()));
+  });
+
   // ── The ruler over the rolls ──────────────────────────────────────────────────────────
 
   let ruler = $state<HTMLDivElement>();
@@ -642,7 +648,7 @@
       <h2 class="h" id="midi-tracks">{w('tracks')}<em>{w('keptNote', { kept: kept.length, n: lanes.length })}</em></h2>
 
       <div class="transport">
-        <button type="button" class="btn ink play" onclick={() => (playing ? stop() : play())} aria-pressed={playing}>
+        <button type="button" class="btn ink play" onclick={() => (playing ? stop() : play())} aria-pressed={playing} aria-keyshortcuts="Space">
           {#if playing}<Square aria-hidden="true" />{w('stop')}{:else}<Play aria-hidden="true" />{w('play')}{/if}
         </button>
         <output class="time" aria-live="off">{clock(secondsAt(song, at ?? cursor))} / {clock(length!.seconds)} · {w('at', { bar: barAt(at ?? cursor) })}</output>

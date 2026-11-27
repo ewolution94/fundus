@@ -66,6 +66,18 @@ export default {
     assert.deepEqual(names, ['mid-small.jpg', 'photo-small.png']);
   },
 
+  async 'two photos go on together into the next tool'({ open, drop, save, assert, page, sees }) {
+    await open('/shrink-a-photo');
+    await drop(['mid.jpg', 'photo.png']);
+    await save({ count: 2 });
+    await page.getByRole('navigation', { name: 'Go on with the result' }).getByRole('link', { name: /Resize & crop/ }).click();
+    await page.waitForSelector('main[data-ready]');
+    assert.equal(new URL(page.url()).pathname, '/resize-and-crop');
+    await sees('2 photos');
+    await sees('mid-small.jpg');
+    await sees('photo-small.png');
+  },
+
   async 'not a photo: says so'({ open, drop, sees }) {
     await open('/shrink-a-photo');
     await drop('notes.txt');
