@@ -1,278 +1,224 @@
 <!--
   Settings, the family's way (Folio's ewo-sheet, General first with ewo-settings-basics), then the
-  shared settings every tool reads, each with the tools that use it ("Used by F-101, F-102", each
-  number naming its tool). A sheet on a phone, a drawer at the right on a computer (look B, round 2).
+  shared settings every tool reads. Sections, a page each (the user's pick, 2026-11-27):
+
+  - On a phone the sheet opens on the list of sections, each with its values in short and a chevron;
+    a tap opens its page inside the sheet, with a back arrow in the header. Back, or Esc, returns to
+    the list; Esc on the list closes the sheet.
+  - On a computer (Folio's card, from 720 px, `wide`) two panes: the sections as vertical tabs on the
+    left, the chosen one on the right; it opens on General. The panes keep one height, so the card
+    doesn't jump from section to section.
+
+  Each page folds its settings' tools into one line ("Used by 9 tools", sections/Used.svelte).
 -->
 <script lang="ts">
-  import Seg from './kit/Seg.svelte';
-  import Check from './kit/Check.svelte';
-  import UsedBy from './kit/UsedBy.svelte';
-  import { ui, type Language, type View } from '../lib/prefs.svelte.ts';
-  import { theme, type ThemePreference } from '../lib/theme.svelte.ts';
-  import { prefs } from '../lib/prefs.svelte.ts';
-  import { setLanguage, t } from '../lib/i18n.svelte.ts';
-  import { shared, isDefault, type SharedKey, type PhotoFormat } from '../lib/settings.svelte.ts';
-  import { TOOLS } from '../lib/catalog.ts';
-  import { forgetOptions, yours } from '../lib/memory.svelte.ts';
-  import { loadAll } from '../lib/loaders.ts';
-  import { kept, remove } from '../lib/models.ts';
-  import { formatBytes } from '../lib/files.ts';
+  import { tick, untrack, type Component } from 'svelte';
+  import { ArrowLeft, ChevronRight } from '@lucide/svelte';
+  import { ui } from '../lib/prefs.svelte.ts';
+  import { t } from '../lib/i18n.svelte.ts';
   import { nav } from '../lib/router.svelte.ts';
-  import { toast } from '../../vendor/ewo/elements/toaster.js';
+  import General from './settings/General.svelte';
+  import Photos from './settings/Photos.svelte';
+  import Paper from './settings/Paper.svelte';
+  import Files from './settings/Files.svelte';
+  import Shelf from './settings/Shelf.svelte';
+  import Downloads from './settings/Downloads.svelte';
+  import Memory from './settings/Memory.svelte';
+  import Keys from './settings/Keys.svelte';
+  import Used from './settings/Used.svelte';
+  import { SECTIONS, refreshDownloads, request, sectionName, summary, uses, type SectionId } from './settings/sections.svelte.ts';
 
-  const touchOnly = matchMedia('(hover: none)').matches;
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const PAGES: Record<SectionId, Component> = { general: General, photos: Photos, paper: Paper, files: Files, shelf: Shelf, downloads: Downloads, memory: Memory, keys: Keys };
+
+  // Folio's sheet becomes a card from 720 px: two panes there, the list and its pages below.
+  const cardQuery = matchMedia('(min-width: 720px)');
+  let twoPanes = $state(cardQuery.matches);
+  $effect(() => {
+    const change = (e: MediaQueryListEvent) => (twoPanes = e.matches);
+    cardQuery.addEventListener('change', change);
+    return () => cardQuery.removeEventListener('change', change);
+  });
+
+  let sheet = $state<HTMLElement>();
+  let heading = $state<HTMLElement>();
 
   // The content stays until the sheet's `close`, which fires after its exit animation.
   let shown = $state(false);
+  /** The section chosen; none is the phone's list (and General on a computer). */
+  let current = $state<SectionId | null>(null);
+  /** Moved since it opened (the first view doesn't slide in), and which way. */
+  let moved = $state(false);
+  let backwards = $state(false);
+  /** The pages' "Used by" line, open or folded, for the whole visit. */
+  let usesOpen = $state(false);
+
+  const section = $derived<SectionId | null>(current ?? (twoPanes ? 'general' : null));
+
   $effect(() => {
-    if (ui.settings) shown = true;
+    if (!ui.settings) return;
+    untrack(() => {
+      shown = true;
+      if (request.section && SECTIONS.includes(request.section)) current = request.section;
+      request.section = null;
+    });
+  });
+
+  $effect(() => {
+    if (shown) void refreshDownloads();
   });
 
   function closed() {
     shown = false;
     ui.settings = false;
+    current = null;
+    moved = backwards = usesOpen = false;
   }
 
-  const usedBy = (key: SharedKey) => TOOLS.filter((tool) => (tool.shared as string[]).includes(key));
+  /** The sheet's own scroller (its body part) back to the top for a new page. */
+  function toTop() {
+    sheet?.shadowRoot?.querySelector('[part="body"]')?.scrollTo(0, 0);
+  }
 
-  const zones = (() => {
-    try {
-      return (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf('timeZone');
-    } catch {
-      return [shared.homeZone];
-    }
-  })();
+  async function show(id: SectionId) {
+    moved = true;
+    backwards = false;
+    current = id;
+    toTop();
+    if (twoPanes) return;
+    await tick();
+    heading?.focus({ preventScroll: true });
+  }
 
-  // The models and runtimes downloaded for a tool (src/lib/models.ts), each with Remove.
-  let downloads = $state<Awaited<ReturnType<typeof kept>>>([]);
+  /** Back to the phone's list, with the focus on the row it left; a ring only after a key. */
+  async function back(byKey: boolean) {
+    const from = current;
+    moved = backwards = true;
+    current = null;
+    toTop();
+    await tick();
+    sheet?.querySelector<HTMLElement>(`[data-section="${from}"]`)?.focus({ preventScroll: true, focusVisible: byKey } as FocusOptions);
+  }
+
+  // Esc on a page goes back to the list; on the list (and on a computer) Folio's sheet closes. A
+  // "Used by" name showing takes the first Esc itself (UsedBy, in the capture phase).
+  function keys(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented || twoPanes || !current) return;
+    e.preventDefault();
+    void back(true);
+  }
+
   $effect(() => {
-    if (shown) void kept().then((list) => (downloads = list));
+    const el = sheet;
+    el?.addEventListener('keydown', keys);
+    return () => el?.removeEventListener('keydown', keys);
   });
-  async function drop(pack: string) {
-    await remove(pack);
-    downloads = await kept();
-    toast(t('set.downloads.removed', { name: t(`pack.${pack}` as 'pack.ort') }));
-  }
 
-  let offlineBusy = $state(false);
-  async function offline(on: boolean) {
-    shared.offline = on;
-    if (!on) return;
-    offlineBusy = true;
-    toast(t('set.offline.working'), { duration: 1800 });
-    await loadAll();
-    offlineBusy = false;
-    toast(t('set.offline.done'), { tone: 'ok' });
+  // The tabs: Up and Down (Home, End) choose, as a vertical tab list does.
+  function arrows(e: KeyboardEvent) {
+    if (!section) return;
+    const i = SECTIONS.indexOf(section);
+    const last = SECTIONS.length - 1;
+    const next = { ArrowDown: i === last ? 0 : i + 1, ArrowUp: i === 0 ? last : i - 1, Home: 0, End: last }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const id = SECTIONS[next];
+    void show(id);
+    void tick().then(() => document.getElementById(`settings-tab-${id}`)?.focus());
   }
 </script>
 
-<ewo-sheet class="settings" open={ui.settings} label={t('settings.title')} oncancel={() => (ui.settings = false)} onclose={closed}>
-  <span slot="heading" class="heading"><b>{t('settings.title')}</b><span>{t('settings.line')}</span></span>
+{#snippet privacy()}
+  {t('settings.privacy')} <a href="/licences" onclick={(e) => ((ui.settings = false), nav(e))}>{t('settings.licences')}</a>
+{/snippet}
+
+{#snippet page(id: SectionId)}
+  {@const Page = PAGES[id]}
+  <Page />
+  <Used uses={uses(id)} bind:open={usesOpen} />
+{/snippet}
+
+<ewo-sheet bind:this={sheet} class="settings" wide open={ui.settings} label={t('settings.title')} oncancel={() => (ui.settings = false)} onclose={closed}>
+  {#if !twoPanes && section}
+    <span slot="heading" class="heading on-page" class:slide={moved}>
+      <button type="button" class="back" aria-label={t('settings.back')} onclick={(e) => back(e.detail === 0)}><ArrowLeft aria-hidden="true" /></button>
+      <span class="titles">
+        <h2 tabindex="-1" bind:this={heading}>{sectionName(section)}</h2>
+        <span class="sub">{t('settings.title')}</span>
+      </span>
+    </span>
+  {:else}
+    <span slot="heading" class="heading" class:slide={moved && !twoPanes} class:backwards><b>{t('settings.title')}</b><span class="sub">{t('settings.line')}</span></span>
+  {/if}
 
   {#if shown}
-    <section>
-      <h3 class="h">{t('settings.general')}</h3>
-      <ewo-settings-basics
-        language={prefs.language}
-        theme={theme.preference}
-        onlanguage-change={(e) => setLanguage(e.detail.value as Language)}
-        ontheme-change={(e) => theme.set(e.detail.value as ThemePreference)}
-      ></ewo-settings-basics>
-    </section>
-
-    <section>
-      <h3 class="h">{t('settings.photos')}</h3>
-      <div class="set">
-        <div class="l"><b>{t('set.photoFormat')}</b><small>{shared.photoFormat === 'same' ? t('set.photoFormat.sameHint') : t('set.photoFormat.hint')}</small></div>
-        <Seg
-          label={t('set.photoFormat')}
-          value={shared.photoFormat}
-          options={[
-            { value: 'same', label: t('set.photoFormat.same') },
-            { value: 'jpg', label: 'JPG' },
-            { value: 'png', label: 'PNG' },
-            { value: 'webp', label: 'WebP' },
-          ] as { value: PhotoFormat; label: string }[]}
-          onchange={(v) => (shared.photoFormat = v)}
-        />
-        <UsedBy tools={usedBy('photoFormat')} />
-      </div>
-      <div class="set">
-        <div class="l"><b>{t('set.quality')}</b><small>JPG · WebP</small></div>
-        <Seg
-          label={t('set.quality')}
-          value={shared.quality}
-          options={[
-            { value: 70, label: t('set.quality.small') },
-            { value: 85, label: t('set.quality.good') },
-            { value: 95, label: t('set.quality.best') },
-          ]}
-          onchange={(v) => (shared.quality = v)}
-        />
-        <UsedBy tools={usedBy('quality')} />
-      </div>
-      <div class="set">
-        <Check checked={shared.stripLocation} label={t('set.strip')} hint={t('set.strip.hint')} onchange={(v) => (shared.stripLocation = v)} />
-        <UsedBy tools={usedBy('stripLocation')} />
-      </div>
-      <div class="set">
-        <div class="l"><b>{t('set.sizeTarget')}</b></div>
-        <Seg
-          label={t('set.sizeTarget')}
-          value={shared.sizeTarget}
-          options={[
-            { value: 0.5, label: '500 KB' },
-            { value: 1, label: '1 MB' },
-            { value: 2, label: '2 MB' },
-            { value: 5, label: '5 MB' },
-          ]}
-          onchange={(v) => (shared.sizeTarget = v)}
-        />
-        <UsedBy tools={usedBy('sizeTarget')} />
-      </div>
-    </section>
-
-    <section>
-      <h3 class="h">{t('settings.paper')}</h3>
-      <div class="set">
-        <div class="l"><b>{t('set.pageSize')}</b>{#if isDefault('pageSize')}<small>{t('settings.followsDevice')}</small>{/if}</div>
-        <Seg label={t('set.pageSize')} value={shared.pageSize} options={[{ value: 'a4', label: 'A4' }, { value: 'letter', label: 'Letter' }]} onchange={(v) => (shared.pageSize = v)} />
-        <UsedBy tools={usedBy('pageSize')} />
-      </div>
-      <div class="set">
-        <div class="l"><b>{t('set.units')}</b>{#if isDefault('units')}<small>{t('settings.followsDevice')}</small>{/if}</div>
-        <Seg label={t('set.units')} value={shared.units} options={[{ value: 'metric', label: t('set.units.metric') }, { value: 'imperial', label: t('set.units.imperial') }]} onchange={(v) => (shared.units = v)} />
-        <UsedBy tools={usedBy('units')} />
-      </div>
-      <div class="set">
-        <div class="l"><b>{t('set.decimal')}</b>{#if isDefault('decimal')}<small>{t('settings.followsDevice')}</small>{/if}</div>
-        <Seg label={t('set.decimal')} value={shared.decimal} options={[{ value: 'comma', label: t('set.decimal.comma') }, { value: 'point', label: t('set.decimal.point') }]} onchange={(v) => (shared.decimal = v)} />
-        <UsedBy tools={usedBy('decimal')} />
-      </div>
-      <div class="set">
-        <div class="l"><b>{t('set.week')}</b>{#if isDefault('week')}<small>{t('settings.followsDevice')}</small>{/if}</div>
-        <Seg label={t('set.week')} value={shared.week} options={[{ value: 'iso', label: t('set.week.iso') }, { value: 'us', label: t('set.week.us') }]} onchange={(v) => (shared.week = v)} />
-        <UsedBy tools={usedBy('week')} />
-      </div>
-      <div class="set">
-        <label class="l" for="home-zone"><b>{t('set.homeZone')}</b>{#if isDefault('homeZone')}<small>{t('settings.followsDevice')}</small>{/if}</label>
-        <select id="home-zone" class="field" value={shared.homeZone} onchange={(e) => (shared.homeZone = e.currentTarget.value)}>
-          {#each zones as z (z)}<option value={z}>{z.replace(/_/g, ' ')}</option>{/each}
-        </select>
-        <UsedBy tools={usedBy('homeZone')} />
-      </div>
-    </section>
-
-    <section>
-      <h3 class="h">{t('settings.files')}</h3>
-      <div class="set">
-        <div class="l"><b>{t('set.names')}</b><small class="m">{shared.names === 'suffix' ? 'IMG_4127-small.jpg' : 'IMG_4127.jpg'}</small></div>
-        <Seg label={t('set.names')} value={shared.names} options={[{ value: 'suffix', label: t('set.names.suffix') }, { value: 'same', label: t('set.names.same') }]} onchange={(v) => (shared.names = v)} />
-        <UsedBy tools={usedBy('names')} />
-      </div>
-      <div class="set">
-        <div class="l"><b>{t('set.zipFrom')}</b><small>{t('set.zipFrom.hint')}</small></div>
-        <Seg
-          label={t('set.zipFrom')}
-          value={shared.zipFrom}
-          options={[
-            { value: 2, label: '2' },
-            { value: 5, label: '5' },
-            { value: 10, label: '10' },
-            { value: 0, label: t('set.zipFrom.never') },
-          ]}
-          onchange={(v) => (shared.zipFrom = v)}
-        />
-        <UsedBy tools={usedBy('zipFrom')} />
-      </div>
-      <div class="set">
-        <div class="l"><b>{t('set.passwordWords')}</b>{#if isDefault('passwordWords')}<small>{t('settings.followsDevice')}</small>{/if}</div>
-        <Seg label={t('set.passwordWords')} value={shared.passwordWords} options={[{ value: 'en', label: t('set.passwordWords.en') }, { value: 'de', label: t('set.passwordWords.de') }]} onchange={(v) => (shared.passwordWords = v)} />
-        <UsedBy tools={usedBy('passwordWords')} />
-      </div>
-      <div class="set">
-        <div class="l"><b>{t('set.csv')}</b>{#if isDefault('csv')}<small>{t('set.csv.hint')}</small>{/if}</div>
-        <Seg label={t('set.csv')} value={shared.csv} options={[{ value: 'semicolon', label: t('set.csv.semicolon') }, { value: 'comma', label: t('set.csv.comma') }]} onchange={(v) => (shared.csv = v)} />
-        <UsedBy tools={usedBy('csv')} />
-      </div>
-    </section>
-
-    <section>
-      <h3 class="h">{t('settings.shelf')}</h3>
-      <div class="set">
-        <div class="l"><b>{t('set.view')}</b><small>{t('set.view.hint')}</small></div>
-        <Seg
-          label={t('set.view')}
-          value={prefs.view}
-          options={[
-            { value: 'list', label: t('home.list') },
-            { value: 'wall', label: t('home.wall') },
-          ] as { value: View; label: string }[]}
-          onchange={(v) => (prefs.view = ui.view = v)}
-        />
-      </div>
-      <div class="set">
-        <Check checked={shared.dev} label={t('set.dev')} hint={t('set.dev.hint')} onchange={(v) => (shared.dev = v)} />
-        <UsedBy tools={TOOLS.filter((tool) => tool.chip === 'dev')} />
-      </div>
-      <div class="set">
-        <Check checked={shared.offline} disabled={offlineBusy} label={t('set.offline')} hint={t('set.offline.hint')} onchange={offline} />
-      </div>
-    </section>
-
-    <section>
-      <h3 class="h">{t('settings.downloads')}</h3>
-      {#if downloads.length}
-        {#each downloads as d (d.pack)}
-          <div class="set">
-            <div class="l"><b>{t(`pack.${d.pack}` as 'pack.ort')}</b><small class="m">{formatBytes(d.bytes, shared.decimal)}</small></div>
-            <button type="button" class="btn small" onclick={() => drop(d.pack)}>{t('set.downloads.remove')}</button>
-            <UsedBy tools={TOOLS.filter((tool) => d.tools.includes(tool.id))} />
+    {#if twoPanes && section}
+      <div class="panes">
+        <div class="tabs" role="tablist" aria-orientation="vertical" aria-label={t('settings.sections')} tabindex="-1" onkeydown={arrows}>
+          {#each SECTIONS as id (id)}
+            <button
+              type="button"
+              role="tab"
+              id="settings-tab-{id}"
+              aria-selected={id === section}
+              aria-controls="settings-pane"
+              tabindex={id === section ? 0 : -1}
+              onclick={() => id !== section && show(id)}>{sectionName(id)}</button
+            >
+          {/each}
+        </div>
+        {#key section}
+          <div class="pane" class:slide={moved} id="settings-pane" role="tabpanel" aria-labelledby="settings-tab-{section}">
+            <h3 class="h">{sectionName(section)}</h3>
+            {@render page(section)}
           </div>
-        {/each}
-      {:else}
-        <p class="note">{t('set.downloads.none')}</p>
-      {/if}
-    </section>
-
-    <section>
-      <h3 class="h">{t('settings.memory')}</h3>
-      <div class="buttons">
-        <button type="button" class="btn small" onclick={() => (yours.clear(), toast(t('set.forgot')))}>{t('set.forget')}</button>
-        <button type="button" class="btn small" onclick={() => (forgetOptions(), toast(t('set.forgot')))}>{t('set.forgetOptions')}</button>
+        {/key}
       </div>
-    </section>
-
-    {#if !touchOnly}
-      <section class="keys">
-        <h3 class="h">{t('settings.keys')}</h3>
-        <dl>
-          <div><dt><kbd>/</kbd></dt><dd>{t('keys.search')}</dd></div>
-          <div><dt><kbd>,</kbd></dt><dd>{t('keys.settings')}</dd></div>
-          <div><dt><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><kbd>V</kbd></dt><dd>{t('keys.paste')}</dd></div>
-          <div><dt><kbd>Esc</kbd></dt><dd>{t('keys.home')}</dd></div>
-        </dl>
-      </section>
+    {:else}
+      <div class="stage">
+        {#key section}
+          <div class="view" class:slide={moved} class:backwards>
+            {#if section}
+              <div class="page">{@render page(section)}</div>
+            {:else}
+              <ul class="sections">
+                {#each SECTIONS as id (id)}
+                  <li>
+                    <button type="button" class="go" data-section={id} aria-label={sectionName(id)} aria-describedby="settings-sum-{id}" onclick={() => show(id)}>
+                      <b>{sectionName(id)}</b>
+                      <span class="sum m" id="settings-sum-{id}">{summary(id)}</span>
+                      <ChevronRight aria-hidden="true" />
+                    </button>
+                  </li>
+                {/each}
+              </ul>
+              <p class="privacy">{@render privacy()}</p>
+            {/if}
+          </div>
+        {/key}
+      </div>
     {/if}
+  {/if}
 
-    <p class="privacy">{t('settings.privacy')} <a href="/licences" onclick={(e) => ((ui.settings = false), nav(e))}>{t('settings.licences')}</a></p>
+  {#if shown && twoPanes}
+    <p slot="footer" class="privacy foot-line">{@render privacy()}</p>
   {/if}
 </ewo-sheet>
 
 <style>
+  /* The header: "Settings" with its line, or on a phone's page the way back and the section. */
   .heading {
     display: grid;
   }
 
-  .heading b {
+  .heading b,
+  h2 {
     font-size: 25px;
     font-weight: 800;
     letter-spacing: -0.035em;
     line-height: 1;
   }
 
-  .heading span {
+  .sub {
     font-family: var(--mono);
     font-size: 9.5px;
     text-transform: uppercase;
@@ -281,90 +227,208 @@
     font-weight: 400;
   }
 
-  section {
-    display: grid;
-    padding-bottom: 14px;
+  .on-page {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
-  section > .h {
-    margin-bottom: 4px;
-  }
-
-  .set {
+  .titles {
     display: grid;
-    gap: 6px;
-    justify-items: start;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--rule);
     min-width: 0;
   }
 
-  .set:last-child {
-    border-bottom: 0;
+  h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
   }
 
-  .l b {
-    display: block;
-    font-size: 15px;
+  /* The heading takes the focus when its page opens, for screen readers; it isn't a control. */
+  h2:focus,
+  h2:focus-visible {
+    outline: none;
+  }
+
+  /* The same round button as the sheet's close, on the other side. */
+  .back {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -4px 0 -4px -4px;
+    border-radius: 50%;
+    color: var(--ewo-fg-2);
+  }
+
+  .back::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--ewo-fill-2);
+  }
+
+  .back :global(svg) {
+    grid-area: 1 / 1;
+    width: 18px;
+    height: 18px;
+    position: relative;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .back:hover {
+      color: var(--ewo-fg);
+    }
+
+    .back:hover::before {
+      background: var(--ewo-fill-3);
+    }
+  }
+
+  /* ── The phone: the list, then a page ─────────────────────────────────────────────── */
+
+  /* A container for the rows (side by side once it's wide), and a clip for the slide, a little wider
+     than the content so focus rings stay whole. Below 720 px the sheet keeps one height from list to
+     page: as tall as it gets, less its grip, header and Safari's toolbar room (Folio's sheet.js). */
+  .stage {
+    container: settings / inline-size;
+    margin-inline: -8px;
+    padding-inline: 8px;
+    overflow-x: clip;
+    min-height: calc(min(92dvh, 900px) - 171px - env(safe-area-inset-bottom));
+  }
+
+  @media (display-mode: standalone) {
+    .stage {
+      min-height: calc(min(92dvh, 900px) - 119px - env(safe-area-inset-bottom));
+    }
+  }
+
+  .sections {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1.5px solid var(--ink);
+  }
+
+  .sections li {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .go {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 0;
+    text-align: left;
+  }
+
+  .go b {
+    flex: none;
+    font-size: 16px;
     font-weight: 600;
   }
 
-  .l small {
-    display: block;
-    font-size: 12px;
+  .sum {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .go :global(svg) {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-right: -3px;
     color: var(--ink-2);
   }
 
-  select.field {
-    max-width: 320px;
+  @media (hover: hover) and (pointer: fine) {
+    .go:hover b {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .go:hover :global(svg) {
+      color: var(--ink);
+    }
   }
 
-  .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 10px;
+  .page {
+    border-top: 1.5px solid var(--ink);
   }
 
-  dl {
+  /* ── The computer: two panes ──────────────────────────────────────────────────────── */
+
+  /* One height for every section, inside Folio's card (its max-height less the header, the body's
+     padding and the footer), so neither the card nor the tabs move. The clip keeps the slide from
+     widening the sheet's scroller; the margin leaves room for focus rings. */
+  .panes {
     display: grid;
-    gap: 0.45rem;
-    padding-top: 10px;
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    height: max(240px, min(520px, calc(80dvh - 200px)));
+    margin-inline: -6px;
+    padding-inline: 6px;
+    overflow: clip;
   }
 
-  dl > div {
+  .tabs {
     display: grid;
-    grid-template-columns: 6rem 1fr;
-    align-items: center;
-    gap: 0.75rem;
-    font-size: 0.875rem;
+    align-content: start;
+    gap: 2px;
+    padding: 4px 14px 4px 0;
+    border-right: 1px solid var(--rule);
+    overflow-y: auto;
+    outline: none;
   }
 
-  dt {
-    display: flex;
-    gap: 0.2rem;
-  }
-
-  dd {
-    margin: 0;
+  [role='tab'] {
+    min-height: 38px;
+    padding: 6px 8px 6px 11px;
+    border-left: 3px solid transparent;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 600;
     color: var(--ink-2);
   }
 
-  kbd {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    padding: 0 0.3rem;
-    border: 1px solid var(--ink);
-    font-family: var(--mono);
-    font-size: 0.7rem;
+  [role='tab'][aria-selected='true'] {
+    color: var(--ink);
+    border-left-color: var(--ink);
   }
+
+  @media (hover: hover) and (pointer: fine) {
+    [role='tab'][aria-selected='false']:hover {
+      color: var(--ink);
+    }
+  }
+
+  .pane {
+    container: settings / inline-size;
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 6px 12px 24px;
+  }
+
+  .pane > .h {
+    padding-top: 4px;
+  }
+
+  /* ── Both ─────────────────────────────────────────────────────────────────────────── */
 
   .privacy {
     font-size: 13px;
     color: var(--ink-2);
-    padding: 8px 0 12px;
+    padding: 16px 0 12px;
   }
 
   .privacy a {
@@ -372,15 +436,38 @@
     text-underline-offset: 3px;
   }
 
-  @media (min-width: 760px) {
-    .set {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      column-gap: 16px;
+  .foot-line {
+    padding: 0;
+  }
+
+  /* A short slide between the list and a page, and between sections: from the right going in, from
+     the left coming back. None under reduced motion, and none for the first view (the sheet itself
+     is rising then). */
+  @media (prefers-reduced-motion: no-preference) {
+    .slide {
+      animation: slide-in 200ms var(--ewo-ease, ease-out);
     }
 
-    .set > :global(.used) {
-      grid-column: 1 / -1;
+    .slide.backwards {
+      animation-name: slide-back;
+    }
+
+    .pane.slide {
+      animation-duration: 160ms;
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      translate: 24px 0;
+    }
+  }
+
+  @keyframes slide-back {
+    from {
+      opacity: 0;
+      translate: -24px 0;
     }
   }
 </style>

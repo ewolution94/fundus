@@ -2,14 +2,15 @@
   "Used by F-101, F-102" under a shared setting, each number naming its tool: on hover with a mouse,
   on focus from the keyboard, on a tap or a longer press on touch. The name floats in the top layer (a
   manual popover), so the sheet's scroll box never clips it. Past seven tools the rest wait behind
-  "+n".
+  "+n". `label` replaces the leading "Used by"; an empty one leaves it out (the settings page's folded
+  list, where each line's setting stands beside it).
 -->
 <script lang="ts">
   import { tick } from 'svelte';
   import { articleNo, type Tool } from '../../lib/catalog.ts';
   import { pick, t } from '../../lib/i18n.svelte.ts';
 
-  let { tools }: { tools: Tool[] } = $props();
+  let { tools, label }: { tools: Tool[]; label?: string } = $props();
 
   const HOLD = 350;
   const LINGER = 2500;
@@ -118,7 +119,7 @@
 </script>
 
 <p class="used m">
-  <span>{t('settings.usedByLabel')}</span>
+  {#if label !== ''}<span>{label ?? t('settings.usedByLabel')}</span>{/if}
   {#each shown as tool (tool.id)}
     <button
       type="button"
