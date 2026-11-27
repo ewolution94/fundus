@@ -1,6 +1,7 @@
 <!--
-  F-916 Colour scale: one colour in any CSS form becomes an OKLCH ramp from 50 to 950, the colour on
-  the step nearest its lightness or pinned to one. Each step brought into sRGB the CSS Color 4 way
+  F-916 Colour scale: one colour, picked (ColourIn, beside the field it follows) or typed in any CSS
+  form, becomes an OKLCH ramp from 50 to 950, the colour on the step nearest its lightness or pinned
+  to one. Each step brought into sRGB the CSS Color 4 way
   (and into Display P3), with its contrast on white and black (WCAG 2 and APCA) and AA for text
   marked; a light and a dark preview; out as CSS custom properties, Tailwind v4 and v3, and design
   tokens. Only the choices are kept, never the colour (scale.ts).
@@ -12,11 +13,12 @@
   import Check from '../../components/kit/Check.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
+  import ColourIn from '../../components/kit/ColourIn.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
-  import { parseColour, oklchOf } from '../colours/colours.ts';
+  import { parseColour, oklchOf, toHex } from '../colours/colours.ts';
   import { scale, STEPS, nearestStep, passesAA, tokenName, oklchText, widerInP3, toCss, toTailwind4, toTailwind3, toTokens, ratioText, type Step, type Shade } from './scale.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
@@ -24,6 +26,7 @@
   const w = words({
     en: {
       colour: 'Colour',
+      pick: 'Pick the colour',
       placeholder: '#3b82f6, rgb(…), oklch(…), teal',
       unreadable: 'That isn’t a colour this tool can read. Try #3b82f6, rgb(59 130 246) or a name like teal.',
       clamped: 'Outside sRGB: the scale starts from the nearest colour inside.',
@@ -68,6 +71,7 @@
     },
     de: {
       colour: 'Farbe',
+      pick: 'Farbe wählen',
       placeholder: '#3b82f6, rgb(…), oklch(…), teal',
       unreadable: 'Das ist keine Farbe, die dieses Werkzeug lesen kann. Versuch #3b82f6, rgb(59 130 246) oder einen Namen wie teal.',
       clamped: 'Außerhalb von sRGB: die Skala beginnt bei der nächsten Farbe darin.',
@@ -125,6 +129,8 @@
   const shades = $derived(scale(colour, { anchor, hueShift: o.hueShift }));
   const ownStep = $derived(o.place === 'pinned' ? pin : nearestStep(oklchOf(colour)[0]));
   const name = $derived(tokenName(nameText));
+  /** The colour the scale starts from, as the picker shows it; a pick there is typed into the field. */
+  const baseHex = $derived(toHex(colour));
   const at = (step: Step) => shades.find((s) => s.step === step)!;
 
   const code = $derived(o.format === 'tw4' ? toTailwind4(shades, name) : o.format === 'tw3' ? toTailwind3(shades, name) : o.format === 'tokens' ? toTokens(shades, name) : toCss(shades, name));
@@ -151,7 +157,7 @@
           <dt>{w('colour')}</dt>
           <dd>
             <div class="in">
-              <span class="chip" style:background={at(ownStep).hex} aria-hidden="true"></span>
+              <ColourIn bare value={baseHex} label={w('pick')} oninput={(v) => (typed = v)} />
               <input
                 class="field code"
                 type="text"
@@ -306,11 +312,8 @@
     font-family: var(--mono);
   }
 
-  .chip {
+  .in :global(.colour-in) {
     flex: none;
-    width: 30px;
-    height: 30px;
-    border: 1.5px solid var(--ink);
   }
 
   .pin {

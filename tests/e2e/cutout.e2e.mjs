@@ -2,10 +2,14 @@
 // each result checked in its saved pixels: the PNG clear where the background was and solid on the
 // subject; on a colour (a JPG from a JPG, white, then black); a sticker cropped with a white edge;
 // the brush removing and keeping (mouse and touch) and Undo; two photos one after the other; a photo
-// over 4096 px cut out at 4096; the options remembered; ONNX Runtime on threads.
+// over 4096 px cut out at 4096; the options remembered; ONNX Runtime on threads. A colour of your own
+// beside the presets (Own, its picker: a drag, the keys, a hex), the photo and the result large, and
+// the colour choices on a phone in English and German.
 
 import { dimensions, sniff } from '../../src/lib/files.ts';
 import { filesFor } from '../../shared/models.mjs';
+import { axis, dragArea, near, openColourIn, panelOnScreen, valueOf } from './colour-picker.mjs';
+import { enlarged, phoneTests } from './preview.mjs';
 
 const PATH = '/remove-background';
 
@@ -15,7 +19,7 @@ async function download(page) {
   // http(s) only: WebKit reports the page's own blob: URLs as requests too.
   const on = (r) => /^https?:/.test(r.url()) && seen.push(`${r.method()} ${new URL(r.url()).pathname}`);
   page.on('request', on);
-  await page.getByRole('button', { name: /^Download / }).click();
+  await page.getByRole('button', { name: /^Download |herunterladen$/ }).click();
   await page.locator('input[type=file]').first().waitFor({ state: 'attached', timeout: 60_000 });
   page.off('request', on);
   return seen;
@@ -72,6 +76,22 @@ async function stickerRow(page, bytes) {
   }, Buffer.from(bytes).toString('base64'));
 }
 
+/** What the tool keeps (its result, colour, own colour, brush), once it has written `want`'s keys. */
+async function kept(page, want = {}) {
+  await page.waitForFunction(
+    (want) => {
+      const k = JSON.parse(localStorage.getItem('fundus:tool:cutout') ?? '{}');
+      return Object.entries(want).every(([key, v]) => k[key] === v);
+    },
+    want,
+    { timeout: 5000 },
+  );
+  return page.evaluate(() => JSON.parse(localStorage.getItem('fundus:tool:cutout') ?? '{}'));
+}
+
+/** A preset's state in the Colour group: 'true' or 'false'. */
+const preset = (page, name) => page.getByRole('radiogroup', { name: 'Colour' }).getByRole('radio', { name, exact: true }).getAttribute('aria-checked');
+
 /** A drag over the editor from one point to another, given as shares of its size. */
 async function brush(page, [x1, y1], [x2, y2], { touch = false } = {}) {
   const box = await page.locator('.brush').boundingBox();
@@ -93,6 +113,105 @@ async function brush(page, [x1, y1], [x2, y2], { touch = false } = {}) {
 }
 
 export default {
+  async 'a colour of your own: Own beside the presets, its picker by drag, keys and hex; the result on it'({ open, drop, save, choose, assert, page, shot }) {
+    await open(PATH);
+    await download(page);
+    await choose('Make', 'On a colour');
+    const own = page.getByRole('button', { name: /^Your own colour: #/ });
+    assert.equal((await own.innerText()).trim(), 'Own', 'the fourth choice says what it is');
+    assert.equal(await own.getAttribute('aria-label'), 'Your own colour: #3B82F6');
+    assert.equal(await preset(page, 'White'), 'true');
+    assert.doesNotMatch(await own.getAttribute('class'), /\bchosen\b/);
+    // Opening it makes your own colour the one in use: the presets let go, Own has the ring.
+    const { panel, picker } = await openColourIn(page, 'Your own colour');
+    assert.equal(await preset(page, 'White'), 'false');
+    assert.match(await own.getAttribute('class'), /\bchosen\b/);
+    await kept(page, { colour: '#3b82f6' });
+    await shot('own-open-1280', 1280);
+    // A drag: 80 % saturation, 70 % brightness.
+    await dragArea(page, picker, [0.5, 0.5], [0.8, 0.3]);
+    assert.equal(await axis(picker, 's').getAttribute('aria-valuenow'), '80');
+    assert.equal(await axis(picker, 'v').getAttribute('aria-valuenow'), '70');
+    const dragged = await valueOf(picker);
+    await kept(page, { colour: dragged, own: dragged });
+    // A key: brightness down by 1 %.
+    await axis(picker, 'v').focus();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await axis(picker, 'v').getAttribute('aria-valuenow'), '69');
+    await kept(page, { colour: await valueOf(picker) });
+    // A hex typed in its field.
+    const hex = picker.locator('input.field');
+    await hex.fill('#1d6b3a');
+    await hex.press('Enter');
+    await kept(page, { colour: '#1d6b3a', own: '#1d6b3a' });
+    await panel.getByRole('button', { name: 'Done' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    // A preset, then Own again: your colour waited beside them.
+    await page.getByRole('radio', { name: 'Black' }).click();
+    await kept(page, { colour: '#000000', own: '#1d6b3a' });
+    assert.equal(await own.getAttribute('aria-label'), 'Your own colour: #1D6B3A');
+    assert.doesNotMatch(await own.getAttribute('class'), /\bchosen\b/);
+    await own.click();
+    await kept(page, { colour: '#1d6b3a' });
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).pathname, PATH, 'Esc closed the panel, not the tool');
+    // The ball on it.
+    await drop('models-ball.jpg');
+    const out = await save({ timeout: 90_000 });
+    const { at } = await pixels(page, out.bytes, [[0.03, 0.03]]);
+    near(assert, `#${at[0].slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')}`, [0x1d, 0x6b, 0x3a], 6);
+    await shot('own-1280', 1280);
+  },
+
+  async 'the photo and the result open large: before and after'({ open, drop, save, assert, page, shot }) {
+    await open(PATH);
+    await download(page);
+    await drop('models-mug.png');
+    await page.locator('.brush').waitFor({ timeout: 60_000 });
+    await save({ timeout: 90_000 });
+    // The editor's Enlarge: the result first, the photo one step back.
+    const big = await enlarged(page, 0, shot);
+    assert.match(big.what, /2 of 2/);
+    assert.match(big.what, /After · models-mug\.png/);
+    assert.deepEqual(big.size, [1200, 900]);
+    await page.locator('main button.enlarge').first().click();
+    const box = page.locator('dialog.lightbox');
+    await box.locator('img').waitFor();
+    await page.keyboard.press('ArrowLeft');
+    await box.locator('.what', { hasText: 'Before · models-mug.png' }).waitFor();
+    await page.keyboard.press('Escape');
+    await box.waitFor({ state: 'hidden' });
+    // The small result beside its facts has one too.
+    assert.match((await enlarged(page, 1)).what, /After · models-mug\.png/);
+  },
+
+  async 'stopped before the model looked: the photo opens large as it came'({ open, drop, assert, page }) {
+    await open(PATH);
+    await download(page);
+    await drop(['models-mug.png', 'models-ball.jpg']);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.locator('.frame.waiting').waitFor();
+    const big = await enlarged(page, 0);
+    assert.match(big.what, /Before · models-mug\.png/);
+    assert.deepEqual(big.size, [1200, 900]);
+  },
+
+  ...phoneTests('the colour choices and the picker fit a phone', async ({ open, choose, page, assert, fitsPhone, shot }, language) => {
+    const de = language === 'de';
+    await open(PATH);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await download(page);
+    await choose(de ? 'Machen' : 'Make', de ? 'Auf einer Farbe' : 'On a colour');
+    await fitsPhone();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { panel } = await openColourIn(page, de ? 'Deine eigene Farbe' : 'Your own colour');
+    await panelOnScreen(page, assert, panel);
+    await shot(`own-390-${language}`, 390);
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+  }),
+
   async 'downloads only its own files, then the mug cut out: clear around it, solid on it'({ open, drop, save, assert, page, sees, shot }) {
     await open(PATH);
     await sees('One download first');

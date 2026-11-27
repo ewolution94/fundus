@@ -108,6 +108,14 @@
      tile; the Ledger page itself stays monochrome). */
   --ewo-project-dashboard:   light-dark(#1f6f50, #5cc99a);
   --ewo-project-dashboard-2: light-dark(#b8322a, #ff8a7a);
+  /* Wichtle: gingerbread brown and red sugar (candle gold at night), from its Scherenschnitt
+     palette Gingerbread (2026-11-04). */
+  --ewo-project-wichtle:   light-dark(#86491f, #dba26e);
+  --ewo-project-wichtle-2: light-dark(#ad2329, #ffb84d);
+  /* Werkling: the Tower's brick orange (a day on campus), and the blue of a remote day, from its
+     pixel look */
+  --ewo-project-werkling:   light-dark(#b24a00, #ffa14d);
+  --ewo-project-werkling-2: light-dark(#2f5fb3, #8fb1f2);
 }
 
 [data-ewo-project='clinch']  { --ewo-accent: var(--ewo-project-clinch);  --ewo-accent-2: var(--ewo-project-clinch-2); }
@@ -136,6 +144,8 @@
 [data-ewo-project='fundus'] { --ewo-accent: var(--ewo-project-fundus); --ewo-accent-2: var(--ewo-project-fundus-2); }
 [data-ewo-project='linea'] { --ewo-accent: var(--ewo-project-linea); --ewo-accent-2: var(--ewo-project-linea-2); }
 [data-ewo-project='dashboard'] { --ewo-accent: var(--ewo-project-dashboard); --ewo-accent-2: var(--ewo-project-dashboard-2); }
+[data-ewo-project='wichtle'] { --ewo-accent: var(--ewo-project-wichtle); --ewo-accent-2: var(--ewo-project-wichtle-2); }
+[data-ewo-project='werkling'] { --ewo-accent: var(--ewo-project-werkling); --ewo-accent-2: var(--ewo-project-werkling-2); }
 [data-ewo-project='cantina'],
 [data-ewo-project='census'],
 [data-ewo-project='landing'] { --ewo-accent: var(--ewo-fg-2); --ewo-accent-2: var(--ewo-fg); }

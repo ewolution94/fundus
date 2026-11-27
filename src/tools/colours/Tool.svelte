@@ -1,6 +1,7 @@
 <!--
-  F-403 Colours: one colour typed or pasted in any CSS form, shown big and written as HEX, RGB, HSL
-  and OKLCH, each with Copy. Picked from a photo (a tap, a click or the arrow keys move a marker; the
+  F-403 Colours: one colour picked by eye (Folio's <ewo-colour-picker>: an area and a hue strip), or
+  typed or pasted in any CSS form, shown big and written as HEX, RGB, HSL and OKLCH, each with Copy.
+  The picker and the field follow each other. Picked from a photo (a tap, a click or the arrow keys move a marker; the
   colour is the average of a small square under it) or, where the browser has it, from anywhere on
   the screen. Its WCAG 2 contrast against a second colour, with AA and AAA for text. Nothing is kept:
   not the colours, not the photo.
@@ -9,6 +10,7 @@
   import { untrack, tick } from 'svelte';
   import { Pipette, ArrowLeftRight, Check as Tick, X } from '@lucide/svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import Receipt from '../../components/kit/Receipt.svelte';
   import Line from '../../components/kit/Line.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
@@ -17,6 +19,7 @@
   import { texts, files, type Item } from '../../lib/inbox.svelte.ts';
   import { decode, fit } from '../../lib/images.ts';
   import type { Tool } from '../../lib/catalog.ts';
+  import '../../../vendor/ewo/elements/colour-picker.js';
   import { parseColour, toHex, toRgb, toHsl, toOklch, nameOf, contrast, grades, ratioText, bestAgainst, averageAt, pickRadius, type Colour } from './colours.ts';
 
   let { items }: { tool: Tool; items: Item[] } = $props();
@@ -24,6 +27,7 @@
   const w = words({
     en: {
       colour: 'Colour',
+      picker: 'Colour picker',
       placeholder: '#ffe14a, rgb(…), oklch(…), gold',
       unreadable: 'That isn’t a colour this tool can read. Try #ffe14a, rgb(255 225 74) or a name like gold.',
       clamped: 'Outside what most screens show (sRGB): shown as the nearest colour inside.',
@@ -65,6 +69,7 @@
     },
     de: {
       colour: 'Farbe',
+      picker: 'Farbwähler',
       placeholder: '#ffe14a, rgb(…), oklch(…), gold',
       unreadable: 'Das ist keine Farbe, die dieses Werkzeug lesen kann. Versuch #ffe14a, rgb(255 225 74) oder einen Namen wie gold.',
       clamped: 'Außerhalb dessen, was die meisten Bildschirme zeigen (sRGB): als nächste Farbe darin gezeigt.',
@@ -131,6 +136,13 @@
 
   const css = (c: Colour) => toHex(c);
   const name = $derived(nameOf(shown));
+
+  // The picker shows the colour without its see-through part; a colour picked there keeps it.
+  const pickerHex = $derived(toHex({ ...shown, alpha: 1 }));
+  function picked(hex: string) {
+    const c = parseColour(hex);
+    if (c) text = toHex({ ...c, alpha: shown.alpha });
+  }
 
   function swap() {
     const a = toHex(shown);
@@ -245,6 +257,7 @@
 <div class="layout">
   <div class="stack in">
     <div class="h"><label for="colour-in">{w('colour')}</label>{#if name}<em>{w('named', { name })}</em>{/if}</div>
+    <ewo-colour-picker class="picker" nofield label={w('picker')} value={pickerHex} oninput={(e) => picked(e.detail.value)}></ewo-colour-picker>
     <input
       id="colour-in"
       class="field code"
@@ -300,6 +313,7 @@
               <span class="marker" style:left={`${(marker.x / photo.width) * 100}%`} style:top={`${(marker.y / photo.height) * 100}%`} style:background={toHex(shown)} aria-hidden="true"></span>
             {/if}
           </div>
+          <Enlarge of={() => (canvas && photo ? { source: canvas, label: photo.name } : null)} />
         </div>
         <figcaption>
           <code>{photo.width} × {photo.height}</code>
@@ -449,6 +463,15 @@
     font-family: var(--mono);
   }
 
+  /* Folio's picker in Fundus's corners; the field under it takes any CSS colour. */
+  .picker {
+    --ewo-colour-picker-radius: 2px;
+    --ewo-colour-picker-height: 180px;
+    min-width: 0;
+    /* Room for the ring at the top corners, under the heading's rule. */
+    margin-top: 6px;
+  }
+
   .swatch {
     border: 1.5px solid var(--ink);
     height: clamp(140px, 30vw, 220px);
@@ -546,6 +569,7 @@
     padding: 4px 14px 4px 0;
     white-space: nowrap;
     font-weight: 600;
+    vertical-align: top;
   }
 
   .grades td :global(svg) {
@@ -565,12 +589,14 @@
     color: var(--bad);
   }
 
+  /* The level under its word, lined up with it: "Durchgefallen 4,5:1" on one line ran off a phone. */
   .grades small {
+    display: block;
     font-family: var(--mono);
     font-size: 10px;
     font-weight: 400;
     color: var(--ink-2);
-    margin-left: 4px;
+    margin-left: 18px;
   }
 
   .sample {

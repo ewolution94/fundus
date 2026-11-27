@@ -18,10 +18,11 @@
   import NextTools from '../../components/kit/NextTools.svelte';
   import Download from '../../components/kit/Download.svelte';
   import ColourIn from '../../components/kit/ColourIn.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import Brush from './Brush.svelte';
   import { words, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
-  import { ui } from '../../lib/prefs.svelte.ts';
+  import { openSettings } from '../../components/settings/sections.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { decode, draw, encode, canEncode, preview, isPhoto, extOf, fit, makeCanvas, targetType } from '../../lib/images.ts';
@@ -29,6 +30,7 @@
   import { formatNumber } from '../../lib/numbers.ts';
   import { openModel, planar, type Model } from '../../lib/onnx.ts';
   import type { Output } from '../../lib/save.ts';
+  import { show, type Piece } from '../../lib/lightbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { eachFile } from './each.svelte.ts';
   import { SIDE, CAP, BRUSH, GROUNDS, SUFFIX, workSize, levels, bbox, hex, type BrushMode, type Result, type Stroke } from './cutout.ts';
@@ -52,7 +54,8 @@
       colourHint: 'The subject on a colour, in your photo format.',
       stickerHint: 'A white edge around the subject, cropped, on transparency.',
       ground: 'Colour',
-      pick: 'Pick a colour',
+      own: 'Own',
+      ownLabel: 'Your own colour',
       white: 'White',
       paper: 'Light grey',
       black: 'Black',
@@ -90,6 +93,8 @@
       stopped: 'Stopped.',
       goOn: 'Go on',
       noWebp: 'This browser can’t write WebP (Safari): it saves JPG.',
+      before: 'Before · {name}',
+      after: 'After · {name}',
     },
     de: {
       drop: 'Fotos hier ablegen oder auswählen',
@@ -104,7 +109,8 @@
       colourHint: 'Das Motiv auf einer Farbe, in deinem Foto-Format.',
       stickerHint: 'Ein weißer Rand um das Motiv, zugeschnitten, auf Transparenz.',
       ground: 'Farbe',
-      pick: 'Eine Farbe wählen',
+      own: 'Eigene',
+      ownLabel: 'Deine eigene Farbe',
       white: 'Weiß',
       paper: 'Hellgrau',
       black: 'Schwarz',
@@ -142,11 +148,18 @@
       stopped: 'Abgebrochen.',
       goOn: 'Weiter',
       noWebp: 'Dieser Browser kann kein WebP schreiben (Safari): er speichert JPG.',
+      before: 'Vorher · {name}',
+      after: 'Nachher · {name}',
     },
   });
 
-  // The result, its colour and the brush are kept; the photos and the strokes never are.
-  const o = remember('cutout', { result: 'transparent' as Result, colour: '#ffffff', mode: 'remove' as BrushMode, size: BRUSH.initial });
+  // The result, its colour (and your own colour beside the presets) and the brush are kept; the
+  // photos and the strokes never are.
+  const o = remember('cutout', { result: 'transparent' as Result, colour: '#ffffff', own: '#3b82f6', mode: 'remove' as BrushMode, size: BRUSH.initial });
+  /** The colour in use isn't one of the presets: it's your own. */
+  const isOwn = (c: string) => !GROUNDS.includes(hex(c) ?? '#ffffff');
+  // A colour of your own kept from before `own` was is the own one now.
+  if (isOwn(o.colour)) o.own = hex(o.colour)!;
 
   interface Entry {
     file: File;
@@ -479,6 +492,29 @@
 
   const groundName: Record<string, string> = $derived({ '#ffffff': w('white'), '#f1efe9': w('paper'), '#000000': w('black') });
 
+  // Large: the photo as it came (a HEIC drawn first, the browser can't show one) and the result.
+  async function asPng(file: File): Promise<Blob> {
+    const d = await decode(file);
+    const c = draw(d.bitmap, d.width, d.height, 'image/png');
+    d.bitmap.close();
+    const out = await encode(c, 'image/png', 100, null, true);
+    release(c);
+    return out.blob;
+  }
+  function pair(index: number): { pieces: Piece[]; index: number } | null {
+    const e = current;
+    if (!e) return null;
+    const name = e.file.name;
+    const pieces: Piece[] = [{ source: e.kind === 'heic' ? () => asPng(e.file) : e.file, label: w('before', { name }) }];
+    const after = currentMade?.value?.output.blob;
+    if (after) pieces.push({ source: after, label: w('after', { name }) });
+    return { pieces, index: Math.min(index, pieces.length - 1) };
+  }
+  const enlarge = (index: number) => {
+    const p = pair(index);
+    if (p) void show(p.pieces, p.index);
+  };
+
   // The inbox goes in last (learnings: never above a `let` the work uses).
   const given = untrack(() => filesOf(items));
   if (given.length) void add(given);
@@ -504,11 +540,13 @@
                 ground={o.result === 'colour' ? (hex(o.colour) ?? '#ffffff') : null}
                 label={w('editor', { name: current.file.name })}
                 onstroke={stroked}
-              />
+              >
+                {#snippet aside()}<Enlarge inline of={() => pair(1)} />{/snippet}
+              </Brush>
             </div>
           {:else if current}
             <figure class="plate">
-              <div class="frame waiting"><img src={current.thumb} alt="" /></div>
+              <div class="frame waiting"><img src={current.thumb} alt="" /><Enlarge of={() => pair(0)} /></div>
               <figcaption><span>{currentMade?.error ? w('failed', { name: current.file.name }) : stopped ? w('stopped') : finding === current.file ? w('finding', { name: current.file.name }) : starting ? w('starting') : w('reading')}</span></figcaption>
             </figure>
           {/if}
@@ -562,7 +600,19 @@
                       <button type="button" class="swatch" role="radio" aria-checked={hex(o.colour) === g} aria-label={groundName[g]} title={groundName[g]} style:--c={g} onclick={() => (o.colour = g)}></button>
                     {/each}
                   </div>
-                  <ColourIn value={hex(o.colour) ?? '#ffffff'} label={w('pick')} oninput={(v) => (o.colour = v)} />
+                  <!-- The fourth choice: a colour of your own, picked in the panel it opens. -->
+                  <ColourIn
+                    bare
+                    caption={w('own')}
+                    chosen={isOwn(o.colour)}
+                    value={o.own}
+                    label={w('ownLabel')}
+                    onopen={() => (o.colour = o.own)}
+                    oninput={(v) => {
+                      o.own = v;
+                      o.colour = v;
+                    }}
+                  />
                 </div>
               </dd>
             </div>
@@ -600,7 +650,13 @@
                 {#if currentMade?.value}
                   {@const made = currentMade.value}
                   <div class="outcome">
-                    {#if resultUrl}<img class="peek" class:see-through={o.result !== 'colour'} src={resultUrl} alt="" />{/if}
+                    {#if resultUrl}
+                      <div class="peekbox">
+                        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions: Enlarge is the button -->
+                        <img class="peek" class:see-through={o.result !== 'colour'} src={resultUrl} alt="" onclick={() => enlarge(1)} />
+                        <Enlarge of={() => pair(1)} />
+                      </div>
+                    {/if}
                     <div>
                       <div class="big"><b>{made.width} × {made.height}</b></div>
                       <span class="note">{typeName(made.output.blob.type)} · {formatBytes(made.output.blob.size, mark)}</span>
@@ -631,7 +687,7 @@
           <div>
             <dt>{w('saves')}</dt>
             <dd>
-              <span class="note">{savesLine}{#if o.result === 'colour'}{' '}<button type="button" class="link change" onclick={() => (ui.settings = true)}>{w('change')}</button>{/if}</span>
+              <span class="note">{savesLine}{#if o.result === 'colour'}{' '}<button type="button" class="link change" onclick={() => openSettings('photos')}>{w('change')}</button>{/if}</span>
               {#if o.result === 'colour'}
                 <SharedNote chip="photo" />
                 {#if shared.photoFormat === 'webp' && !webpOk}<span class="note">{w('noWebp')}</span>{/if}
@@ -737,13 +793,25 @@
     min-width: 0;
   }
 
+  .peekbox {
+    position: relative;
+    flex: none;
+  }
+
   .peek {
+    display: block;
     width: 96px;
     height: 96px;
     object-fit: contain;
     border: 1px solid var(--rule);
     background: var(--card);
-    flex: none;
+    cursor: zoom-in;
+  }
+
+  /* Its Enlarge a little in from the corner of a small picture. */
+  .peekbox :global(.enlarge) {
+    top: 4px;
+    right: 4px;
   }
 
   .peek.see-through {

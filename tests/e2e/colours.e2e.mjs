@@ -1,9 +1,62 @@
-// F-403 Colours: a typed colour in every code, a pick from a photo (tap and arrow keys), the
-// contrast against white, black or a typed colour, a colour from the home, nothing kept.
+// F-403 Colours: the picker and the field following each other (a drag, a finger, the keys, a hex
+// or a name typed), a typed colour in every code, a pick from a photo (tap and arrow keys) and the
+// photo large, the contrast against white, black or a typed colour, a colour from the home, nothing
+// kept, a phone in English and German.
+
+import { axis, dragArea, near, touchArea, valueOf } from './colour-picker.mjs';
+import { enlarged, phoneTests } from './preview.mjs';
+
+const picker = (page) => page.locator('main ewo-colour-picker');
+const field = (page) => page.getByLabel('Colour', { exact: true });
 
 const line = (page, label) => page.locator(`.line:has(.lab:text-is("${label}")) .val`);
 
 export default {
+  async 'the picker first: a drag, a finger, the keys and a typed colour, the field following'({ open, fill, assert, page, shot }) {
+    await open('/colours');
+    const el = picker(page);
+    assert.equal(await valueOf(el), '#ffe14a', 'the picker shows the colour the tool opens with');
+    // A drag to the middle: half saturation, half brightness, the yellow's hue.
+    await dragArea(page, el, [0.9, 0.1], [0.5, 0.5]);
+    assert.equal(await axis(el, 's').getAttribute('aria-valuenow'), '50');
+    assert.equal(await axis(el, 'v').getAttribute('aria-valuenow'), '50');
+    const dragged = await field(page).inputValue();
+    near(assert, dragged, [128, 117, 64]);
+    assert.equal(await line(page, 'HEX').innerText(), dragged);
+    assert.equal(await valueOf(el), dragged);
+    // A finger down the area takes the page's scroll from it (touch-action: none) and picks.
+    await touchArea(el, [0.5, 0.5], [0.2, 0.8]);
+    assert.equal(await axis(el, 's').getAttribute('aria-valuenow'), '20');
+    assert.equal(await axis(el, 'v').getAttribute('aria-valuenow'), '20');
+    // The keys: across is saturation, 1 %; Shift and up is brightness, 10 %, and the focus goes there.
+    await axis(el, 's').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await axis(el, 's').getAttribute('aria-valuenow'), '21');
+    await page.keyboard.press('Shift+ArrowUp');
+    assert.equal(await axis(el, 'v').getAttribute('aria-valuenow'), '30');
+    assert.equal(await el.evaluate((p) => p.shadowRoot.activeElement?.dataset.axis), 'v');
+    const keyed = await field(page).inputValue();
+    assert.notEqual(keyed, dragged);
+    assert.equal(await line(page, 'HEX').innerText(), keyed);
+    // The hue strip by its keys.
+    await el.locator('.hue .ring').focus();
+    await page.keyboard.press('End');
+    assert.equal(await el.locator('.hue .ring').getAttribute('aria-valuenow'), '360');
+    // A hex typed moves the picker, and so does a name.
+    await fill('Colour', '#1d6b3a');
+    assert.equal(await valueOf(el), '#1d6b3a');
+    assert.match(await axis(el, 's').getAttribute('aria-valuetext'), /, #1D6B3A$/);
+    await fill('Colour', 'rebeccapurple');
+    assert.equal(await valueOf(el), '#663399');
+    // A see-through colour stays see-through when the picker moves it.
+    await fill('Colour', 'rgba(255, 0, 0, 0.5)');
+    await axis(el, 's').focus();
+    await page.keyboard.press('ArrowLeft');
+    assert.match(await field(page).inputValue(), /^#ff0[0-9a-f]0[0-9a-f]80$/);
+    await shot('picker', 1280);
+    await shot('picker-phone', 390);
+  },
+
   async 'a typed colour in every code'({ open, fill, assert, page, sees, shot }) {
     await open('/colours');
     await fill('Colour', 'oklch(0.909262 0.164713 97.6115)');
@@ -104,6 +157,18 @@ export default {
     await shot('photo-phone', 390);
   },
 
+  async 'the photo opens large, without picking'({ open, drop, assert, page }) {
+    await open('/colours');
+    await drop('photo.png');
+    await page.waitForFunction(() => document.querySelector('.pick canvas')?.width > 0);
+    const before = await field(page).inputValue();
+    const big = await enlarged(page);
+    assert.match(big.what, /photo\.png/);
+    assert.deepEqual(big.size, [900, 506]);
+    assert.equal(await page.locator('.marker').count(), 0, 'the tap on Enlarge picked nothing');
+    assert.equal(await field(page).inputValue(), before);
+  },
+
   async 'a HEIC opens too'({ open, drop, page }) {
     await open('/colours');
     await drop('photo.heic');
@@ -161,6 +226,19 @@ export default {
     // The codes stay CSS: a point, whatever the setting.
     assert.equal(await line(page, 'HSL').innerText(), 'hsl(0, 0%, 46.7%)');
   },
+
+  ...phoneTests('the picker, the levels and the photo fit a phone', async ({ open, drop, fill, page, assert, fitsPhone }, language) => {
+    await open('/colours');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const box = await picker(page).boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 390, `the picker spans ${Math.round(box.x)} to ${Math.round(box.x + box.width)}`);
+    // #777: every level fails or passes by little, so each cell has its longest word ("Durchgefallen").
+    await fill(language === 'de' ? 'Farbe' : 'Colour', '#777');
+    await fitsPhone();
+    await drop('photo.jpg');
+    await page.waitForFunction(() => document.querySelector('.pick canvas')?.width > 0);
+    await fitsPhone();
+  }),
 
   async 'fits a phone'({ open, drop, fill, page, assert, fitsPhone }) {
     await open('/colours');

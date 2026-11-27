@@ -5,6 +5,8 @@ var r = t`
     --_h: 38px;
     --_font: var(--ewo-text-md);
     display: grid;
+    /* Stretched by its grid or flex row (a neighbour with a hint), the field keeps its label and box together. */
+    align-content: start;
     gap: 6px;
     min-width: 0;
     color: var(--ewo-fg);
@@ -60,6 +62,10 @@ var r = t`
   input::placeholder, textarea::placeholder { color: var(--ewo-fg-3); opacity: 1; }
   input:focus-visible, textarea:focus-visible { outline: none; }
   input[type='search']::-webkit-search-decoration { appearance: none; }
+  /* A date or a time keeps the field's line: WebKit would centre its value and pad it. */
+  input[type='date'], input[type='time'] { appearance: none; -webkit-appearance: none; text-align: start; }
+  input::-webkit-date-and-time-value { text-align: start; margin: 0; }
+  input::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
   @media (pointer: coarse) {
     input, textarea { font-size: max(16px, var(--_font)); }
   }
@@ -71,7 +77,7 @@ var r = t`
   .hint { color: var(--ewo-fg-3); }
   .error { color: var(--ewo-bad); }
   .hint:empty, .error:empty { display: none; }
-`, i = 0, a = class extends e {
+`, i = 0, a = class t extends e {
 	static styles = [r];
 	static formAssociated = !0;
 	static observedAttributes = [
@@ -90,7 +96,9 @@ var r = t`
 		"disabled",
 		"readonly",
 		"autocomplete",
-		"inputmode"
+		"inputmode",
+		"min",
+		"max"
 	];
 	#e = this.attachInternals();
 	#t = `ewo-field-${++i}`;
@@ -123,7 +131,7 @@ var r = t`
 	}
 	set value(e) {
 		let t = e ?? "";
-		this.#i = !0, this.#a = t, this.#r = t, this.#n && (this.#n.value !== t && (this.#n.value = t), this.#c(), this.#l());
+		this.#i = !0, this.#a = t, this.#r = t, this.#n && (this.#n.value !== t && (this.#n.value = t), this.#l(), this.#u());
 	}
 	get disabled() {
 		return this.flag("disabled");
@@ -193,11 +201,11 @@ var r = t`
 		if (!this.#n || this.#n.localName !== e) {
 			let t = this.#n?.value, n = document.createElement(e);
 			n.id = this.#t, n.part.add("control"), n.addEventListener("input", (e) => {
-				e.stopPropagation(), this.#i = !0, this.#a = n.value, this.#c(), this.#l(), this.emit("input", { value: n.value });
+				e.stopPropagation(), this.#i = !0, this.#a = n.value, this.#l(), this.#u(), this.emit("input", { value: n.value });
 			}), n.addEventListener("change", (e) => {
 				e.stopPropagation(), this.#s();
 			}), n instanceof HTMLInputElement && n.addEventListener("keydown", (e) => {
-				e.key === "Enter" && !e.isComposing && this.#s();
+				e.key !== "Enter" || e.isComposing || (this.#s(), this.#c());
 			}), this.#n?.remove(), this.root.querySelector("slot[name=\"end\"]").before(n), this.#n = n, n.value = t ?? (this.#i ? this.#a : this.getAttribute("value") ?? ""), this.#r = n.value;
 		}
 		let t = this.#n;
@@ -211,7 +219,9 @@ var r = t`
 			"name",
 			"autocomplete",
 			"inputmode",
-			"maxlength"
+			"maxlength",
+			"min",
+			"max"
 		]) {
 			let n = this.getAttribute(e);
 			n === null ? t.removeAttribute(e) : t.setAttribute(e, n);
@@ -220,17 +230,32 @@ var r = t`
 		let n = this.root.querySelector(".hint"), r = this.root.querySelector(".error");
 		n.textContent = this.getAttribute("hint") ?? "", r.textContent = this.error;
 		let i = [n.textContent && n.id, this.error && r.id].filter(Boolean).join(" ");
-		i ? t.setAttribute("aria-describedby", i) : t.removeAttribute("aria-describedby"), t.setAttribute("aria-invalid", String(!!this.error)), this.#c(), this.#l();
+		i ? t.setAttribute("aria-describedby", i) : t.removeAttribute("aria-describedby"), t.setAttribute("aria-invalid", String(!!this.error)), this.#l(), this.#u();
 	}
 	#s() {
 		let e = this.value;
 		e !== this.#r && (this.#r = e, this.emit("change", { value: e }));
 	}
 	#c() {
+		let e = this.#e.form;
+		if (!e) return;
+		let n = [...e.elements], r = n.find((e) => e.type === "submit");
+		if (r?.disabled) return;
+		let i = n.filter((e) => e instanceof t ? !e.hasAttribute("multiline") : e instanceof HTMLInputElement && ![
+			"button",
+			"submit",
+			"reset",
+			"checkbox",
+			"radio",
+			"hidden"
+		].includes(e.type));
+		!r && i.length > 1 || HTMLFormElement.prototype.requestSubmit.call(e);
+	}
+	#l() {
 		let e = this.#n;
 		e instanceof HTMLTextAreaElement && this.hasAttribute("autogrow") && (e.style.height = "auto", e.style.height = `${e.scrollHeight + 2}px`);
 	}
-	#l() {
+	#u() {
 		let e = this.#n;
 		if (!e) return;
 		this.#e.setFormValue(e.value), this.error ? this.#e.setValidity({ customError: !0 }, this.error, e) : e.validity.valid ? this.#e.setValidity({}) : this.#e.setValidity(e.validity, e.validationMessage, e);

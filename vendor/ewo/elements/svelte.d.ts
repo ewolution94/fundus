@@ -6,7 +6,7 @@
 // listens for the element's own change event.
 
 import type { HTMLAttributes } from 'svelte/elements';
-import type { EwoBadge, EwoButton, EwoField, EwoReorder, EwoTileGrid, EwoTable, EwoEmblem, EwoEmblemMaker, EwoEmpty, EwoGuide, EwoHalftone, EwoSegmented, EwoSettingsBasics, EwoSettingsButton, EwoSheet, EwoSkeleton, EwoSlotReel, EwoSlider, EwoConnection, EwoSwitch, EwoThemeToggle, EwoTicks, EwoToaster, LanguageChoice, SegmentedOption, SettingsThemeChoice, Tick, Tiles } from './index';
+import type { EwoBadge, EwoButton, EwoChoice, ChoiceOption, EwoColourPicker, ColourSwatch, EwoField, EwoReorder, EwoTileGrid, EwoTable, EwoEmblem, EwoEmblemMaker, EwoEmpty, EwoGuide, EwoHalftone, EwoSegmented, EwoSettingsBasics, EwoSettingsButton, EwoSheet, EwoSkeleton, EwoSlotReel, EwoSlider, EwoConnection, EwoSwitch, EwoThemeToggle, EwoTicks, EwoToaster, LanguageChoice, SegmentedOption, SettingsThemeChoice, Tick, Tiles } from './index';
 
 type Handler<E, D> = (event: CustomEvent<D> & { currentTarget: E }) => void;
 
@@ -24,6 +24,22 @@ declare module 'svelte/elements' {
       onchange?: Handler<EwoSegmented, { value: string }>;
       oninput?: Handler<EwoSegmented, { value: string }>;
     };
+    'ewo-choice': Omit<HTMLAttributes<EwoChoice>, 'onchange' | 'oninput'> & {
+      value?: string;
+      values?: string[];
+      options?: ChoiceOption[];
+      label?: string;
+      name?: string;
+      multiple?: boolean;
+      max?: number | string;
+      layout?: 'row' | 'wrap' | 'stack';
+      tone?: 'neutral' | 'accent';
+      size?: 'md' | 'sm';
+      required?: boolean;
+      disabled?: boolean;
+      onchange?: Handler<EwoChoice, { value: string; values: string[] }>;
+      oninput?: Handler<EwoChoice, { value: string; values: string[] }>;
+    };
     'ewo-slider': Omit<HTMLAttributes<EwoSlider>, 'onchange' | 'oninput'> & {
       value?: number;
       min?: number;
@@ -40,6 +56,16 @@ declare module 'svelte/elements' {
       format?: ((value: number) => string) | null;
       onchange?: Handler<EwoSlider, { value: number }>;
       oninput?: Handler<EwoSlider, { value: number }>;
+    };
+    'ewo-colour-picker': Omit<HTMLAttributes<EwoColourPicker>, 'onchange' | 'oninput'> & {
+      value?: string;
+      label?: string;
+      name?: string;
+      nofield?: boolean;
+      disabled?: boolean;
+      swatches?: ColourSwatch[] | null;
+      onchange?: Handler<EwoColourPicker, { value: string }>;
+      oninput?: Handler<EwoColourPicker, { value: string }>;
     };
     'ewo-switch': Omit<HTMLAttributes<EwoSwitch>, 'onchange'> & {
       checked?: boolean;
@@ -69,7 +95,9 @@ declare module 'svelte/elements' {
       placeholder?: string;
       hint?: string;
       error?: string;
-      type?: 'text' | 'search' | 'url' | 'email' | 'number' | 'tel';
+      type?: 'text' | 'search' | 'url' | 'email' | 'number' | 'tel' | 'date' | 'time';
+      min?: string;
+      max?: string;
       multiline?: boolean;
       rows?: number;
       autogrow?: boolean;

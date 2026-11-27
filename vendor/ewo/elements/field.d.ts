@@ -9,7 +9,9 @@ import { EwoElement } from './base';
  * @attr {string} placeholder
  * @attr {string} hint - A quieter line under the field.
  * @attr {string} error - Shown under the field in red, and marks it invalid.
- * @attr {'text' | 'search' | 'url' | 'email' | 'number' | 'tel'} type - For a single line (default `text`).
+ * @attr {'text' | 'search' | 'url' | 'email' | 'number' | 'tel' | 'date' | 'time'} type - For a single line (default `text`).
+ * @attr {string} min - The lowest value, for `number`, `date` and `time`.
+ * @attr {string} max - The highest value, for `number`, `date` and `time`.
  * @attr {boolean} multiline - A <textarea>.
  * @attr {number} rows - The textarea's height in lines.
  * @attr {boolean} autogrow - The textarea grows with its text instead of scrolling.

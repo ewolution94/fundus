@@ -1,12 +1,85 @@
 // F-916 Colour scale: a colour typed becomes eleven steps with its own on the nearest one or pinned,
 // each with its codes and its contrast on white and black (AA marked); the four ways out, Copy and
 // Save with the bytes checked; a colour pasted on the home; kept choices, not the colour; German.
+// The picker beside the field (ColourIn): a drag, the keys, a hex typed in it, Esc, Done and a tap
+// outside; on a phone in English and German.
+
+import { axis, dragArea, near, openColourIn, panelOnScreen, valueOf } from './colour-picker.mjs';
+import { phoneTests } from './preview.mjs';
 
 const out = (page) => page.locator('.out pre').evaluate((el) => el.textContent);
 const row = (page, step) => page.locator('ol.ramp li').filter({ has: page.locator('.sw', { hasText: new RegExp(`^${step}$`) }) });
 const hexOf = async (page, step) => (await row(page, step).locator('.hex code').innerText()).trim();
 
+const field = (page) => page.getByLabel('Colour', { exact: true });
+const own = (page) => page.locator('ol.ramp li.own .hex code').innerText();
+
 export default {
+  async 'the picker beside the field: a drag, the keys, a hex typed in it; the field and the scale follow'({ open, fill, assert, page, shot }) {
+    await open('/colour-scale');
+    const { button, panel, picker } = await openColourIn(page, 'Pick the colour');
+    assert.equal(await button.getAttribute('aria-expanded'), 'true');
+    assert.equal(await valueOf(picker), '#3b82f6', 'the example blue, while the field is empty');
+    await shot('picker-1280', 1280);
+    // To the top right corner: the blue's hue at full saturation and brightness.
+    await dragArea(page, picker, [0.3, 0.3], [1.1, -0.1]);
+    assert.equal(await axis(picker, 's').getAttribute('aria-valuenow'), '100');
+    assert.equal(await axis(picker, 'v').getAttribute('aria-valuenow'), '100');
+    const dragged = await field(page).inputValue();
+    near(assert, dragged, [0, 97, 255]);
+    assert.equal(await own(page), dragged, 'the scale starts from it');
+    assert.equal(await button.getAttribute('aria-label'), `Pick the colour: ${dragged.toUpperCase()}`);
+    // The keys: Shift and left takes 10 % of the saturation; the strip turns the hue.
+    await axis(picker, 's').focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    assert.equal(await axis(picker, 's').getAttribute('aria-valuenow'), '90');
+    await picker.locator('.hue .ring').focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    const keyed = await field(page).inputValue();
+    assert.notEqual(keyed, dragged);
+    assert.equal(await own(page), keyed);
+    // A hex typed (or pasted) in the panel's own field.
+    const hex = picker.locator('input.field');
+    await hex.fill('#16a34a');
+    await hex.press('Enter');
+    assert.equal(await field(page).inputValue(), '#16a34a');
+    assert.equal(await own(page), '#16a34a');
+    // Typing there keeps the shell's keys out: / doesn't open search, Esc closes only the panel.
+    await hex.press('/');
+    assert.equal(await page.locator('header.searching').count(), 0, '/ in the hex field is just a /');
+    await hex.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).pathname, '/colour-scale', 'Esc closed the panel, not the tool');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-expanded')), 'false', 'the focus is back on the button');
+    // Done closes it, and so does a tap outside.
+    await button.click();
+    await panel.getByRole('button', { name: 'Done' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    await button.click();
+    await page.locator('main h1').click();
+    await panel.waitFor({ state: 'hidden' });
+    // The other way round: a colour typed in the field moves the picker.
+    await fill('Colour', 'teal');
+    await button.click();
+    assert.equal(await valueOf(picker), '#008080');
+    await page.keyboard.press('Escape');
+  },
+
+  ...phoneTests('the picker fits a phone, under its button', async ({ open, page, assert, fitsPhone, shot }, language) => {
+    await open('/colour-scale');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { button, panel, picker } = await openColourIn(page, language === 'de' ? 'Farbe wählen' : 'Pick the colour');
+    await panelOnScreen(page, assert, panel);
+    await shot(`picker-390-${language}`, 390);
+    const under = await button.boundingBox();
+    assert.ok((await panel.boundingBox()).y >= under.y + under.height, 'below its button');
+    // A finger's drag works on the phone's panel too.
+    await dragArea(page, picker, [0.5, 0.5], [0.25, 0.75]);
+    assert.equal(await axis(picker, 's').getAttribute('aria-valuenow'), '25');
+    await panel.getByRole('button', { name: language === 'de' ? 'Fertig' : 'Done' }).click();
+    await fitsPhone();
+  }),
+
   async 'a colour typed: eleven steps, its own on the nearest, contrast and AA per step'({ open, fill, assert, page, sees }) {
     await open('/colour-scale');
     await fill('Colour', '#3b82f6');

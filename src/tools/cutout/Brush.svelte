@@ -6,7 +6,7 @@
   is something to paint back.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { fit } from '../../lib/images.ts';
   import { words } from '../../lib/i18n.svelte.ts';
   import { brushRadius, type BrushMode, type Stroke } from './cutout.ts';
@@ -27,9 +27,11 @@
     ground: string | null;
     label: string;
     onstroke: (s: Stroke) => void;
+    /** Beside the hint under it: the tool's Enlarge. */
+    aside?: Snippet;
   }
 
-  let { photo, width, height, base, strokes, mode, size, ground, label, onstroke }: Props = $props();
+  let { photo, width, height, base, strokes, mode, size, ground, label, onstroke, aside }: Props = $props();
 
   const w = words({
     en: { hint: 'Paint with the brush to fix the edge. Ctrl or ⌘ Z takes a stroke back.' },
@@ -170,9 +172,23 @@
     <span class="ring" aria-hidden="true" style:left="{cursor.x}px" style:top="{cursor.y}px" style:width="{size}px" style:height="{size}px"></span>
   {/if}
 </div>
-<p id="cutout-hint" class="note">{w('hint')}</p>
+<div class="hint-row">
+  <p id="cutout-hint" class="note">{w('hint')}</p>
+  {@render aside?.()}
+</div>
 
 <style>
+  .hint-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .hint-row .note {
+    min-width: 0;
+  }
+
   .brush {
     position: relative;
     width: min(100%, calc(min(62vh, 620px) * var(--ratio)));
