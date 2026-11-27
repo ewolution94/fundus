@@ -186,3 +186,18 @@ test('today in the home zone', () => {
   assert.equal(todayIn('Pacific/Auckland', Date.parse('2026-10-31T11:00:00Z')), '2026-11-01');
   assert.equal(todayIn('Not/AZone', t).length, 10, 'a broken zone falls back to the device’s');
 });
+
+test('weeks at the calendar’s ends: 9999’s last US week is 10000’s first, and nothing throws', () => {
+  assert.deepEqual(usWeek('9999-12-31'), { year: 10000, week: 1, first: '9999-12-26', last: '10000-01-01' });
+  assert.deepEqual(isoWeek('9999-12-31'), { year: 9999, week: 52, first: '9999-12-27', last: '10000-01-02' });
+  assert.deepEqual(isoWeek('0001-01-01'), { year: 1, week: 1, first: '0001-01-01', last: '0001-01-07' });
+  assert.equal(usWeek('0001-01-01').first, '0000-12-31');
+  assert.ok(Number.isNaN(weeksIn(10000, 'us')));
+  assert.equal(weeksIn(9999, 'us'), 52);
+  for (let y = 2000; y <= 2040; y++) {
+    // The US count agrees with walking the weeks: the last Saturday that is still the year's.
+    let d = toDays(`${y}-12-31`);
+    while (usWeek(fromDays(d)).year !== y) d -= 1;
+    assert.equal(weeksIn(y, 'us'), usWeek(fromDays(d)).week, String(y));
+  }
+});

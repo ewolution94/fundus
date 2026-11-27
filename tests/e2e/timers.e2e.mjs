@@ -105,7 +105,10 @@ export default {
     assert.equal(await left(page, '45 s'), '0:45');
     await field.fill('100:00:00');
     await field.press('Enter');
-    await sees('Not a time');
+    await sees('At most 99:59:59: a timer runs up to 99 hours.');
+    await field.fill('333333333333333');
+    await field.press('Enter');
+    await sees('At most 99:59:59');
   },
 
   async 'a running timer survives a reload'({ page, open, assert, sees }) {
@@ -270,5 +273,27 @@ export default {
     await page.clock.runFor(4_000);
     for (let i = 0; i < 3; i++) await page.locator('section.sw').getByRole('button', { name: 'Lap' }).click();
     await fitsPhone();
+  },
+
+  async 'fits a phone with a long word for a name, the longest timer and many laps, in German too'({ page, open, fill, fitsPhone, sees, shot }) {
+    // The stopwatch has run for ten hours (started before the page opened, as a reload keeps it).
+    await page.addInitScript((start) => {
+      localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' }));
+      if (!localStorage.getItem('fundus:tool:timers')) localStorage.setItem('fundus:tool:timers', JSON.stringify({ list: [], watch: { start, before: 0, laps: [] } }));
+    }, NOON.getTime() - 36_000_000);
+    await hold(page);
+    await open('/timers');
+    await noon(page);
+    const field = page.getByLabel('Minuten, oder m:ss', { exact: true });
+    // The name field holds 80 letters: one German word of them.
+    await fill('Name', 'Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnungsänderungsgesetz');
+    await field.fill('99:59:59');
+    await field.press('Enter');
+    await field.fill('333333333333333');
+    await field.press('Enter');
+    await sees('Höchstens 99:59:59');
+    for (let i = 0; i < 12; i++) await page.locator('section.sw').getByRole('button', { name: 'Runde' }).click();
+    await fitsPhone();
+    await shot('long-de-390', 390);
   },
 };

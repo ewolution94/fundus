@@ -18,6 +18,8 @@
   import { space } from '../../lib/space.ts';
   import {
     parseDuration,
+    readDuration,
+    MAX,
     clock,
     watchClock,
     timer,
@@ -67,6 +69,7 @@
       isDone: '{name} is done.',
       doneTitle: 'Done: {name}',
       bad: 'Not a time: try 5, 1:30 or 1:02:03.',
+      tooLong: 'At most {max}: a timer runs up to 99 hours.',
       stopwatch: 'Stopwatch',
       lap: 'Lap',
       laps: 'Laps',
@@ -100,6 +103,7 @@
       isDone: '{name} ist fertig.',
       doneTitle: 'Fertig: {name}',
       bad: 'Keine Zeit: versuch 5, 1:30 oder 1:02:03.',
+      tooLong: 'Höchstens {max}: ein Timer läuft bis zu 99 Stunden.',
       stopwatch: 'Stoppuhr',
       lap: 'Runde',
       laps: 'Runden',
@@ -189,7 +193,7 @@
     e.preventDefault();
     const ms = parseDuration(typed);
     if (!Number.isFinite(ms)) {
-      error = w('bad');
+      error = readDuration(typed) > MAX ? w('tooLong', { max: clock(MAX) }) : w('bad');
       return;
     }
     add(ms, spoken(ms));
@@ -478,12 +482,12 @@
     min-width: 0;
   }
 
+  /* A long name wraps (a word of eighty letters too) rather than run under the length. */
   .top b {
     font-size: 16px;
     font-weight: 700;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .top small {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toCents, split, bill, settle, tipPercent } from '../../src/tools/bill/bill.ts';
+import { toCents, split, bill, settle, tipPercent, MAX_CENTS, MAX_PAID, MAX_PEOPLE } from '../../src/tools/bill/bill.ts';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
@@ -121,4 +121,20 @@ test('the fewest payments, and never more than people − 1', () => {
 test('payments that don’t add up to the shares: no plan', () => {
   assert.equal(settle([5000, 0], [3000, 3000]), null);
   assert.equal(settle([5000], [3000, 2000]), null);
+});
+
+test('the largest bill, tip and party still add up to the cent', () => {
+  // A billion euros with a 1,000 % tip, for a hundred: every figure stays an exact whole number.
+  const b = bill(MAX_CENTS, 1000, 'top', MAX_PEOPLE, false);
+  assert.equal(b.total, MAX_PAID);
+  assert.ok(Number.isSafeInteger(b.total));
+  assert.equal(b.shares.reduce((a, c) => a + c, 0), b.total);
+  const r = bill(MAX_CENTS - 1, 10, 'top', MAX_PEOPLE, true);
+  assert.equal(r.shares.length, MAX_PEOPLE);
+  assert.ok(r.shares.every((s) => s % 100 === 0));
+  // One paid it all: the other 99 pay them back, and the balances end at zero.
+  const paid = [b.total, ...Array(MAX_PEOPLE - 1).fill(0)];
+  const t = settle(paid, b.shares);
+  assert.equal(t.length, MAX_PEOPLE - 1);
+  assert.equal(t.reduce((a, x) => a + x.amount, 0), b.total - b.shares[0]);
 });

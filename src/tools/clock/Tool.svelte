@@ -494,9 +494,15 @@
     top: 66%;
   }
 
+  /* A caption never widens its group: with seven figures of days the cards get narrow, and the
+     caption gets smaller with them below 10 px, so "SEKUNDEN" still fits over its two cards. */
   .cap {
+    contain: inline-size;
+    justify-self: stretch;
+    display: flex;
+    justify-content: center;
     font-family: var(--mono);
-    font-size: max(10px, calc(var(--cw) * 0.16));
+    font-size: min(max(10px, calc(var(--cw) * 0.16)), calc(var(--cw) * 0.4));
     line-height: 1.2;
     text-transform: uppercase;
     letter-spacing: 0.04em;

@@ -202,6 +202,69 @@ export function plan(o: Options, budget: number): Plan {
   return { stretches, used, daysOff: stretches.reduce((s, x) => s + x.length, 0), left: B - used };
 }
 
+// ── The list to tick ─────────────────────────────────────────────────────────────────────────
+
+/** A stretch by its first and last day: two different stretches never share both. */
+export const keyOf = (s: Stretch) => `${s.start}/${s.end}`;
+
+/** Two stretches share a day (so only one of them can be taken). */
+export const overlaps = (a: Stretch, b: Stretch) => a.start <= b.end && b.start <= a.end;
+
+/**
+ * The breaks to choose from, best first (days off per leave day, then the longer): every break of
+ * the plan for `budget` (the planner's choice, ticked to begin with) and the best bridges besides,
+ * `count` in all, or the plan and four more when the plan alone is longer.
+ */
+export function choices(o: Options, budget: number, count = 12): { list: Stretch[]; plan: Plan } {
+  const p = plan(o, budget);
+  const seen = new Set(p.stretches.map(keyOf));
+  const list = [...p.stretches];
+  const size = Math.max(count, p.stretches.length + 4);
+  for (const s of bridges(o)) {
+    if (list.length >= size) break;
+    if (seen.has(keyOf(s))) continue;
+    seen.add(keyOf(s));
+    list.push(s);
+  }
+  return { list: list.sort(byRatio), plan: p };
+}
+
+/** The ticked one a break would overlap, if any (itself aside). */
+export const clash = (s: Stretch, ticked: Stretch[]) => ticked.find((t) => keyOf(t) !== keyOf(s) && overlaps(t, s));
+
+export interface Tally {
+  used: number;
+  daysOff: number;
+  breaks: number;
+  /** The leave days still free; below zero when more are ticked than there are. */
+  left: number;
+}
+
+/** What the ticked breaks come to. */
+export function tally(ticked: Stretch[], budget: number): Tally {
+  const used = ticked.reduce((s, x) => s + x.leave.length, 0);
+  return { used, daysOff: ticked.reduce((s, x) => s + x.length, 0), breaks: ticked.length, left: budget - used };
+}
+
+/**
+ * The holidays a break builds on, named short and once each ("Christmas" for both days of it,
+ * "Easter" for Good Friday with Easter Monday), in date order.
+ */
+export function named(hs: Holiday[], short: Record<string, { en: string; de: string }>): { en: string; de: string }[] {
+  const keys = hs.map((h) => h.key);
+  const easter = keys.includes('goodFriday') && keys.includes('easterMonday');
+  const out: { en: string; de: string }[] = [];
+  const seen = new Set<string>();
+  for (const h of hs) {
+    const k = easter && (h.key === 'goodFriday' || h.key === 'easterMonday') ? 'easter' : h.key;
+    const name = short[k] ?? { en: h.en, de: h.de };
+    if (seen.has(name.en)) continue;
+    seen.add(name.en);
+    out.push(name);
+  }
+  return out;
+}
+
 // ── .ics ─────────────────────────────────────────────────────────────────────────────────────
 
 const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');

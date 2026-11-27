@@ -167,4 +167,33 @@ export default {
     await fill('Time', '14:30');
     await fitsPhone();
   },
+
+  async 'the poster opens large'({ page, open, fill, assert }) {
+    await hold(page);
+    await open('/life-in-numbers');
+    await fill('Born', '1990-05-15');
+    await page.locator('.plate .frame img').waitFor();
+    await page.locator('.plate').getByRole('button', { name: 'Enlarge' }).click();
+    await page.locator('dialog.lightbox img').waitFor();
+    await page.waitForFunction(() => document.querySelector('dialog.lightbox img')?.naturalWidth > 0);
+    assert.match(await page.locator('dialog.lightbox .what').innerText(), /Your life in weeks/);
+    await page.keyboard.press('Escape');
+    await page.locator('dialog.lightbox').waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).pathname, '/life-in-numbers', 'Esc closes the lightbox, not the tool');
+  },
+
+  async 'fits a phone born in the year 1, the longest numbers, in English and German'({ page, open, fill, fitsPhone, sees, shot }) {
+    await hold(page);
+    for (const lang of ['en', 'de']) {
+      await open('/life-in-numbers');
+      await page.evaluate((language) => localStorage.setItem('fundus:prefs', JSON.stringify({ language })), lang);
+      await page.reload();
+      await page.waitForSelector('main[data-ready]');
+      await fill(lang === 'en' ? 'Born' : 'Geboren', '0001-01-01');
+      await fill(lang === 'en' ? 'Time' : 'Uhrzeit', '23:59');
+      await sees(lang === 'en' ? 'Heartbeats' : 'Herzschläge');
+      await fitsPhone();
+      await shot(`old-${lang}-390`, 390);
+    }
+  },
 };

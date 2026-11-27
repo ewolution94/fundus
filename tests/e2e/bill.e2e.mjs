@@ -154,4 +154,65 @@ export default {
     await fill('Paid by Maximiliane-Charlotte von Hohenzollern', '1234567,89');
     await fitsPhone();
   },
+
+  async 'a typo of a count or an amount is held and said, and nothing hangs'({ page, open, fill, check, assert, text, sees, fitsPhone, shot }) {
+    await point(page);
+    await open('/split-a-bill');
+    // Fifteen digits of people: a hundred at most, and the list stays (names typed before are kept).
+    await fill('Name of person 1', 'Anna');
+    await fill('People', '333333333333333');
+    await sees('100 at most: splitting for 100.');
+    assert.equal(await page.locator('.folk li').count(), 100);
+    assert.equal(await page.getByLabel('Name of person 1', { exact: true }).inputValue(), 'Anna');
+    assert.equal(await page.getByRole('button', { name: 'One more' }).isDisabled(), true);
+    // Fifteen digits of euros: past a billion it says so instead of a sum that's off by cents.
+    await fill('Total', '333333333333333');
+    await sees('Up to €1,000,000,000.00 per amount.');
+    assert.equal(await page.locator('.line').count(), 0);
+    // A billion for a hundred, tipped, every share in reach; then all paid by one, settled.
+    await fill('Total', '999999999,99');
+    assert.equal(await val(text, 'Total'), '€1,099,999,999.99');
+    assert.equal(await val(text, 'Each pays'), '€10,999,999.99–€11,000,000.00');
+    await check('Note who paid what', true);
+    await fill('Paid by Anna', '1099999999,99');
+    assert.equal(await page.locator('section[aria-label="Settle up"] .line').count(), 99);
+    await fitsPhone();
+    await shot('huge-390', 390);
+    await fill('Paid by Anna', '333333333333333');
+    await sees('Up to €11,000,000,000.00 per amount.');
+  },
+
+  async 'the same in German, at a phone'({ page, open, fill, check, assert, text, fitsPhone }) {
+    await page.addInitScript(() => localStorage.setItem('fundus:prefs', JSON.stringify({ language: 'de' })));
+    await open('/split-a-bill');
+    await fill('Personen', '333333333333333');
+    await page.getByText('Höchstens 100: geteilt durch 100.').waitFor();
+    await fill('Summe', '999999999,99');
+    assert.equal(await val(text, 'Gesamt'), '1.099.999.999,99 €');
+    await fill('Name von Person 1', 'Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung');
+    await check('Notieren, wer was bezahlt hat', true);
+    await fill('Bezahlt von Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung', '1099999999,99');
+    await fitsPhone();
+  },
+
+  async 'typed amounts or names: leaving asks first; a tip alone doesn’t'({ page, open, fill, choose, assert }) {
+    await point(page);
+    await open('/');
+    await page.locator('main a[href="/split-a-bill"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    const dialog = page.locator('dialog.leave');
+    // Only the tip, which is kept anyway: out without a question.
+    await choose('Tip', '15 %');
+    await page.locator('.crumbs a.back').click();
+    await page.waitForURL((url) => url.pathname === '/');
+    assert.equal(await dialog.isVisible(), false);
+    // A name typed: the way out asks, and Stay keeps it.
+    await page.locator('main a[href="/split-a-bill"]').first().click();
+    await page.waitForSelector('main[data-ready]');
+    await fill('Name of person 2', 'Ben');
+    await page.locator('.crumbs a.back').click();
+    await dialog.waitFor({ state: 'visible', timeout: 3000 });
+    await dialog.getByRole('button', { name: 'Stay', exact: true }).click();
+    assert.equal(await page.getByLabel('Name of person 2', { exact: true }).inputValue(), 'Ben');
+  },
 };

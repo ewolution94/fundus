@@ -125,4 +125,58 @@ export default {
     await fill('A city, or coordinates', 'São');
     await fitsPhone();
   },
+
+  async 'the curve and the moon open large, drawn as on the page'({ page, open, assert }) {
+    await at(page, '2026-06-21T08:00:00Z');
+    await open('/sun-and-moon');
+    await page.locator('.curvebox').getByRole('button', { name: 'Enlarge' }).click();
+    const img = page.locator('dialog.lightbox img');
+    await img.waitFor();
+    await page.waitForFunction(() => document.querySelector('dialog.lightbox img')?.naturalWidth > 0);
+    assert.match(await page.locator('dialog.lightbox .what').innerText(), /1 of 2[\s\S]*The sun’s height through the day/);
+    // The picture carries its own paint: the golden hours yellow on the card's white, not the black
+    // of an unstyled SVG on nothing (read from its pixels: the CSP lets no fetch read the blob).
+    const paint = await img.evaluate((el) => {
+      const c = document.createElement('canvas');
+      c.width = el.naturalWidth;
+      c.height = el.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(el, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let gold = 0;
+      let clear = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] > 200 && d[i + 1] > 180 && d[i + 2] < 170 && d[i + 3] > 200) gold++;
+        if (d[i + 3] < 200) clear++;
+      }
+      return { gold, clear };
+    });
+    assert.ok(paint.gold > 200, `the golden hours are yellow (${paint.gold} px)`);
+    assert.equal(paint.clear, 0, 'the ground is painted');
+    await page.getByRole('button', { name: 'Next' }).click();
+    assert.match(await page.locator('dialog.lightbox .what').innerText(), /2 of 2[\s\S]*Moon/);
+    await page.keyboard.press('Escape');
+    await page.locator('dialog.lightbox').waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).pathname, '/sun-and-moon');
+  },
+
+  async 'fits a phone at the pole in the year 9999 with a long word searched, in English and German'({ page, open, fill, fitsPhone, shot }) {
+    await at(page, '2026-06-21T08:00:00Z');
+    for (const lang of ['en', 'de']) {
+      await open('/sun-and-moon');
+      await page.evaluate((language) => localStorage.setItem('fundus:prefs', JSON.stringify({ language })), lang);
+      await page.reload();
+      await page.waitForSelector('main[data-ready]');
+      const de = lang === 'de';
+      const search = de ? 'Eine Stadt oder Koordinaten' : 'A city, or coordinates';
+      await fill(search, '-89.99, -179.99');
+      await page.getByRole('button', { name: /^Use \d|^\d.+° W nehmen/ }).click();
+      await fill(de ? 'Tag' : 'Day', '9999-12-31');
+      await fitsPhone();
+      await fill(search, 'Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung');
+      await page.waitForTimeout(200);
+      await fitsPhone();
+      await shot(`pole-${lang}-390`, 390);
+    }
+  },
 };

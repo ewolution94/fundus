@@ -91,6 +91,33 @@ const NAMES: Record<string, { en: string; de: string }> = {
   boxingDay: { en: 'Second day of Christmas', de: '2. Weihnachtstag' },
 };
 
+/** The names as a break's line says them, short ("Ascension" for Ascension Day). */
+export const SHORT: Record<string, { en: string; de: string }> = {
+  newYear: { en: 'New Year', de: 'Neujahr' },
+  epiphany: { en: 'Epiphany', de: 'Dreikönig' },
+  womensDay: { en: 'Women’s Day', de: 'Frauentag' },
+  goodFriday: { en: 'Good Friday', de: 'Karfreitag' },
+  easterSunday: { en: 'Easter Sunday', de: 'Ostersonntag' },
+  easterMonday: { en: 'Easter Monday', de: 'Ostermontag' },
+  labourDay: { en: 'May Day', de: '1. Mai' },
+  liberation: { en: 'Liberation Day', de: '8. Mai' },
+  ascension: { en: 'Ascension', de: 'Himmelfahrt' },
+  whitSunday: { en: 'Whit Sunday', de: 'Pfingstsonntag' },
+  whitMonday: { en: 'Whit Monday', de: 'Pfingstmontag' },
+  corpusChristi: { en: 'Corpus Christi', de: 'Fronleichnam' },
+  peaceFestival: { en: 'Peace Festival', de: 'Friedensfest' },
+  assumption: { en: 'Assumption', de: 'Mariä Himmelfahrt' },
+  childrensDay: { en: 'Children’s Day', de: 'Kindertag' },
+  unity: { en: 'Unity Day', de: 'Einheit' },
+  reformation: { en: 'Reformation Day', de: 'Reformationstag' },
+  allSaints: { en: 'All Saints', de: 'Allerheiligen' },
+  repentance: { en: 'Repentance Day', de: 'Buß- und Bettag' },
+  christmas: { en: 'Christmas', de: 'Weihnachten' },
+  boxingDay: { en: 'Christmas', de: 'Weihnachten' },
+  // Two that come together: Good Friday and Easter Monday in one break.
+  easter: { en: 'Easter', de: 'Ostern' },
+};
+
 const WHERE: Record<string, { en: string; de: string }> = {
   'SN:corpusChristi': { en: 'only in some Catholic communities of Upper Lusatia', de: 'nur in einigen katholisch geprägten Gemeinden der Oberlausitz' },
   'TH:corpusChristi': { en: 'only in the Catholic communities of the Eichsfeld and a few around it', de: 'nur in den katholisch geprägten Gemeinden des Eichsfelds und einigen daneben' },

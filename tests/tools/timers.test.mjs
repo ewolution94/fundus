@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDuration, clock, watchClock, timer, start, pause, reset, remaining, due, ring, nearest, nextEnd, watch, go, stop, lap, elapsed, laps, fastest, readTimers, readWatch, MAX } from '../../src/tools/timers/timers.ts';
+import { parseDuration, readDuration, clock, watchClock, timer, start, pause, reset, remaining, due, ring, nearest, nextEnd, watch, go, stop, lap, elapsed, laps, fastest, readTimers, readWatch, MAX } from '../../src/tools/timers/timers.ts';
 
 const S = 1000;
 const M = 60 * S;
@@ -118,4 +118,13 @@ test('what was kept is checked before it’s used', () => {
   assert.equal(list[0].end, 5);
   assert.deepEqual(readWatch({ start: 'x', before: -5, laps: [1, 'b', 3] }), { start: null, before: 0, laps: [1, 3] });
   assert.deepEqual(readWatch(undefined), { start: null, before: 0, laps: [] });
+});
+
+test('a length past the longest timer reads, so the tool can say how long is too long', () => {
+  assert.ok(Number.isNaN(parseDuration('333333333333333')));
+  assert.ok(readDuration('333333333333333') > MAX);
+  assert.ok(readDuration('100:00:00') > MAX);
+  assert.equal(readDuration('99:59:59'), MAX);
+  assert.ok(Number.isNaN(readDuration('1:75')));
+  assert.ok(Number.isNaN(readDuration('tea')));
 });

@@ -285,4 +285,27 @@ export default {
     await view(page, 'stage-countdown-1280', 1280);
     await fitsPhone();
   },
+
+  async 'fits a phone counting down to the year 9999 under a long German word, in English and German'(t) {
+    const { page, fitsPhone, choose, fill, shot, assert } = t;
+    await noFullscreen(page);
+    await setUp(t);
+    for (const lang of ['en', 'de']) {
+      await page.evaluate((language) => localStorage.setItem('fundus:prefs', JSON.stringify({ language })), lang);
+      await page.reload();
+      await page.waitForSelector('main[data-ready]');
+      const de = lang === 'de';
+      await choose(de ? 'Modus' : 'Mode', 'Countdown');
+      await fill(de ? 'Datum' : 'Date', '9999-12-31');
+      await fill(de ? 'Titel' : 'Label', 'Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung');
+      // Seven figures of days, on cards that still fit.
+      assert.match(await face(page), /^\d{7}:/);
+      await fitsPhone();
+      await shot(`far-${lang}-390`, 390);
+      await page.getByRole('button', { name: de ? 'Vollbild' : 'Full screen' }).click();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await fitsPhone();
+      await page.keyboard.press('Escape');
+    }
+  },
 };

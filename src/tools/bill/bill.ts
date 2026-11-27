@@ -4,6 +4,15 @@
 
 import { roundCents } from '../../lib/numbers.ts';
 
+/** The most people a bill is split between: more is a typo, and the list would run for pages. */
+export const MAX_PEOPLE = 100;
+
+/** The largest amount, in cents (a billion euros): far below where cents stop being exact. */
+export const MAX_CENTS = 100_000_000_000;
+
+/** What one person may have paid: the largest bill with the largest tip (1,000 %) on top. */
+export const MAX_PAID = MAX_CENTS * 11;
+
 /** Euros (as read with parseNumber) to whole cents, rounded the way a receipt does. */
 export const toCents = (euros: number) => (Number.isFinite(euros) ? Math.round(roundCents(euros) * 100) : NaN);
 

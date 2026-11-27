@@ -1,19 +1,20 @@
 <!--
   F-510 Bridge days: a state and a year, the days of leave someone has (and the days they work),
-  and back come the stretches where a holiday makes a few leave days a long break, best first; the
-  plan that spends them on the most days off in a row, as text and as an .ics; the year's calendar
-  with the leave under the highlighter, and the holidays. The state, the leave and the workdays
+  and back comes one list of breaks, best first (days off per leave day): the ones ticked are the
+  plan. The planner ticks the best combination for the leave days; a tick or an untick changes it,
+  and a break that overlaps a ticked one steps aside (shown, not tickable, with what it overlaps).
+  The line on top, Copy and the .ics follow the ticks; the year's calendar (the ticked leave under
+  the highlighter) and the holidays fold below. The state, the leave, the workdays and the folds
   are kept; the year starts at the next one from July on.
 -->
 <script lang="ts">
+  import { Check as Tick, ChevronDown } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
   import Check from '../../components/kit/Check.svelte';
   import NumIn from '../../components/kit/NumIn.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import SharedNote from '../../components/kit/SharedNote.svelte';
-  import Receipt from '../../components/kit/Receipt.svelte';
-  import Line from '../../components/kit/Line.svelte';
   import DateIn from '../dates/DateIn.svelte';
   import { words, locale, pick, t } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -21,8 +22,8 @@
   import { parseNumber, formatNumber } from '../../lib/numbers.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { todayIn, asUtcDate, weekOf, toDays, fromDays, weekdayOfDays, daysInMonth, isoOf } from '../dates/dates.ts';
-  import { holidays, partialKey, STATE_NAMES, FIRST_YEAR, LAST_YEAR, type Region, type Holiday } from './holidays.ts';
-  import { bridges, plan, calendar, ics, runs, type Stretch } from './bridge.ts';
+  import { holidays, partialKey, STATE_NAMES, SHORT, FIRST_YEAR, LAST_YEAR, type Region, type Holiday } from './holidays.ts';
+  import { choices, calendar, ics, runs, keyOf, clash, tally, named, type Stretch } from './bridge.ts';
 
   let { tool }: { tool: Tool } = $props();
 
@@ -35,11 +36,11 @@
       leave: 'Leave days',
       leaveLabel: 'Leave days to plan',
       leaveUnit: 'days',
+      leaveMax: '{n} at most: planning {n}.',
       work: 'Workdays',
       workLabel: 'The days you work',
-      workNote: 'Part-time: switch off the days you don’t work; they count as free.',
       range: 'Only between',
-      rangeOn: 'Leave only in part of the year',
+      rangeOn: 'Only part of the year',
       from: 'From',
       to: 'To',
       partial: 'Only in some places',
@@ -49,19 +50,23 @@
       us: 'US, from Sunday',
       nowIso: 'Every tool now counts ISO weeks from Monday',
       nowUs: 'Every tool now counts US weeks from Sunday',
-      plan: 'The plan',
+      breaks: 'Breaks',
       'leaveN.one': '{n} leave day',
       'leaveN.other': '{n} leave days',
       'offN.one': '{n} day off',
       'offN.other': '{n} days off',
-      offFor: '{off} for {leave}',
-      total: 'Days off in a row',
-      usedOf: '{used} of {of}',
-      breaks: 'Breaks',
-      'left.one': '{n} leave day left: no stretch takes just that. Add it to a break, or keep it.',
-      'left.other': '{n} leave days left: no stretch takes just those. Add them to a break, or keep them.',
-      none: 'No stretch fits: more leave days, or a wider range.',
+      'breaksN.one': '{n} break',
+      'breaksN.other': '{n} breaks',
+      sumFor: 'for {leave} in {breaks}',
+      left: '{n} left',
+      over: '{n} more than your {of}',
+      noneTicked: 'Tick the breaks you want.',
       noLeave: 'Type how many leave days you have.',
+      take: 'take {days}',
+      overlaps: 'overlaps {span}',
+      ratio: '{r}×',
+      ratioLong: 'days off per leave day',
+      none: 'No holiday falls on a workday where leave could join it.',
       copyPlan: 'Copy the plan',
       saveIcs: 'Save to the calendar (.ics)',
       icsSummary: 'Leave',
@@ -70,25 +75,17 @@
       planTitle: 'Leave {year} · {state}',
       planTotal: '{off} for {leave}',
       planLine: '{span}: {off} for {leave} (leave {days})',
-      bridges: 'Bridges',
-      bridgesNote: 'days off per leave day',
-      bridgesNone: 'No holiday falls on a workday where leave could join it.',
-      inPlan: 'in the plan',
-      ratio: '{r} ×',
-      calendarTitle: 'The year',
+      calendarTitle: 'The year {year}',
       weekShort: 'Wk',
       keyHoliday: 'Holiday',
       keyPartial: 'Only in some places',
       keyLeave: 'Leave',
       keyOff: 'Free',
-      holidays: 'Holidays',
-      'holidaysN.one': '{n} public holiday',
-      'holidaysN.other': '{n} public holidays',
+      holidays: 'Holidays ({n})',
       weekend: 'on a {day}',
       once: 'this year only',
       notCounted: 'not counted',
-      rangeNote: 'The leave goes inside the year; a break can run on into the next.',
-      sources: 'By the states’ holiday laws, 1995 to 2100. Easter by the Gregorian computus.',
+      sources: 'By the states’ holiday laws, 1995 to 2100.',
     },
     de: {
       state: 'Bundesland',
@@ -98,11 +95,11 @@
       leave: 'Urlaubstage',
       leaveLabel: 'Urlaubstage zum Planen',
       leaveUnit: 'Tage',
+      leaveMax: 'Höchstens {n}: geplant mit {n}.',
       work: 'Arbeitstage',
       workLabel: 'Die Tage, an denen du arbeitest',
-      workNote: 'Teilzeit: schalte die Tage aus, an denen du nicht arbeitest; sie zählen als frei.',
       range: 'Nur zwischen',
-      rangeOn: 'Urlaub nur in einem Teil des Jahres',
+      rangeOn: 'Nur ein Teil des Jahres',
       from: 'Von',
       to: 'Bis',
       partial: 'Nur an manchen Orten',
@@ -112,19 +109,23 @@
       us: 'US, ab Sonntag',
       nowIso: 'Jedes Werkzeug zählt jetzt ISO-Wochen ab Montag',
       nowUs: 'Jedes Werkzeug zählt jetzt US-Wochen ab Sonntag',
-      plan: 'Der Plan',
+      breaks: 'Blöcke',
       'leaveN.one': '{n} Urlaubstag',
       'leaveN.other': '{n} Urlaubstage',
       'offN.one': '{n} Tag frei',
       'offN.other': '{n} Tage frei',
-      offFor: '{off} für {leave}',
-      total: 'Freie Tage am Stück',
-      usedOf: '{used} von {of}',
-      breaks: 'Pausen',
-      'left.one': '{n} Urlaubstag übrig: keine Strecke braucht genau den. Häng ihn an eine Pause, oder heb ihn auf.',
-      'left.other': '{n} Urlaubstage übrig: keine Strecke braucht genau die. Häng sie an eine Pause, oder heb sie auf.',
-      none: 'Keine Strecke passt: mehr Urlaubstage oder ein weiterer Zeitraum.',
+      'breaksN.one': '{n} Block',
+      'breaksN.other': '{n} Blöcken',
+      sumFor: 'für {leave} in {breaks}',
+      left: '{n} übrig',
+      over: '{n} mehr als deine {of}',
+      noneTicked: 'Hak die Blöcke an, die du nehmen willst.',
       noLeave: 'Gib ein, wie viele Urlaubstage du hast.',
+      take: 'nimm {days}',
+      overlaps: 'überschneidet sich mit {span}',
+      ratio: '{r}×',
+      ratioLong: 'freie Tage pro Urlaubstag',
+      none: 'Kein Feiertag fällt auf einen Arbeitstag, an den Urlaub anschließen könnte.',
       copyPlan: 'Plan kopieren',
       saveIcs: 'In den Kalender (.ics)',
       icsSummary: 'Urlaub',
@@ -133,30 +134,30 @@
       planTitle: 'Urlaub {year} · {state}',
       planTotal: '{off} für {leave}',
       planLine: '{span}: {off} für {leave} (Urlaub {days})',
-      bridges: 'Brückentage',
-      bridgesNote: 'freie Tage pro Urlaubstag',
-      bridgesNone: 'Kein Feiertag fällt auf einen Arbeitstag, an den Urlaub anschließen könnte.',
-      inPlan: 'im Plan',
-      ratio: '{r} ×',
-      calendarTitle: 'Das Jahr',
+      calendarTitle: 'Das Jahr {year}',
       weekShort: 'KW',
       keyHoliday: 'Feiertag',
       keyPartial: 'Nur an manchen Orten',
       keyLeave: 'Urlaub',
       keyOff: 'Frei',
-      holidays: 'Feiertage',
-      'holidaysN.one': '{n} gesetzlicher Feiertag',
-      'holidaysN.other': '{n} gesetzliche Feiertage',
+      holidays: 'Feiertage ({n})',
       weekend: 'an einem {day}',
       once: 'nur in diesem Jahr',
       notCounted: 'nicht gezählt',
-      rangeNote: 'Der Urlaub liegt im Jahr; eine Pause kann ins nächste reichen.',
-      sources: 'Nach den Feiertagsgesetzen der Länder, 1995 bis 2100. Ostern nach der gregorianischen Osterformel.',
+      sources: 'Nach den Feiertagsgesetzen der Länder, 1995 bis 2100.',
     },
   });
 
   const REGIONS = Object.keys(STATE_NAMES) as Region[];
-  const o = remember('bridge', { region: 'DE' as string, leave: '10', workdays: [1, 2, 3, 4, 5] as number[], counted: [] as string[], ranged: false });
+  const o = remember('bridge', {
+    region: 'DE' as string,
+    leave: '10',
+    workdays: [1, 2, 3, 4, 5] as number[],
+    counted: [] as string[],
+    ranged: false,
+    yearOpen: false,
+    holsOpen: false,
+  });
   if (!REGIONS.includes(o.region as Region)) o.region = 'DE';
   const region = $derived(o.region as Region);
 
@@ -166,7 +167,10 @@
   let from = $state('');
   let to = $state('');
 
-  const budget = $derived(Math.max(0, Math.min(60, Math.floor(parseNumber(o.leave) || 0))));
+  /** More leave than this is nobody's year (and the planner's table grows with it). */
+  const MAX_LEAVE = 60;
+  const typedLeave = $derived(parseNumber(o.leave));
+  const budget = $derived(Math.max(0, Math.min(MAX_LEAVE, Math.floor(typedLeave || 0))));
   const workdays = $derived([...o.workdays].filter((d) => d >= 1 && d <= 7).sort());
   const opts = $derived({
     year,
@@ -178,18 +182,29 @@
   });
 
   const list = $derived(holidays(year, region));
-  const best = $derived(bridges(opts).slice(0, 12));
-  const p = $derived(budget ? plan(opts, budget) : null);
+  const counted = $derived(list.filter((h) => !h.partial || o.counted.includes(partialKey(region, h))));
+  const offer = $derived(choices(opts, budget));
+
+  // The ticks: the planner's until someone changes one; a new state, year, budget … starts over.
+  const asked = $derived(JSON.stringify([opts, budget]));
+  let picked = $state<{ for: string; keys: string[] } | null>(null);
+  const tickedKeys = $derived(picked && picked.for === asked ? picked.keys : offer.plan.stretches.map(keyOf));
+  const ticked = $derived(offer.list.filter((s) => tickedKeys.includes(keyOf(s))).sort((a, b) => (a.start < b.start ? -1 : 1)));
+  const sum = $derived(tally(ticked, budget));
+
+  function tick(s: Stretch, on: boolean) {
+    const keys = tickedKeys.filter((k) => k !== keyOf(s));
+    picked = { for: asked, keys: on ? [...keys, keyOf(s)] : keys };
+  }
+
   const days = $derived(calendar(opts));
   const byIso = $derived(new Map(days.map((d) => [d.iso, d])));
-  const leaveSet = $derived(new Set(p?.stretches.flatMap((s) => s.leave) ?? []));
+  const leaveSet = $derived(new Set(ticked.flatMap((s) => s.leave)));
   const breakSet = $derived.by(() => {
     const set = new Set<string>();
-    for (const s of p?.stretches ?? []) for (let n = toDays(s.start); n <= toDays(s.end); n++) set.add(fromDays(n));
+    for (const s of ticked) for (let n = toDays(s.start); n <= toDays(s.end); n++) set.add(fromDays(n));
     return set;
   });
-  const key = (s: Stretch) => s.leave.join();
-  const planned = $derived(new Set(p?.stretches.map(key) ?? []));
 
   // Words for dates and counts.
   const fmt = $derived({
@@ -200,28 +215,34 @@
     wd: new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' }),
   });
   const day = (iso: string) => fmt.day.format(asUtcDate(iso));
-  const span = (a: string, z: string) => (a === z ? day(a) : `${day(a)} – ${day(z)}`);
+  /** "May 14 – 17", "Mar 30 – Apr 2", "Dec 24 – Jan 3": short, the year left out. */
+  function span(a: string, z: string) {
+    if (a === z) return fmt.short.format(asUtcDate(a));
+    if (a.slice(0, 4) === z.slice(0, 4) && 'formatRange' in fmt.short) return fmt.short.formatRange(asUtcDate(a), asUtcDate(z));
+    return `${fmt.short.format(asUtcDate(a))} – ${fmt.short.format(asUtcDate(z))}`;
+  }
   const off = (n: number) => w('offN', { n });
   const lv = (n: number) => w('leaveN', { n });
   const name = (h: Holiday) => pick(h);
   const ratio = (r: number) => w('ratio', { r: formatNumber(r, shared.decimal, { min: 1, max: 1 }) });
   const leaveRuns = (s: Stretch) => runs(s.leave).map(([a, z]) => span(a, z)).join(', ');
+  const takes = (s: Stretch) => [w('take', { days: leaveRuns(s) }), lv(s.leave.length), named(s.holidays, SHORT).map(pick).join(', ')].filter(Boolean).join(' · ');
   const stateName = $derived(pick(STATE_NAMES[region]));
 
   const text = $derived.by(() => {
-    if (!p?.stretches.length) return '';
-    const lines = [w('planTitle', { year, state: stateName }), w('planTotal', { off: off(p.daysOff), leave: lv(p.used) }), ''];
-    for (const s of p.stretches) lines.push(w('planLine', { span: span(s.start, s.end), off: off(s.length), leave: lv(s.leave.length), days: leaveRuns(s) }));
+    if (!ticked.length) return '';
+    const lines = [w('planTitle', { year, state: stateName }), w('planTotal', { off: off(sum.daysOff), leave: lv(sum.used) }), ''];
+    for (const s of ticked) lines.push(w('planLine', { span: span(s.start, s.end), off: off(s.length), leave: lv(s.leave.length), days: leaveRuns(s) }));
     return lines.join('\n');
   });
 
   const outputs = $derived(
-    p?.stretches.length
+    ticked.length
       ? [
           {
             blob: new Blob(
               [
-                ics(p.stretches, {
+                ics(ticked, {
                   summary: w('icsSummary'),
                   describe: (s) =>
                     w('icsDescribe', {
@@ -252,6 +273,7 @@
   }
 
   const months = $derived.by(() => {
+    if (!o.yearOpen) return [];
     const first = shared.week === 'us' ? 7 : 1;
     return Array.from({ length: 12 }, (_, i) => {
       const m = i + 1;
@@ -287,7 +309,13 @@
       .join(' ');
   }
 
-  const WEEK = [1, 2, 3, 4, 5, 6, 7];
+  // The week, Monday first, in two letters ("Mo", "Di") with the whole name for screen readers.
+  const WEEK = $derived(
+    [1, 2, 3, 4, 5, 6, 7].map((d) => {
+      const date = asUtcDate(fromDays(toDays('2024-01-01') + d - 1));
+      return { d, short: fmt.wd.format(date).slice(0, 2), long: fmt.long.format(date) };
+    }),
+  );
   function toggleDay(d: number) {
     o.workdays = o.workdays.includes(d) ? o.workdays.filter((x) => x !== d) : [...o.workdays, d].sort();
   }
@@ -307,7 +335,7 @@
   );
 </script>
 
-<div class="cols">
+<div class="cols bridge">
   <dl class="spec">
     <div>
       <dt><label for="bridge-state">{w('state')}</label></dt>
@@ -331,17 +359,17 @@
       <dt>{w('leave')}</dt>
       <dd>
         <NumIn id="bridge-leave" value={o.leave} label={w('leaveLabel')} unit={w('leaveUnit')} inputmode="numeric" width="160px" oninput={(v) => (o.leave = v)} />
+        {#if typedLeave > MAX_LEAVE}<span class="note">{w('leaveMax', { n: MAX_LEAVE })}</span>{/if}
       </dd>
     </div>
     <div>
       <dt>{w('work')}</dt>
       <dd>
         <div class="days" role="group" aria-label={w('workLabel')}>
-          {#each WEEK as d (d)}
-            <button type="button" class="day" aria-pressed={o.workdays.includes(d)} onclick={() => toggleDay(d)}>{fmt.wd.format(asUtcDate(fromDays(toDays('2024-01-01') + d - 1)))}</button>
+          {#each WEEK as d (d.d)}
+            <button type="button" class="day" aria-pressed={o.workdays.includes(d.d)} aria-label={d.long} title={d.long} onclick={() => toggleDay(d.d)}>{d.short}</button>
           {/each}
         </div>
-        <span class="note">{w('workNote')}</span>
       </dd>
     </div>
     <div>
@@ -349,13 +377,13 @@
       <dd>
         <Check checked={o.ranged} label={w('rangeOn')} onchange={(v) => (o.ranged = v)} />
         {#if o.ranged}
+          <!-- Not .range: that's the slider's, in app.css. -->
           <div class="between">
             <span class="label">{w('from')}</span>
             <DateIn value={from} label={w('from')} oninput={(v) => (from = v)} />
             <span class="label">{w('to')}</span>
             <DateIn value={to} label={w('to')} oninput={(v) => (to = v)} />
           </div>
-          <span class="note">{w('rangeNote')}</span>
         {/if}
       </dd>
     </div>
@@ -369,132 +397,138 @@
         </dd>
       </div>
     {/if}
-    <div>
-      <dt>{w('weeks')}</dt>
-      <dd>
-        <Seg
-          label={w('weeks')}
-          value={shared.week}
-          options={[
-            { value: 'iso', label: w('iso') },
-            { value: 'us', label: w('us') },
-          ]}
-          onchange={setWeek}
-        />
-        <SharedNote chip="numbers" />
-      </dd>
-    </div>
   </dl>
 
-  <div class="stack">
-    {#if !budget}
-      <p class="note">{w('noLeave')}</p>
-    {:else if p && !p.stretches.length}
-      <p class="note">{w('none')}</p>
-    {:else if p}
-      <Receipt title={w('plan')} aside={String(year)}>
-        <Line label={w('total')} value={String(p.daysOff)} copy={null} hl total />
-        <Line label={w('leave')} value={w('usedOf', { used: p.used, of: budget })} copy={null} />
-        <Line label={w('breaks')} value={String(p.stretches.length)} copy={null} />
-      </Receipt>
-      <ol class="best plan" aria-label={w('plan')}>
-        {#each p.stretches as s (key(s))}
-          <li>
-            <span class="what">
-              <b>{span(s.start, s.end)}</b>
-              <small>{w('offFor', { off: off(s.length), leave: lv(s.leave.length) })}: {leaveRuns(s)}</small>
-            </span>
+  <section class="stack plan" aria-label={w('breaks')}>
+    <p class="sum" aria-live="polite">
+      {#if ticked.length}
+        <span class="hl">{off(sum.daysOff)}</span>
+        {w('sumFor', { leave: lv(sum.used), breaks: w('breaksN', { n: sum.breaks }) })}{#if budget && sum.left > 0}<span class="rest">{` · ${w('left', { n: sum.left })}`}</span>{:else if budget && sum.left < 0}<span class="rest over">{` · ${w('over', { n: -sum.left, of: budget })}`}</span>{/if}
+      {:else}
+        <span class="quiet">{budget ? w('noneTicked') : w('noLeave')}</span>
+      {/if}
+    </p>
+    {#if offer.list.length}
+      <ul class="breaks">
+        {#each offer.list as s (keyOf(s))}
+          {@const on = tickedKeys.includes(keyOf(s))}
+          {@const hit = on ? undefined : clash(s, ticked)}
+          <li class:on class:aside={!!hit} data-break={keyOf(s)}>
+            <label>
+              <input class="sr" type="checkbox" checked={on} disabled={!!hit} onchange={(e) => tick(s, e.currentTarget.checked)} />
+              <span class="tick" aria-hidden="true"><Tick /></span>
+              <span class="txt">
+                <span class="first">
+                  <b>{span(s.start, s.end)}</b>
+                  <span class="fig">
+                    <span class="len">{off(s.length)}</span>
+                    <span class="chip" title={w('ratioLong')}>{ratio(s.ratio)}<span class="sr"> {w('ratioLong')}</span></span>
+                  </span>
+                </span>
+                <small>{hit ? w('overlaps', { span: span(hit.start, hit.end) }) : takes(s)}</small>
+              </span>
+            </label>
           </li>
         {/each}
-      </ol>
-      {#if p.left}<p class="note">{w('left', { n: p.left })}</p>{/if}
-      <div class="acts">
-        <CopyButton text={text} variant="button" label={w('copyPlan')} />
-      </div>
+      </ul>
+      {#if ticked.length}
+        <div class="acts">
+          <CopyButton text={text} variant="button" label={w('copyPlan')} />
+        </div>
+      {/if}
       <SaveButton {outputs} label={w('saveIcs')} tool={tool.id} />
+    {:else}
+      <p class="note">{w('none')}</p>
+    {/if}
+  </section>
+
+  <div class="folds">
+    <div class="openers">
+      <button type="button" class="opener" aria-expanded={o.yearOpen} aria-controls="bridge-year" onclick={() => (o.yearOpen = !o.yearOpen)}>
+        <span class="label">{w('calendarTitle', { year })}</span>
+        <ChevronDown aria-hidden="true" />
+      </button>
+      <button type="button" class="opener" aria-expanded={o.holsOpen} aria-controls="bridge-holidays" onclick={() => (o.holsOpen = !o.holsOpen)}>
+        <span class="label">{w('holidays', { n: counted.length })}</span>
+        <ChevronDown aria-hidden="true" />
+      </button>
+    </div>
+
+    {#if o.yearOpen}
+      <section id="bridge-year" class="stack" aria-label={w('calendarTitle', { year })}>
+        <div class="year-head">
+          <span class="key">
+            <span><i class="sw leave"></i>{w('keyLeave')}</span>
+            <span><i class="sw hol"></i>{w('keyHoliday')}</span>
+            {#if partials.length}<span><i class="sw part"></i>{w('keyPartial')}</span>{/if}
+            <span><i class="sw off"></i>{w('keyOff')}</span>
+          </span>
+          <div class="weeks">
+            <Seg
+              label={w('weeks')}
+              value={shared.week}
+              options={[
+                { value: 'iso', label: w('iso') },
+                { value: 'us', label: w('us') },
+              ]}
+              onchange={setWeek}
+            />
+            <SharedNote chip="numbers" />
+          </div>
+        </div>
+        <div class="months" data-out="calendar">
+          {#each months as month (month.m)}
+            <table class="month">
+              <caption>{month.name}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="wk"><abbr title={w('weeks')}>{w('weekShort')}</abbr></th>
+                  {#each weekdays as wd (wd.d)}<th scope="col">{wd.label.slice(0, 2)}</th>{/each}
+                </tr>
+              </thead>
+              <tbody>
+                {#each month.rows as row, r (r)}
+                  <tr>
+                    <td class="wk">{row.week}</td>
+                    {#each row.cells as cell, c (c)}
+                      {#if cell}
+                        {@const h = byIso.get(cell.iso)?.holiday}
+                        <td class={cellClass(cell.iso)} data-iso={cell.iso} title={h ? name(h) : undefined}>
+                          <span>{cell.d}</span>{#if h}<span class="sr"> {name(h)}</span>{/if}{#if leaveSet.has(cell.iso)}<span class="sr"> {w('keyLeave')}</span>{/if}
+                        </td>
+                      {:else}
+                        <td class="pad"></td>
+                      {/if}
+                    {/each}
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/each}
+        </div>
+      </section>
+    {/if}
+
+    {#if o.holsOpen}
+      <section id="bridge-holidays" class="stack" aria-label={w('holidays', { n: counted.length })}>
+        <ul class="hols">
+          {#each list as h (h.key)}
+            {@const d = byIso.get(h.iso)}
+            <li class:muted={h.partial && !o.counted.includes(partialKey(region, h))}>
+              <span class="when">{day(h.iso)}</span>
+              <span class="what">
+                {name(h)}
+                {#if h.partial}<small>{pick(h.partial)}{o.counted.includes(partialKey(region, h)) ? '' : ` · ${w('notCounted')}`}</small>{/if}
+                {#if h.once}<small>{w('once')}</small>{/if}
+                {#if d && !workdays.includes(d.wd)}<small>{w('weekend', { day: fmt.long.format(asUtcDate(h.iso)) })}</small>{/if}
+              </span>
+            </li>
+          {/each}
+        </ul>
+        <p class="note">{w('sources')}</p>
+      </section>
     {/if}
   </div>
-
-  <section class="wide stack" aria-label={w('calendarTitle')}>
-    <h2 class="h">
-      {w('calendarTitle')} {year}
-      <em class="key">
-        <span><i class="sw leave"></i>{w('keyLeave')}</span>
-        <span><i class="sw hol"></i>{w('keyHoliday')}</span>
-        {#if partials.length}<span><i class="sw part"></i>{w('keyPartial')}</span>{/if}
-        <span><i class="sw off"></i>{w('keyOff')}</span>
-      </em>
-    </h2>
-    <div class="months" data-out="calendar">
-      {#each months as month (month.m)}
-        <table class="month">
-          <caption>{month.name}</caption>
-          <thead>
-            <tr>
-              <th scope="col" class="wk"><abbr title={w('weeks')}>{w('weekShort')}</abbr></th>
-              {#each weekdays as wd (wd.d)}<th scope="col">{wd.label.slice(0, 2)}</th>{/each}
-            </tr>
-          </thead>
-          <tbody>
-            {#each month.rows as row, r (r)}
-              <tr>
-                <td class="wk">{row.week}</td>
-                {#each row.cells as cell, c (c)}
-                  {#if cell}
-                    {@const h = byIso.get(cell.iso)?.holiday}
-                    <td class={cellClass(cell.iso)} data-iso={cell.iso} title={h ? name(h) : undefined}>
-                      <span>{cell.d}</span>{#if h}<span class="sr"> {name(h)}</span>{/if}{#if leaveSet.has(cell.iso)}<span class="sr"> {w('keyLeave')}</span>{/if}
-                    </td>
-                  {:else}
-                    <td class="pad"></td>
-                  {/if}
-                {/each}
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      {/each}
-    </div>
-  </section>
-
-  <section class="stack" aria-label={w('bridges')}>
-    <h2 class="h">{w('bridges')} <em>{w('bridgesNote')}</em></h2>
-    {#if best.length}
-      <ol class="best">
-        {#each best as s (key(s))}
-          <li>
-            <span class="r">{ratio(s.ratio)}</span>
-            <span class="what">
-              <b>{span(s.start, s.end)}</b>
-              <small>{off(s.length)} · {lv(s.leave.length)}: {leaveRuns(s)} · {[...new Set(s.holidays.map(name))].join(', ')}</small>
-            </span>
-            {#if planned.has(key(s))}<span class="tag">{w('inPlan')}</span>{/if}
-          </li>
-        {/each}
-      </ol>
-    {:else}
-      <p class="note">{w('bridgesNone')}</p>
-    {/if}
-  </section>
-
-  <section class="stack" aria-label={w('holidays')}>
-    <h2 class="h">{w('holidays')} <em>{w('holidaysN', { n: list.filter((h) => !h.partial || o.counted.includes(partialKey(region, h))).length })}</em></h2>
-    <ul class="hols">
-      {#each list as h (h.key)}
-        {@const d = byIso.get(h.iso)}
-        <li class:muted={h.partial && !o.counted.includes(partialKey(region, h))}>
-          <span class="when">{day(h.iso)}</span>
-          <span class="what">
-            {name(h)}
-            {#if h.partial}<small>{pick(h.partial)}{o.counted.includes(partialKey(region, h)) ? '' : ` · ${w('notCounted')}`}</small>{/if}
-            {#if h.once}<small>{w('once')}</small>{/if}
-            {#if d && !workdays.includes(d.wd)}<small>{w('weekend', { day: fmt.long.format(asUtcDate(h.iso)) })}</small>{/if}
-          </span>
-        </li>
-      {/each}
-    </ul>
-    <p class="note">{w('sources')}</p>
-  </section>
 </div>
 
 <style>
@@ -510,17 +544,37 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* On a computer the folds sit under the inputs, beside the list: tick there, see the year here. */
+  @media (min-width: 760px) {
+    .bridge {
+      grid-template-rows: auto 1fr;
+    }
+
+    .plan {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    .folds {
+      grid-column: 1;
+      grid-row: 2;
+      align-self: start;
+    }
+  }
+
+  /* The week as one strip of seven, Monday first. */
   .days {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 6px;
+    justify-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    max-width: 330px;
   }
 
   .day {
-    min-width: 44px;
+    min-width: 0;
     min-height: 40px;
-    padding: 0 6px;
+    padding: 0;
     border: 1.5px solid var(--ink);
     font: 600 13px/1 var(--sans);
     color: var(--ink);
@@ -532,7 +586,6 @@
     color: var(--bg);
   }
 
-  /* Not .range: that's the slider's, in app.css. */
   .between {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -541,22 +594,225 @@
     margin: 8px 0 4px;
   }
 
+  /* ── The plan: a line on top, then the breaks to tick ─────────────────────────────────── */
+
+  .sum {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.45;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sum .hl {
+    padding: 0 5px;
+    font-weight: 800;
+  }
+
+  .rest {
+    color: var(--ink-2);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .rest.over {
+    color: var(--bad);
+  }
+
+  .quiet {
+    color: var(--ink-2);
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .breaks {
+    list-style: none;
+    margin: 0;
+    padding: 0 14px;
+    border: 1.5px solid var(--ink);
+    background: var(--card);
+  }
+
+  .breaks li {
+    border-bottom: 1px dashed var(--rule);
+  }
+
+  .breaks li:last-child {
+    border-bottom: 0;
+  }
+
+  .breaks label {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 10px 0;
+    cursor: pointer;
+  }
+
+  .aside label {
+    cursor: default;
+  }
+
+  /* The kit's check box, drawn for a real checkbox. */
+  .tick {
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border: 1.5px solid var(--ink);
+    display: grid;
+    place-items: center;
+  }
+
+  .tick :global(svg) {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+    opacity: 0;
+  }
+
+  .on .tick {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .on .tick :global(svg) {
+    opacity: 1;
+  }
+
+  .aside .tick {
+    border-style: dashed;
+    border-color: var(--ink-2);
+  }
+
+  input:focus-visible + .tick {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .txt {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .first {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    min-width: 0;
+  }
+
+  .first b {
+    font-size: 15px;
+    font-weight: 700;
+    margin-right: auto;
+  }
+
+  /* Days off and the ratio stay together, at the right, on a line of their own if need be. */
+  .fig {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .len {
+    font: 500 13px/1.3 var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .chip {
+    font: 600 11px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    padding: 3px 5px;
+    border: 1px solid var(--ink);
+    white-space: nowrap;
+  }
+
+  .txt small {
+    color: var(--ink-2);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .aside .first,
+  .aside .chip {
+    color: var(--ink-2);
+    border-color: var(--ink-2);
+  }
+
   .acts {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
   }
 
-  .h .key {
+  /* ── The folds: the year and the holidays, as the app's other openers ─────────────────── */
+
+  .folds {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  .openers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+
+  .opener {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    color: var(--ink-2);
+  }
+
+  .opener :global(svg) {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.15s;
+  }
+
+  .opener[aria-expanded='true'] :global(svg) {
+    transform: rotate(180deg);
+  }
+
+  .year-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px 24px;
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid var(--ink);
+  }
+
+  .key {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 12px;
+    font-size: 13px;
+    color: var(--ink-2);
+    padding-top: 6px;
   }
 
   .key span {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+  }
+
+  .weeks {
+    display: grid;
+    gap: 2px;
   }
 
   .sw {
@@ -589,16 +845,10 @@
     gap: 18px 14px;
   }
 
-  @media (min-width: 760px) {
+  @container (min-width: 560px) {
     .months {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 22px 20px;
-    }
-  }
-
-  @media (min-width: 1100px) {
-    .months {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 
@@ -683,40 +933,24 @@
     text-underline-offset: 3px;
   }
 
-  .best,
   .hols {
     list-style: none;
     margin: 0;
     padding: 0;
+    max-width: 640px;
   }
 
-  .best li,
   .hols li {
     display: grid;
-    grid-template-columns: 4.2em 1fr auto;
+    grid-template-columns: 8.5em minmax(0, 1fr);
     gap: 12px;
     align-items: baseline;
     padding: 9px 0;
     border-bottom: 1px dashed var(--rule);
-    min-width: 0;
   }
 
-  .hols li {
-    grid-template-columns: 8.5em 1fr;
-  }
-
-  .plan li {
-    grid-template-columns: 1fr;
-  }
-
-  .best li:last-child,
   .hols li:last-child {
     border-bottom: 0;
-  }
-
-  .r {
-    font: 800 17px/1 var(--mono);
-    letter-spacing: -0.02em;
   }
 
   .what {
@@ -737,13 +971,5 @@
 
   .muted {
     color: var(--ink-2);
-  }
-
-  .tag {
-    font: 600 10px/1 var(--mono);
-    text-transform: uppercase;
-    padding: 3px 6px;
-    border: 1px solid var(--ink);
-    white-space: nowrap;
   }
 </style>

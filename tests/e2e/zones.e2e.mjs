@@ -125,4 +125,23 @@ export default {
     await page.getByLabel('Add a place', { exact: true }).fill('a');
     await fitsPhone();
   },
+
+  async 'fits a phone with long zone names, a far date and a long word, in English and German'({ page, open, fill, fitsPhone, shot }) {
+    await page.clock.setFixedTime(new Date(NOON));
+    const places = ['ho-chi-minh-city', 'st-john-s', 'tz:America/Argentina/ComodRivadavia', 'tz:America/North_Dakota/New_Salem', 'tz:America/Indiana/Petersburg', 'washington-d-c'];
+    await page.addInitScript((list) => localStorage.setItem('fundus:tool:zones', JSON.stringify({ mode: 'pick', places: list })), places);
+    for (const lang of ['en', 'de']) {
+      await open('/time-zones');
+      await page.evaluate((language) => localStorage.setItem('fundus:prefs', JSON.stringify({ language })), lang);
+      await page.reload();
+      await page.waitForSelector('main[data-ready]');
+      const [add, date, time] = lang === 'en' ? ['Add a place', 'Date', 'Time at home'] : ['Ort hinzufügen', 'Datum', 'Uhrzeit zu Hause'];
+      await fill(date, '9999-12-31');
+      await fill(time, '23:59');
+      await page.getByLabel(add, { exact: true }).fill('Grundstücksverkehrsgenehmigungszuständigkeitsübertragungsverordnung');
+      await page.waitForTimeout(200);
+      await fitsPhone();
+      await shot(`long-${lang}-390`, 390);
+    }
+  },
 };

@@ -11,6 +11,7 @@
   import Receipt from '../../components/kit/Receipt.svelte';
   import Line from '../../components/kit/Line.svelte';
   import CopyButton from '../../components/kit/CopyButton.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import PlaceIn from '../../components/kit/PlaceIn.svelte';
   import DateIn from '../dates/DateIn.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
@@ -306,6 +307,38 @@
   });
   const mirror = $derived(ph ? (ph.waxing ? 1 : -1) * (place.lat < 0 ? -1 : 1) : 1);
 
+  // ── Large: the curve and the moon as pictures of their own, for the lightbox ──
+  let curveEl = $state<SVGSVGElement>();
+  let discEl = $state<SVGSVGElement>();
+  const PAINT = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight'];
+  /** A drawing on its own: what the stylesheet paints written onto each part, on the card's ground
+   *  (the curve's, resolved for the theme shown). */
+  function still(svg: SVGSVGElement | undefined): SVGSVGElement | null {
+    if (!svg || !curveEl) return null;
+    const copy = svg.cloneNode(true) as SVGSVGElement;
+    const from = [svg, ...svg.querySelectorAll('*')];
+    const to = [copy, ...copy.querySelectorAll('*')];
+    from.forEach((el, i) => {
+      const cs = getComputedStyle(el);
+      to[i].setAttribute('style', PAINT.map((k) => `${k}:${cs.getPropertyValue(k)}`).join(';'));
+    });
+    const box = svg.viewBox.baseVal;
+    const ground = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    for (const [k, v] of Object.entries({ x: box.x, y: box.y, width: box.width, height: box.height })) ground.setAttribute(k, String(v));
+    ground.setAttribute('style', `fill:${getComputedStyle(curveEl).backgroundColor}`);
+    copy.insertBefore(ground, copy.firstChild);
+    copy.setAttribute('width', String(box.width));
+    copy.setAttribute('height', String(box.height));
+    return copy;
+  }
+  const large = () => {
+    const pieces = [
+      { source: still(curveEl), label: w('curve') },
+      { source: still(discEl), label: w('moon') },
+    ].filter((p): p is { source: SVGSVGElement; label: string } => p.source !== null);
+    return pieces.length ? { pieces, index: 0 } : null;
+  };
+
   // A day pasted or dropped on the home: it opens. Last, as the learnings ask.
   const given = untrack(() => texts(items))[0];
   if (given) {
@@ -378,7 +411,7 @@
     <section class="wide stack" aria-label={w('curve')}>
       <h2 class="h">{w('curve')}</h2>
       <div class="curvebox" bind:clientWidth={box}>
-        <svg class="curve" viewBox="0 0 {W} {H}" style:height="{H}px" preserveAspectRatio="none" role="img" aria-label={w('curve')} data-out="curve">
+        <svg bind:this={curveEl} class="curve" viewBox="0 0 {W} {H}" style:height="{H}px" preserveAspectRatio="none" role="img" aria-label={w('curve')} data-out="curve">
           <defs>
             <clipPath id="sun-plot"><rect x={PAD.l} y={PAD.t} width={W - PAD.l - PAD.r} height={H - PAD.t - PAD.b} /></clipPath>
             <pattern id="sun-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -405,12 +438,13 @@
           {#if s.noon >= span.start && s.noon <= span.end}<circle cx={x(s.noon)} cy={y(s.high)} r="4" class="dot" />{/if}
           {#if date === today && now >= span.start && now <= span.end}<line x1={x(now)} x2={x(now)} y1={PAD.t} y2={H - PAD.b} class="now" />{/if}
         </svg>
+        <Enlarge of={large} />
       </div>
       <p class="note">{w('curveNote')}</p>
     </section>
 
     <section class="wide moonbox" aria-label={w('moon')}>
-      <svg class="disc" viewBox="-48 -48 96 96" role="img" aria-label={`${phaseWord(phName.name)}, ${w('lit', { p: `${num(ph.lit * 100)} %` })}`} data-out="moon">
+      <svg bind:this={discEl} class="disc" viewBox="-48 -48 96 96" role="img" aria-label={`${phaseWord(phName.name)}, ${w('lit', { p: `${num(ph.lit * 100)} %` })}`} data-out="moon">
         <circle r={R} class="dark" />
         <path d={litPath} class="litpart" transform="scale({mirror} 1)" />
         <circle r={R} class="rim" />
@@ -462,6 +496,7 @@
   }
 
   .curvebox {
+    position: relative;
     min-width: 0;
   }
 

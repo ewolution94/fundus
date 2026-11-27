@@ -258,7 +258,7 @@
           <li class="row" class:home={r.home} data-place={r.place.id}>
             <div class="who">
               <b>{r.place.name[lang]}{#if r.home}<span class="tag m">{w('home')}</span>{/if}</b>
-              <small>{country(r.place)} · {r.offset}{r.home ? '' : ` · ${r.diff}`}</small>
+              <small>{country(r.place)} · {r.offset}{#if !r.home}{' · '}<span class="nobr">{r.diff}</span>{/if}</small>
             </div>
             <div class="clock">
               <b class="t">{#each r.time.split(/(:)/) as part, i (i)}{#if part === ':'}<i class="sep">:</i>{:else}{part}{/if}{/each}</b>
@@ -435,5 +435,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  /* "−6 h" stays whole when the line wraps. */
+  .nobr {
+    white-space: nowrap;
   }
 </style>

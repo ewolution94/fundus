@@ -204,6 +204,13 @@ export interface Week {
 
 const yearOfDays = (n: number) => new Date(n * DAY).getUTCFullYear();
 
+/** 1 January of any year as days, also just past the years 1 to 9999 (a week can reach there). */
+function jan1Of(year: number): number {
+  const t = new Date(0);
+  t.setUTCFullYear(year, 0, 1);
+  return Math.round(t.getTime() / DAY);
+}
+
 /**
  * ISO 8601: weeks start on Monday, and week 1 is the one with the year's first Thursday (the one
  * with 4 January). So 2027-01-01 is in week 53 of 2026, and 2024-12-30 in week 1 of 2025.
@@ -214,8 +221,7 @@ export function isoWeek(iso: string): Week | null {
   const monday = days - weekdayOfDays(days) + 1;
   const thursday = monday + 3;
   const year = yearOfDays(thursday);
-  const jan1 = toDays(isoOf({ y: year, m: 1, d: 1 }));
-  return { year, week: Math.floor((thursday - jan1) / 7) + 1, first: fromDays(monday), last: fromDays(monday + 6) };
+  return { year, week: Math.floor((thursday - jan1Of(year)) / 7) + 1, first: fromDays(monday), last: fromDays(monday + 6) };
 }
 
 /**
@@ -228,20 +234,21 @@ export function usWeek(iso: string): Week | null {
   const sunday = days - (weekdayOfDays(days) % 7);
   const saturday = sunday + 6;
   const year = yearOfDays(saturday);
-  const jan1 = toDays(isoOf({ y: year, m: 1, d: 1 }));
+  const jan1 = jan1Of(year);
   const firstSunday = jan1 - (weekdayOfDays(jan1) % 7);
   return { year, week: Math.floor((sunday - firstSunday) / 7) + 1, first: fromDays(sunday), last: fromDays(saturday) };
 }
 
 export const weekOf = (iso: string, system: 'iso' | 'us') => (system === 'us' ? usWeek(iso) : isoWeek(iso));
 
-/** How many weeks a year has: 52 or 53. */
+/** How many weeks a year has: 52 or 53. NaN past the years 1 to 9999. */
 export function weeksIn(year: number, system: 'iso' | 'us'): number {
+  if (!Number.isInteger(year) || year < 1 || year > 9999) return NaN;
   if (system === 'iso') return isoWeek(isoOf({ y: year, m: 12, d: 28 }))!.week;
   // The year's last Saturday that still counts for it: the week with 1 January next is next year's.
-  const dec31 = toDays(isoOf({ y: year, m: 12, d: 31 }));
+  const dec31 = jan1Of(year + 1) - 1;
   const last = weekdayOfDays(dec31) === 6 ? dec31 : dec31 - (weekdayOfDays(dec31) % 7) - 1;
-  return usWeek(fromDays(last))!.week;
+  return Math.floor((last - (jan1Of(year) - (weekdayOfDays(jan1Of(year)) % 7))) / 7) + 1;
 }
 
 /** 1 for 1 January. */

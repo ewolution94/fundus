@@ -37,6 +37,12 @@ export interface Watch {
  * and for more than MAX.
  */
 export function parseDuration(text: string): number {
+  const ms = readDuration(text);
+  return ms >= SEC && ms <= MAX ? ms : NaN;
+}
+
+/** A length as typed, rounded to the second, before it's held to 1 s – MAX: NaN for nonsense. */
+export function readDuration(text: string): number {
   const t = String(text ?? '')
     .trim()
     .toLowerCase();
@@ -60,8 +66,7 @@ export function parseDuration(text: string): number {
     }
     if (any && at === t.length) ms = total;
   }
-  ms = Math.round(ms / SEC) * SEC;
-  return ms >= SEC && ms <= MAX ? ms : NaN;
+  return Math.round(ms / SEC) * SEC;
 }
 
 /**

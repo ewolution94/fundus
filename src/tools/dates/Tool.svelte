@@ -378,7 +378,7 @@
             <Line label={w('calendarWeek')} value={w('weekOfYear', { n: week.week, year: week.year })} copy={String(week.week)} hl total />
             <Line label={w('firstDay')} value={mid(week.first)} copy={short(week.first)} />
             <Line label={w('lastDay')} value={mid(week.last)} copy={short(week.last)} />
-            <Line label={w('weeksInYear', { year: week.year })} value={String(weeksIn(week.year, shared.week))} copy={null} />
+            <Line label={w('weeksInYear', { year: week.year })} value={Number.isNaN(weeksIn(week.year, shared.week)) ? '–' : String(weeksIn(week.year, shared.week))} copy={null} />
           </Receipt>
           <p class="note">{shared.week === 'iso' ? w('isoNote') : w('usNote')}</p>
         {/if}

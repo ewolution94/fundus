@@ -12,6 +12,7 @@
   import Line from '../../components/kit/Line.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
@@ -401,7 +402,10 @@
       <section class="stack" aria-labelledby="life-poster">
         <h2 class="h" id="life-poster">{w('poster')}<em>{w('posterOf', { n: int(weeks.lived), total: int(TOTAL) })}</em></h2>
         <figure class="plate">
-          <div class="frame paper"><img src={preview} alt={w('posterAlt', { n: int(weeks.lived), total: int(TOTAL) })} /></div>
+          <div class="frame paper">
+            <img src={preview} alt={w('posterAlt', { n: int(weeks.lived), total: int(TOTAL) })} />
+            <Enlarge of={() => (preview ? { source: preview, label: w('poster') } : null)} />
+          </div>
         </figure>
         <dl class="spec">
           <div>

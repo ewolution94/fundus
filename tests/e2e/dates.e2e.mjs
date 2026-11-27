@@ -157,4 +157,46 @@ export default {
     await choose('Unit', 'Working days');
     await fitsPhone();
   },
+
+  async 'fits a phone from the year 1 to 9999 and with fifteen digits, in English and German'({ page, open, fill, choose, assert, text, fitsPhone, shot }) {
+    await at(page, '2026-10-31T10:00:00Z');
+    for (const [lang, l] of [
+      ['en', { find: 'Find', between: 'Days between', add: 'Plus, minus', weekday: 'Weekday', week: 'Calendar week', age: 'Age', from: 'From', to: 'To', date: 'Date', birthday: 'Birthday', amount: 'Amount', unit: 'Unit', days: 'Days', workdays: 'Working days', years: 'Years', weeks: 'Weeks', us: 'Sunday, US', iso: 'Monday, ISO', far: 'That’s past the years 1 to 9999.' }],
+      ['de', { find: 'Gesucht', between: 'Tage dazwischen', add: 'Plus, minus', weekday: 'Wochentag', week: 'Kalenderwoche', age: 'Alter', from: 'Von', to: 'Bis', date: 'Datum', birthday: 'Geburtstag', amount: 'Anzahl', unit: 'Einheit', days: 'Tage', workdays: 'Werktage', years: 'Jahre', weeks: 'Wochen', us: 'Sonntag, US', iso: 'Montag, ISO', far: 'Das liegt außerhalb der Jahre 1 bis 9999.' }],
+    ]) {
+      await page.addInitScript((language) => localStorage.setItem('fundus:prefs', JSON.stringify({ language })), lang);
+      await open('/dates-and-weeks');
+      await choose(l.find, l.between);
+      await fill(l.from, '0001-01-01');
+      await fill(l.to, '9999-12-31');
+      assert.match(await val(text, l.days), /^3[.,]652[.,]058$/, 'every day of the calendar');
+      await fitsPhone();
+      await shot(`huge-${lang}-390`, 390);
+      await choose(l.find, l.add);
+      await fill(l.amount, '333333333333333');
+      await page.getByText(l.far).waitFor();
+      await fitsPhone();
+      await fill(l.from, '0001-01-01');
+      await fill(l.amount, '2600000');
+      await choose(l.unit, l.workdays);
+      await fitsPhone();
+      await fill(l.amount, '9998');
+      await choose(l.unit, l.years);
+      await fitsPhone();
+      await choose(l.find, l.weekday);
+      await fill(l.date, '9999-12-31');
+      await fitsPhone();
+      await choose(l.find, l.week);
+      await fitsPhone();
+      // US weeks: the week with 1 January 10000 is that year's first, and the calendar ends before.
+      await choose(l.weeks, l.us);
+      assert.match(await text('.receipt'), /10[.,]?000/);
+      await fitsPhone();
+      await choose(l.weeks, l.iso);
+      await choose(l.find, l.age);
+      await fill(l.birthday, '0001-01-01');
+      await fitsPhone();
+      await shot(`huge-age-${lang}-390`, 390);
+    }
+  },
 };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { easter, holidays, STATE_CODES, partialKey } from '../../src/tools/bridge/holidays.ts';
-import { bridges, plan, calendar, ics, runs } from '../../src/tools/bridge/bridge.ts';
+import { easter, holidays, STATE_CODES, partialKey, SHORT } from '../../src/tools/bridge/holidays.ts';
+import { bridges, plan, calendar, ics, runs, choices, keyOf, overlaps, clash, tally, named } from '../../src/tools/bridge/bridge.ts';
 
 test('Easter by the Gregorian computus', () => {
   assert.equal(easter(2024), '2024-03-31');
@@ -156,4 +156,58 @@ test('the plan as an .ics: all-day events, one per run of leave days', () => {
   // A long line folds at 75 octets.
   const long = ics(p.stretches, { summary: 'Urlaub '.repeat(20), describe: () => 'ä'.repeat(60) });
   for (const line of long.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, line);
+});
+
+test('one list to tick: the plan in it, best first, the others stepping aside', () => {
+  const { list, plan: p } = choices(BW, 10);
+  // Every break of the plan is in the list, and the list holds twelve.
+  assert.equal(list.length, 12);
+  const keys = list.map(keyOf);
+  for (const s of p.stretches) assert.ok(keys.includes(keyOf(s)), keyOf(s));
+  assert.equal(new Set(keys).size, keys.length, 'no break twice');
+  // Best first: days off per leave day, then the longer.
+  for (let i = 1; i < list.length; i++) {
+    const a = list[i - 1];
+    const b = list[i];
+    assert.ok(a.ratio > b.ratio || (a.ratio === b.ratio && a.length >= b.length), `${keyOf(a)} before ${keyOf(b)}`);
+  }
+  // The plan's breaks never overlap one another; the others that do say which ticked one they meet.
+  for (const s of p.stretches) assert.equal(clash(s, p.stretches), undefined);
+  const aside = list.filter((s) => clash(s, p.stretches));
+  assert.ok(aside.length, 'some breaks step aside');
+  for (const s of aside) assert.ok(overlaps(s, clash(s, p.stretches)));
+  // Ascension's Friday and the long weekend from Thursday to Sunday around it share days.
+  const asc = list.find((s) => s.leave.join() === '2026-05-15');
+  assert.ok(overlaps(asc, { ...asc, start: '2026-05-17', end: '2026-05-24' }));
+  assert.ok(!overlaps(asc, { ...asc, start: '2026-05-18', end: '2026-05-24' }));
+  // A long plan keeps four more besides.
+  const long = choices(BW, 60);
+  assert.ok(long.list.length >= Math.max(12, long.plan.stretches.length + 4));
+  // Nothing to plan: the bridges still come, nothing ticked.
+  const none = choices(BW, 0);
+  assert.equal(none.plan.stretches.length, 0);
+  assert.equal(none.list.length, 12);
+});
+
+test('the ticks add up: used, days off, left or over', () => {
+  const { plan: p, list } = choices(BW, 2);
+  assert.deepEqual(tally(p.stretches, 2), { used: 2, daysOff: 8, breaks: 2, left: 0 });
+  assert.deepEqual(tally([], 10), { used: 0, daysOff: 0, breaks: 0, left: 10 });
+  const easterBreak = list.find((s) => s.start === '2026-03-28' && s.end === '2026-04-06') ?? bridges(BW).find((s) => s.start === '2026-03-28' && s.end === '2026-04-06');
+  const t = tally([...p.stretches, easterBreak], 2);
+  assert.equal(t.used, 6);
+  assert.equal(t.left, -4, 'four over');
+  assert.equal(t.daysOff, 18);
+});
+
+test('a break names its holidays short, once each', () => {
+  const hs = holidays(2026, 'BW');
+  const of = (...keys) => keys.map((k) => hs.find((h) => h.key === k));
+  assert.deepEqual(named(of('goodFriday', 'easterMonday'), SHORT).map((n) => n.en), ['Easter']);
+  assert.deepEqual(named(of('goodFriday'), SHORT).map((n) => n.de), ['Karfreitag']);
+  assert.deepEqual(named(of('christmas', 'boxingDay', 'newYear'), SHORT).map((n) => n.en), ['Christmas', 'New Year']);
+  assert.deepEqual(named(of('ascension'), SHORT).map((n) => n.de), ['Himmelfahrt']);
+  assert.deepEqual(named([], SHORT), []);
+  // Every holiday has a short name.
+  for (const state of STATE_CODES) for (const h of holidays(2026, state)) assert.ok(SHORT[h.key], h.key);
 });
