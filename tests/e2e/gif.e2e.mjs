@@ -2,7 +2,7 @@
 // read back block by block: its size, how many frames, each frame's delay, and the loop for ever;
 // every looping MP4 with Mediabunny in Node (probe() from trim's tests).
 
-import { probe, near, edges } from './trim.e2e.mjs';
+import { probe, near, edges, dropLong, german, LONG } from './trim.e2e.mjs';
 
 /** Types a time into Start or End and confirms it. */
 async function type(page, label, value) {
@@ -167,6 +167,56 @@ export default {
     assert.equal(await page.locator('figure.made').count(), 0);
   },
 
+  async 'the playhead as in Trim: a tap moves it, not the edges; I and O set them, never more than 30 s apart'({ open, drop, page, assert, sees }) {
+    await open('/video-to-gif');
+    await drop('video-long.mp4');
+    await edges(page);
+    const start = page.getByLabel('Start', { exact: true });
+    const end = page.getByLabel('End', { exact: true });
+    const film = await page.locator('.strip .film').boundingBox();
+    // A tap in the middle of the frame at 20 s (WebKit rounds the pointer to whole pixels): the
+    // playhead there, the first five seconds still kept.
+    await page.mouse.click(film.x + film.width * (20.05 / 40), film.y + film.height * 0.75);
+    assert.equal(await page.getByRole('slider', { name: 'Playhead' }).getAttribute('aria-valuetext'), '0:20.00');
+    assert.equal(await end.inputValue(), '0:05.00');
+    // O: the end after the frame shown (10 a second).
+    await page.keyboard.press('o');
+    assert.equal(await end.inputValue(), '0:20.10');
+    assert.equal(await start.inputValue(), '0:00.00');
+    await sees('320 × 180 · 20.1 s · 301 frames');
+    // At 36 s, I: the start there, and the end comes along, as long as it was where the video lets it.
+    await page.mouse.click(film.x + film.width * (36.05 / 40), film.y + film.height * 0.75);
+    await page.keyboard.press('i');
+    assert.equal(await start.inputValue(), '0:36.00');
+    assert.equal(await end.inputValue(), '0:40.00');
+    // Back at 2 s, O: the end there, and the start within 30 s of it.
+    await page.mouse.click(film.x + film.width * (2.05 / 40), film.y + film.height * 0.75);
+    await page.keyboard.press('o');
+    assert.equal(await end.inputValue(), '0:02.10');
+    assert.equal(await start.inputValue(), '0:00.00');
+  },
+
+  async 'the GIF opens large with a tap, and Esc closes it'({ open, drop, page, choose, assert }) {
+    await open('/video-to-gif');
+    await drop('video-hd.mp4');
+    await edges(page);
+    await choose('Frames', '10 fps');
+    await choose('Width', '320 px');
+    await page.getByLabel('End', { exact: true }).fill('1');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Make the GIF' }).click();
+    await page.locator('figure.made img').waitFor({ timeout: 30_000 });
+    await page.locator('figure.made').getByRole('button', { name: 'Enlarge' }).click();
+    const big = page.locator('dialog[open] img');
+    await big.waitFor();
+    assert.ok(/^blob:/.test(await big.getAttribute('src')), 'the GIF itself');
+    await page.keyboard.press('Escape');
+    await page.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => page.locator('dialog[open]').waitFor({ state: 'hidden' }));
+    assert.equal(await page.locator('dialog[open]').count(), 0);
+    // Still in the tool.
+    await page.locator('figure.made img').waitFor();
+  },
+
   async 'a video dropped on the home is suggested here'({ open, drop, page }) {
     await open('/');
     await drop('video-vp9.webm');
@@ -181,5 +231,34 @@ export default {
     await drop('video-hd.mp4');
     await edges(page);
     await fitsPhone();
+  },
+
+  async 'fits a phone with a long German file name, its GIF made (en)'({ open, page, fitsPhone, bytes, choose, assert, save, shot }) {
+    await open('/video-to-gif');
+    await dropLong(page, bytes);
+    await edges(page);
+    await fitsPhone();
+    await choose('Frames', '10 fps');
+    await choose('Width', '320 px');
+    await page.getByRole('button', { name: 'Make the GIF' }).click();
+    const out = await save({ timeout: 60_000 });
+    // WebKit hands the name over decomposed (an umlaut as u and a combining mark), as macOS keeps it.
+    assert.equal(out.name.normalize('NFC'), LONG.replace('.mp4', '.gif'));
+    await fitsPhone();
+    await shot('long-phone', 390);
+  },
+
+  async 'fits a phone with a long German file name, its GIF made (de)'({ open, page, fitsPhone, bytes, choose, save, shot }) {
+    await german(page);
+    await open('/video-to-gif');
+    await dropLong(page, bytes);
+    await edges(page);
+    await fitsPhone();
+    await choose('Bilder', '10 fps');
+    await choose('Breite', '320 px');
+    await page.getByRole('button', { name: 'GIF erstellen' }).click();
+    await save({ timeout: 60_000 });
+    await fitsPhone();
+    await shot('long-phone-de', 390);
   },
 };

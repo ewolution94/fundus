@@ -25,7 +25,7 @@ import {
   type InputVideoTrack,
   type VideoCodec,
 } from 'mediabunny';
-import { MIME, containerFor, containerName, realSpan, type Container, type Mode, type Span } from './trim.ts';
+import { MIME, containerFor, containerName, keyBefore, planCut, type Container, type CutPlan, type Span } from './trim.ts';
 
 /** Thrown when the options changed under a job, or Cancel was tapped: nobody wants its result. */
 export class Stale extends Error {}
@@ -62,7 +62,7 @@ export interface Opened {
   keys: number[];
   /** The picture's bits a second. */
   videoBps: number;
-  /** This browser can decode the picture (for the strip, Exact, Shrink and GIF). */
+  /** This browser can decode the picture (for the strip, a cut between key frames, Shrink and GIF). */
   decodes: boolean;
 }
 
@@ -218,55 +218,138 @@ export async function convert(options: Omit<ConversionOptions, 'output'>, output
 
 // ── Trim ────────────────────────────────────────────────────────────────────────────────
 
+/** Packet times in decode order, from the key frame at or before `from` until `after` packets have
+ *  come that show from `to` on (a B-frame can come a few packets late). */
+async function coded(o: Opened, from: number, to: number, after = 16): Promise<number[]> {
+  const sink = new EncodedPacketSink(o.video);
+  let packet = (await sink.getKeyPacket(Math.max(0, from), { metadataOnly: true })) ?? (await sink.getFirstPacket({ metadataOnly: true }));
+  const out: number[] = [];
+  let past = 0;
+  while (packet && out.length < 4000) {
+    out.push(packet.timestamp);
+    if (packet.timestamp >= to && ++past >= after) break;
+    packet = await sink.getNextPacket(packet, { metadataOnly: true });
+  }
+  return out;
+}
+
+/**
+ * How this part would be saved: copied as it is when its start is on a key frame and no frame is
+ * reordered across either edge; otherwise encoded again, with the nearest part that would copy.
+ * Reads only the packets' times around the edges (nothing decoded).
+ */
+export async function planFor(o: Opened, span: Span): Promise<CutPlan> {
+  const frame = 1 / Math.max(1, o.fps);
+  const reach = Math.max(0.5, frame * 16);
+  const next = o.keys.find((k) => k > span.start + 1e-6) ?? span.start;
+  try {
+    const [start, end] = await Promise.all([
+      coded(o, keyBefore(o.keys, span.start), Math.min(next, span.start + 30)),
+      coded(o, keyBefore(o.keys, Math.max(0, span.end - reach)), span.end + reach),
+    ]);
+    return planCut(span, { keys: o.keys, start, end }, o.duration, frame);
+  } catch {
+    // The index couldn't be read: encode, which is exact whatever the packets are.
+    return { span: { ...span }, copies: false, snap: null, moves: { start: false, end: false } };
+  }
+}
+
 export interface Cut {
   blob: Blob;
   container: Container;
-  /** What the file holds (a fast cut starts on the key frame before). */
+  /** What the file holds. */
   span: Span;
-  /** Exact in a WebM this browser can't write: saved as an H.264 MP4. */
+  /** Encoded again in a WebM this browser can't write: saved as an H.264 MP4. */
   fellBack: boolean;
 }
 
-/** The codecs a WebM can hold, in the order Exact tries them. */
+/** About the bitrate the picture had, for an encoded cut. */
+const bitrate = (o: Opened) => Math.round(Math.min(40e6, Math.max(400_000, o.videoBps || 2_500_000)));
+
+/** The codecs a WebM can hold, in the order an encoded cut tries them. */
 const WEBM_VIDEO: VideoCodec[] = ['vp9', 'vp8', 'av1'];
 
+/** How many frames of `video` show at some time in [start, end): what an encoded cut must hold. */
+async function framesIn(video: InputVideoTrack, start: number, end: number, keys: number[]): Promise<number> {
+  const sink = new EncodedPacketSink(video);
+  let packet = (await sink.getKeyPacket(keyBefore(keys, start), { metadataOnly: true })) ?? (await sink.getFirstPacket({ metadataOnly: true }));
+  let n = 0;
+  // Decode order: a B-frame shown before `end` can come after a packet shown from it on.
+  let past = 0;
+  while (packet && past < 16) {
+    if (packet.timestamp < end - 1e-6 && packet.timestamp + packet.duration > start + 1e-6) n++;
+    if (packet.timestamp >= end - 1e-6) past++;
+    packet = await sink.getNextPacket(packet, { metadataOnly: true });
+  }
+  return n;
+}
+
+/** The video frames a saved file holds. */
+async function framesOf(blob: Blob): Promise<number> {
+  const input = open(blob);
+  try {
+    const video = await input.getPrimaryVideoTrack();
+    if (!video) return 0;
+    let n = 0;
+    for await (const _ of new EncodedPacketSink(video).packets(undefined, undefined, { metadataOnly: true })) n++;
+    return n;
+  } finally {
+    input.dispose();
+  }
+}
+
 /**
- * The part kept, as a file. Fast copies the frames from the key frame before the start (in
- * milliseconds); Exact decodes and encodes the picture again, from the very frame, at about the
- * bitrate it had. The sound is copied as it is, or left out.
+ * The part kept, as a file that starts and ends on the frames chosen. A plan that copies takes the
+ * packets as they are (in milliseconds); otherwise the picture is decoded and encoded again from the
+ * very frame, at about the bitrate it had. The sound is copied as it is, or left out.
+ *
+ * An encoder may drop a frame to keep to a low bitrate though WebCodecs says it mustn't (Safari's
+ * VP9 does, just after the first key frame): the saved file is counted, and a short one is encoded
+ * again with more room, twice at most.
  */
-export async function cut(o: Opened, span: Span, mode: Mode, mute: boolean, run: Run): Promise<Cut> {
-  const real = realSpan(span, o.keys, mode);
+export async function cut(o: Opened, plan: CutPlan, mute: boolean, run: Run): Promise<Cut> {
+  const { span } = plan;
   let container = o.container;
   let fellBack = false;
   let video: ConversionOptions['video'];
-  if (mode === 'exact') {
-    const bitrate = Math.round(Math.min(40e6, Math.max(400_000, o.videoBps || 2_500_000)));
+  if (!plan.copies) {
     const own = o.codec && (container === 'webm' ? WEBM_VIDEO.includes(o.codec) : true) ? [o.codec] : [];
     const wish: VideoCodec[] = container === 'webm' ? [...own, ...WEBM_VIDEO] : [...own, 'avc', 'hevc'];
-    let codec = await firstVideoEncoder([...new Set(wish)], o.width, o.height, bitrate);
+    let codec = await firstVideoEncoder([...new Set(wish)], o.width, o.height, bitrate(o));
     if (!codec && container === 'webm') {
-      codec = await firstVideoEncoder(['avc', 'hevc'], o.width, o.height, bitrate);
+      codec = await firstVideoEncoder(['avc', 'hevc'], o.width, o.height, bitrate(o));
       if (codec) {
         container = 'mp4';
         fellBack = true;
       }
     }
     if (!codec) throw new Problem('cantEncode');
-    video = { codec, quality: new Quality({ bitrate }), forceTranscode: true };
+    video = { codec, quality: new Quality({ bitrate: bitrate(o) }), forceTranscode: true };
   }
-  const input = open(o.file);
-  try {
-    const blob = await convert(
-      { input, trim: { start: real.start, end: real.end }, video, audio: mute ? { discard: true } : undefined },
-      container === 'webm' ? webmOut() : mp4Out(),
-      MIME[container],
-      run,
-    );
-    return { blob, container, span: real, fellBack };
-  } finally {
-    input.dispose();
+  const once = async (video: ConversionOptions['video']) => {
+    const input = open(o.file);
+    try {
+      return await convert(
+        { input, trim: { start: span.start, end: span.end }, video, audio: mute ? { discard: true } : undefined },
+        container === 'webm' ? webmOut() : mp4Out(),
+        MIME[container],
+        run,
+      );
+    } finally {
+      input.dispose();
+    }
+  };
+  let blob = await once(video);
+  if (video) {
+    const want = await framesIn(o.video, span.start, span.end, o.keys).catch(() => 0);
+    const short = async () => want > 0 && (await framesOf(blob).catch(() => want)) < want;
+    for (const more of [2.5, 6]) {
+      if (!(await short())) break;
+      if (run.stale()) throw new Stale();
+      blob = await once({ ...video, quality: new Quality({ bitrate: Math.min(40e6, Math.round(bitrate(o) * more)) }) });
+    }
   }
+  return { blob, container, span: { ...span }, fellBack };
 }
 
 /** A fresh reader of the same file, for a job that runs beside the preview's. */

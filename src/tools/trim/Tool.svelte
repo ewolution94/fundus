@@ -1,16 +1,16 @@
 <!--
-  F-701 Trim a video: cut its start and end. Fast (the default) copies the frames as they are, in a
-  moment, from the key frame before the start (shown on the strip and in the facts); Exact encodes
-  the picture again from the very frame. Mute leaves the sound out. MP4 and MOV come out as MP4,
-  WebM as WebM. One video at a time: the preview plays inline, the strip shows its frames, the
-  edges move by drag, tap, keys or typed times.
+  F-701 Trim a video: cut its start and end. Every saved file starts and ends on the frames chosen:
+  copied as it is, in a moment, when the start is on a key frame (and no frame is reordered across
+  an edge); otherwise the picture is encoded again from that very frame, and a button offers the
+  nearest edges that copy. Mute leaves the sound out. MP4 and MOV come out as MP4, WebM as WebM. One
+  video at a time: the preview plays inline from its own playhead, the strip shows its frames, the
+  edges move by drag, keys, typed times or Set start and Set end at the playhead.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Film } from '@lucide/svelte';
+  import { Film, Magnet } from '@lucide/svelte';
   import DropWell from '../../components/kit/DropWell.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
-  import Seg from '../../components/kit/Seg.svelte';
   import Check from '../../components/kit/Check.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
@@ -19,13 +19,14 @@
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { perFile } from '../../lib/jobs.svelte.ts';
+  import { clear } from '../../lib/leave.svelte.ts';
   import { formatBytes, isVideo, outName } from '../../lib/files.ts';
   import { formatNumber } from '../../lib/numbers.ts';
   import type { Output } from '../../lib/save.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import Cutter from './Cutter.svelte';
-  import { codecName, formatLength, formatTime, keyBefore, realSpan, spanKey, whole, isTrimmed, type Mode, type Span, type Container } from './trim.ts';
-  import { Problem, Stale, closeVideo, cut, openVideo, thumbnails, type Opened } from './media.ts';
+  import { codecName, formatLength, formatTime, spanKey, whole, isTrimmed, type CutPlan, type Span, type Container } from './trim.ts';
+  import { Problem, Stale, closeVideo, cut, openVideo, planFor, thumbnails, type Opened } from './media.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
 
@@ -35,16 +36,16 @@
       dropHint: 'MP4, MOV (as phones record them) or WebM.',
       another: 'Another video',
       cut: 'Cut',
-      fast: 'Fast',
-      exact: 'Exact',
-      fastNote: 'Copies the frames as they are, in a moment. It starts on the key frame before your start.',
-      exactNote: 'Encodes the picture again, from the very frame. Slower, and a little softer.',
+      copies: 'On a key frame: copied as it is, in a moment.',
+      encodesStart: 'The start isn’t on a key frame: the picture is encoded again from that very frame, which takes a while.',
+      encodesEnd: 'A frame near the end leans on one after it: the picture is encoded again to end on the very frame, which takes a while.',
+      snapStart: 'Start at {start}, a key frame: saves in a moment',
+      snapEnd: 'End at {end}: saves in a moment',
+      snapBoth: 'Start at {start}, a key frame, and end at {end}: saves in a moment',
+      noDecode: 'This browser can’t decode {codec} video, so it can only copy a cut that starts on a key frame.',
       sound: 'Sound',
       mute: 'Leave out the sound',
       noSound: 'This video has no sound.',
-      starts: 'Starts',
-      keyAt: '{at}, the key frame before {start}',
-      onKey: '{at}, on a key frame',
       length: 'Length',
       of: 'of {whole}',
       result: 'Result',
@@ -57,30 +58,30 @@
       notVideo: '{name} isn’t a video.',
       unreadable: 'This browser can’t open {name}.',
       noVideo: '{name} has no picture: Convert audio takes its sound.',
-      cantDecode: 'This browser can’t decode {codec} video, so Exact can’t cut it. Fast can.',
-      cantEncode: 'This browser can’t encode video here, so Exact can’t cut it. Fast can.',
+      cantDecode: 'This browser can’t decode {codec} video, so it can only copy a cut that starts on a key frame.',
+      cantEncode: 'This browser can’t encode video here, so it can only copy a cut that starts on a key frame.',
       failed: 'Couldn’t cut {name}.',
-      fellBack: 'This browser can’t write WebM: Exact saves an MP4.',
+      fellBack: 'This browser can’t encode WebM video: this cut is saved as an MP4.',
       noFrames: 'This browser can’t show its frames; the cut works all the same.',
       tracks: '{video} · {audio}',
       silent: '{video}, no sound',
-      whole: 'Nothing cut yet: drag an edge, or type a time.',
+      whole: 'Nothing cut yet: drag an edge, or set one at the playhead.',
     },
     de: {
       drop: 'Video hier ablegen oder auswählen',
       dropHint: 'MP4, MOV (wie Handys filmen) oder WebM.',
       another: 'Anderes Video',
       cut: 'Schnitt',
-      fast: 'Schnell',
-      exact: 'Genau',
-      fastNote: 'Kopiert die Bilder, wie sie sind, im Nu. Es beginnt beim Schlüsselbild vor deinem Anfang.',
-      exactNote: 'Kodiert das Bild neu, ab genau diesem Bild. Langsamer und etwas weicher.',
+      copies: 'Auf einem Schlüsselbild: wird kopiert, wie es ist, im Nu.',
+      encodesStart: 'Der Anfang liegt nicht auf einem Schlüsselbild: das Bild wird ab genau diesem Bild neu kodiert, das dauert etwas.',
+      encodesEnd: 'Ein Bild nahe dem Ende hängt an einem danach: das Bild wird neu kodiert, damit es genau auf dem Bild endet, das dauert etwas.',
+      snapStart: 'Beim Schlüsselbild {start} anfangen: im Nu gespeichert',
+      snapEnd: 'Bei {end} enden: im Nu gespeichert',
+      snapBoth: 'Beim Schlüsselbild {start} anfangen, bei {end} enden: im Nu gespeichert',
+      noDecode: 'Dieser Browser kann {codec}-Video nicht dekodieren, also nur einen Schnitt kopieren, der auf einem Schlüsselbild beginnt.',
       sound: 'Ton',
       mute: 'Ton weglassen',
       noSound: 'Dieses Video hat keinen Ton.',
-      starts: 'Beginnt',
-      keyAt: '{at}, das Schlüsselbild vor {start}',
-      onKey: '{at}, auf einem Schlüsselbild',
       length: 'Länge',
       of: 'von {whole}',
       result: 'Ergebnis',
@@ -93,20 +94,20 @@
       notVideo: '{name} ist kein Video.',
       unreadable: 'Dieser Browser kann {name} nicht öffnen.',
       noVideo: '{name} hat kein Bild: Audio umwandeln nimmt seinen Ton.',
-      cantDecode: 'Dieser Browser kann {codec}-Video nicht dekodieren, Genau schneidet es also nicht. Schnell schon.',
-      cantEncode: 'Dieser Browser kann hier kein Video kodieren, Genau schneidet es also nicht. Schnell schon.',
+      cantDecode: 'Dieser Browser kann {codec}-Video nicht dekodieren, also nur einen Schnitt kopieren, der auf einem Schlüsselbild beginnt.',
+      cantEncode: 'Dieser Browser kann hier kein Video kodieren, also nur einen Schnitt kopieren, der auf einem Schlüsselbild beginnt.',
       failed: '{name} ließ sich nicht schneiden.',
-      fellBack: 'Dieser Browser kann kein WebM schreiben: Genau speichert ein MP4.',
+      fellBack: 'Dieser Browser kann kein WebM-Video kodieren: dieser Schnitt wird als MP4 gespeichert.',
       noFrames: 'Dieser Browser kann die Bilder nicht zeigen; der Schnitt klappt trotzdem.',
       tracks: '{video} · {audio}',
       silent: '{video}, ohne Ton',
-      whole: 'Noch nichts geschnitten: zieh einen Rand oder gib eine Zeit ein.',
+      whole: 'Noch nichts geschnitten: zieh einen Rand oder setz einen an der Abspielposition.',
     },
   });
 
-  // The mode and Mute are kept; the video is not.
-  const o = remember('trim', { mode: 'fast' as Mode, mute: false });
-  const mode = $derived<Mode>(o.mode === 'exact' ? 'exact' : 'fast');
+  // Mute is kept; the video is not. (The Fast/Exact choice of before is gone: a remembered `mode`
+  // is left unread.)
+  const o = remember('trim', { mute: false });
   const mark = $derived(shared.decimal);
 
   /** What the cut made. */
@@ -190,37 +191,77 @@
   function remove() {
     release();
     errors = [];
+    // Nothing left to lose.
+    clear();
   }
 
   $effect(() => () => untrack(release));
 
   // ── The cut ───────────────────────────────────────────────────────────────────────────
 
-  const real = $derived(opened ? realSpan(kept, opened.keys, mode) : kept);
-  const lead = $derived(opened && mode === 'fast' ? keyBefore(opened.keys, kept.start) : null);
+  /** How the part kept is saved, read from the packets around its edges (for `planned`'s span). */
+  let plan = $state.raw<CutPlan | null>(null);
+  let planned = '';
+  $effect(() => {
+    const v = opened;
+    const span = { ...kept };
+    const k = `${generation}|${spanKey(span)}`;
+    if (!v) return;
+    let gone = false;
+    void planFor(v, span).then((p) => {
+      if (gone) return;
+      planned = k;
+      plan = p;
+    });
+    return () => {
+      gone = true;
+    };
+  });
+  const ready = $derived(plan && planned === `${generation}|${spanKey(kept)}` ? plan : null);
+  /** The span the file holds; the part kept until the plan is read. */
+  const real = $derived(ready?.span ?? kept);
+  /** A cut between key frames needs the picture decoded: without that, only a copy is made. */
+  const blocked = $derived(!!ready && !ready.copies && !!opened && !opened.decodes);
   // Everything the result depends on: a result for another cut is never offered.
-  const jobKey = $derived(`${generation}|${mode}|${o.mute}|${spanKey(real)}|${shared.names}`);
+  const jobKey = $derived(ready ? `${generation}|${ready.copies}|${o.mute}|${spanKey(ready.span)}|${shared.names}` : '');
 
   const jobs = perFile<Made>(
-    () => (opened && !stopped ? [opened.file] : []),
+    () => (opened && ready && !blocked && !stopped ? [opened.file] : []),
     () => jobKey,
     (file, stale) => untrack(() => make(file, stale)),
   );
 
   async function make(file: File, stale: () => boolean): Promise<Made> {
     const v = opened!;
-    const span = { ...kept };
-    const m = mode;
+    const p = ready!;
     const mute = o.mute;
     const names = shared.names;
-    progress = m === 'exact' ? 0 : null;
+    progress = p.copies ? null : 0;
     try {
-      const done = await cut(v, span, m, mute, { stale, progress: (p) => m === 'exact' && (progress = p) });
+      const done = await cut(v, p, mute, { stale, progress: (x) => !p.copies && (progress = x) });
       const ext = done.container === 'webm' ? 'webm' : 'mp4';
       return { output: { blob: done.blob, name: outName(file.name, 'trimmed', ext, names) }, span: done.span, container: done.container, fellBack: done.fellBack };
     } finally {
       if (!stale()) progress = null;
     }
+  }
+
+  /** The words on the snap button: which edges move, and to where. */
+  const snapText = $derived.by(() => {
+    const s = ready?.snap;
+    if (!s || !ready) return '';
+    const start = formatTime(s.start, mark);
+    const end = formatTime(s.end, mark);
+    if (ready.moves.start && ready.moves.end) return w('snapBoth', { start, end });
+    return ready.moves.start ? w('snapStart', { start }) : w('snapEnd', { end });
+  });
+
+  let cutter = $state<{ cutTo: (span: Span) => void }>();
+
+  function snapToKeys() {
+    if (!ready?.snap) return;
+    stopped = false;
+    cutter?.cutTo(ready.snap);
   }
 
   function cancel() {
@@ -249,7 +290,7 @@
   <div class="stack">
     {#if opened && url}
       {#key generation}
-        <Cutter src={url} duration={opened.duration} fps={opened.fps} {thumbs} initial={kept} leadOf={mode === 'fast' ? (s) => keyBefore(opened!.keys, s.start) : undefined} muted={o.mute} oncommit={(s) => (kept = s)}>
+        <Cutter bind:this={cutter} src={url} duration={opened.duration} fps={opened.fps} width={opened.width} height={opened.height} {thumbs} initial={kept} muted={o.mute} oncommit={(s) => (kept = s)}>
           {#snippet caption()}
             <code>{opened!.width} × {opened!.height}</code>
             <span>{formatLength(opened!.duration, mark)}</span>
@@ -270,24 +311,6 @@
   <div class="stack">
     <dl class="spec">
       <div>
-        <dt>{w('cut')}</dt>
-        <dd>
-          <Seg
-            label={w('cut')}
-            value={mode}
-            options={[
-              { value: 'fast', label: w('fast') },
-              { value: 'exact', label: w('exact') },
-            ]}
-            onchange={(v) => {
-              o.mode = v;
-              stopped = false;
-            }}
-          />
-          <span class="note">{mode === 'fast' ? w('fastNote') : w('exactNote')}</span>
-        </dd>
-      </div>
-      <div>
         <dt>{w('sound')}</dt>
         <dd>
           {#if opened && !opened.audio}
@@ -299,17 +322,21 @@
       </div>
       {#if opened}
         <div>
-          <dt>{w('starts')}</dt>
+          <dt>{w('cut')}</dt>
           <dd class="fact">
-            <span>
-              {#if mode === 'fast' && lead !== null && lead < kept.start - 0.005}
-                {w('keyAt', { at: formatTime(lead, mark), start: formatTime(kept.start, mark) })}
-              {:else if mode === 'fast'}
-                {w('onKey', { at: formatTime(real.start, mark) })}
+            <span><b>{formatTime(real.start, mark)} – {formatTime(real.end, mark)}</b></span>
+            {#if ready}
+              {#if ready.copies}
+                <span class="note">{w('copies')}</span>
+              {:else if blocked}
+                <span class="note bad" role="alert">{w('noDecode', { codec: codecName(opened.codec) || '?' })}</span>
               {:else}
-                {formatTime(real.start, mark)}
+                <span class="note">{ready.moves.start ? w('encodesStart') : w('encodesEnd')}</span>
               {/if}
-            </span>
+              {#if ready.snap}
+                <button type="button" class="btn snap" onclick={snapToKeys}><Magnet aria-hidden="true" /><span>{snapText}</span></button>
+              {/if}
+            {/if}
           </dd>
         </div>
         <div>
@@ -335,6 +362,8 @@
             {:else if stopped}
               <span class="note">{w('stopped')}</span>
               <button type="button" class="btn small" onclick={() => (stopped = false)}>{w('again')}</button>
+            {:else if blocked}
+              <!-- The cut row says why, with the edges that would copy. -->
             {:else if progress !== null}
               <span class="note" aria-live="polite">{w('workingAt', { pct: Math.floor(progress * 100) })}</span>
               <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
@@ -361,5 +390,30 @@
 
   .fact b {
     font-weight: 700;
+    font-family: var(--mono);
+    font-size: 14px;
+  }
+
+  /* The offer to move the edges where the frames copy: a sentence, so it wraps. */
+  .btn.snap {
+    justify-content: flex-start;
+    min-height: 40px;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .btn.snap span {
+    min-width: 0;
+  }
+
+  .btn.snap :global(svg) {
+    flex: none;
+  }
+
+  /* Figures line up; the words beside them keep their own spacing. */
+  .fact .note,
+  .btn.snap {
+    font-variant-numeric: normal;
   }
 </style>

@@ -12,7 +12,16 @@ import {
   whole,
   opening,
   keyBefore,
-  realSpan,
+  keysNear,
+  frameAt,
+  lastFrame,
+  headAt,
+  playUntil,
+  startAt,
+  endAt,
+  cleanAt,
+  cleanNear,
+  planCut,
   containerFor,
   containerName,
   codecName,
@@ -94,7 +103,7 @@ test('trimmed or whole, and the key a result is made for', () => {
   assert.deepEqual(opening(3), { start: 0, end: 3 });
 });
 
-test('a fast cut starts on the key frame at or before the start', () => {
+test('the key frame at or before a time, and the two either side, the nearer first', () => {
   const keys = [0, 2, 4, 6, 8];
   assert.equal(keyBefore(keys, 3), 2);
   assert.equal(keyBefore(keys, 4), 4);
@@ -106,8 +115,119 @@ test('a fast cut starts on the key frame at or before the start', () => {
   assert.equal(keyBefore([], 3), 0);
   // A first key frame a little late (edited files): never after the start.
   assert.equal(keyBefore([0.5, 2.5], 0.2), 0.2);
-  assert.deepEqual(realSpan({ start: 3, end: 7.5 }, keys, 'fast'), { start: 2, end: 7.5 });
-  assert.deepEqual(realSpan({ start: 3, end: 7.5 }, keys, 'exact'), { start: 3, end: 7.5 });
+  assert.deepEqual(keysNear(keys, 3.2), [4, 2]);
+  assert.deepEqual(keysNear(keys, 2.8), [2, 4]);
+  // A tie keeps what was chosen: the earlier one.
+  assert.deepEqual(keysNear(keys, 3), [2, 4]);
+  assert.deepEqual(keysNear(keys, 4), [4]);
+  assert.deepEqual(keysNear(keys, 9), [8]);
+});
+
+test('the playhead sits on a frame, inside the video', () => {
+  const f = 1 / 25;
+  assert.equal(frameAt(3.03, f), 3);
+  assert.equal(frameAt(3.04, f), 3.04);
+  assert.equal(frameAt(3.0399999, f), 3.04, 'float noise is that frame');
+  assert.equal(frameAt(-1, f), 0);
+  assert.equal(lastFrame(10, f), 9.96);
+  assert.equal(headAt(12, 10, f), 9.96);
+  assert.equal(headAt(5.01, 10, f), 5);
+  // 30 a second: on the grid of 1/30.
+  assert.equal(frameAt(1.05, 1 / 30), 1.0333);
+});
+
+test('Play stops at the end edge when it starts inside the part kept, and plays on elsewhere', () => {
+  const f = 1 / 25;
+  const span = { start: 2, end: 4 };
+  assert.equal(playUntil(span, 2, f), 4);
+  assert.equal(playUntil(span, 3.2, f), 4);
+  // On the last frame kept, or after it, or before the start: on.
+  assert.equal(playUntil(span, 3.96, f), null);
+  assert.equal(playUntil(span, 4, f), null);
+  assert.equal(playUntil(span, 1, f), null);
+});
+
+test('Set start and Set end put an edge at the playhead, the other one following when it has to', () => {
+  const f = 1 / 25;
+  const lim = { frame: f };
+  // The start on the frame shown, the end after it (that frame is the last one kept).
+  assert.deepEqual(startAt({ start: 0, end: 10 }, 3.2, 10, lim), { start: 3.2, end: 10 });
+  assert.deepEqual(endAt({ start: 0, end: 10 }, 7.48, 10, lim), { start: 0, end: 7.52 });
+  // The last frame: the very end.
+  assert.deepEqual(endAt({ start: 0, end: 5 }, 9.96, 10, lim), { start: 0, end: 10 });
+  // Past the end: the end comes along, as long as the part was.
+  assert.deepEqual(startAt({ start: 1, end: 3 }, 6, 10, lim), { start: 6, end: 8 });
+  assert.deepEqual(startAt({ start: 1, end: 3 }, 9.96, 10, lim), { start: 9.9, end: 10 }, 'the shortest part at the very end');
+  // Before the start: the start comes along.
+  assert.deepEqual(endAt({ start: 6, end: 8 }, 2, 10, lim), { start: 0.04, end: 2.04 });
+  // A GIF's 30 s: the other edge stays within them.
+  assert.deepEqual(startAt({ start: 0, end: 40 }, 5, 60, { frame: f, max: 30 }), { start: 5, end: 35 });
+  assert.deepEqual(endAt({ start: 0, end: 5 }, 44.96, 60, { frame: f, max: 30 }), { start: 15, end: 45 });
+});
+
+// video-hd.mp4's packets (tests/fixtures/make-video.mjs: 25 a second, a key frame every 2 s, B-frames
+// in a pyramid, as x264 writes them), from 6.92 s to 8.60 s in the order they're decoded (ffprobe).
+const HD = [6.92, 7.04, 7, 7.12, 7.08, 7.2, 7.16, 7.28, 7.24, 7.36, 7.32, 7.44, 7.4, 7.52, 7.48, 7.6, 7.56, 7.64, 7.72, 7.68, 7.8, 7.76, 7.88, 7.84, 7.96, 7.92, 8, 8.08, 8.04, 8.12, 8.2, 8.16, 8.28, 8.24, 8.36, 8.32, 8.44, 8.4, 8.52, 8.48, 8.6];
+// …and its first 20, from the key frame at 0.
+const HD0 = [0, 0.08, 0.04, 0.16, 0.12, 0.2, 0.36, 0.28, 0.24, 0.32, 0.44, 0.4, 0.56, 0.48, 0.52, 0.6, 0.68, 0.64, 0.76, 0.72];
+
+test('a copy ends cleanly only where no frame shown before it is decoded after one shown from it on', () => {
+  // 7.48 is decoded after 7.52: ending at 7.52 would lose 7.48, or need 7.52 shown past the end.
+  assert.equal(cleanAt(HD, 7.52), false);
+  assert.equal(cleanAt(HD, 7.48), true);
+  assert.equal(cleanAt(HD, 7.56), true);
+  assert.equal(cleanAt(HD, 7.6), false);
+  // Right before a key frame (a closed group of pictures): always.
+  assert.equal(cleanAt(HD, 8), true);
+  assert.equal(cleanAt(HD0, 0.12), true);
+  assert.equal(cleanAt(HD0, 0.08), false);
+  // No B-frames (VP9, most phones' H.264): every frame.
+  const plain = [0, 0.04, 0.08, 0.12, 0.16];
+  assert.ok([0.04, 0.08, 0.12].every((t) => cleanAt(plain, t)));
+  // The nearest clean end; a tie goes to the later one, which keeps what was chosen.
+  assert.equal(cleanNear(HD, 7.52, 0.5, 10), 7.56);
+  assert.equal(cleanNear(HD, 7.48, 0.5, 10), 7.48);
+  assert.equal(cleanNear(HD, 9.9, 0.5, 10), 10, 'the very end is clean');
+  assert.equal(cleanNear(HD, 10, 0.5, 10), 10);
+});
+
+test('copy when the start is on a key frame and both edges are clean; otherwise encode, offering the nearest part that copies', () => {
+  const f = 1 / 25;
+  const keys = [0, 2, 4, 6, 8];
+  const p = { keys, start: [2, 2.08, 2.04, 2.16, 2.12, 2.2, 4, 4.08, 4.04], end: HD };
+  // On a key frame, ending right before one: a copy.
+  let plan = planCut({ start: 2, end: 8 }, p, 10, f);
+  assert.equal(plan.copies, true);
+  assert.deepEqual(plan.span, { start: 2, end: 8 });
+  assert.equal(plan.snap, null);
+  // Within half a frame of a key frame counts as on it: the copy starts on the key frame's own time.
+  plan = planCut({ start: 2.01, end: 8 }, p, 10, f);
+  assert.equal(plan.copies, true);
+  assert.equal(plan.span.start, 2);
+  // Between key frames: encoded from that very frame; the snap moves the start (a tie: the earlier).
+  plan = planCut({ start: 3, end: 7.56 }, p, 10, f);
+  assert.equal(plan.copies, false);
+  assert.deepEqual(plan.span, { start: 3, end: 7.56 }, 'what the file holds is what was chosen');
+  assert.deepEqual(plan.snap, { start: 2, end: 7.56 });
+  assert.deepEqual(plan.moves, { start: true, end: false });
+  // The nearer key frame, after the start.
+  assert.deepEqual(planCut({ start: 3.5, end: 7.56 }, p, 10, f).snap, { start: 4, end: 7.56 });
+  // On a key frame but the end isn't clean: the snap moves the end only.
+  plan = planCut({ start: 2, end: 7.52 }, p, 10, f);
+  assert.equal(plan.copies, false);
+  assert.deepEqual(plan.snap, { start: 2, end: 7.56 });
+  assert.deepEqual(plan.moves, { start: false, end: true });
+  // Both.
+  plan = planCut({ start: 3, end: 7.52 }, p, 10, f);
+  assert.deepEqual(plan.snap, { start: 2, end: 7.56 });
+  assert.deepEqual(plan.moves, { start: true, end: true });
+  // The whole video copies.
+  assert.equal(planCut({ start: 0, end: 10 }, { keys, start: HD0, end: HD }, 10, f).copies, true);
+  // A key frame after the start that would leave no part: the one before.
+  assert.deepEqual(planCut({ start: 3.9, end: 4.04 }, { keys, start: p.start, end: [4, 4.08, 4.04, 4.12] }, 10, f).snap, { start: 2, end: 4.04 });
+  // An open group of pictures: a frame decoded after the key frame is shown before it, so a copy
+  // from there would take frames from before the start.
+  assert.equal(planCut({ start: 4, end: 8 }, { keys, start: [2, 2.04, 4, 3.96, 4.04], end: HD }, 10, f).copies, false);
 });
 
 test('WebM stays WebM; MP4, MOV and the rest come out as MP4', () => {

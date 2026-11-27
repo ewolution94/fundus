@@ -23,6 +23,7 @@
   import { perFile } from '../../lib/jobs.svelte.ts';
   import { formatBytes, isVideo, outName } from '../../lib/files.ts';
   import { formatNumber, parseNumber } from '../../lib/numbers.ts';
+  import { clear } from '../../lib/leave.svelte.ts';
   import type { Output } from '../../lib/save.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { codecName, formatLength, formatRate } from '../trim/trim.ts';
@@ -220,6 +221,8 @@
   function remove() {
     release();
     errors = [];
+    // Nothing left to lose.
+    clear();
   }
 
   $effect(() => () => untrack(release));

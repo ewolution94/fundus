@@ -1,9 +1,10 @@
 <!--
-  F-703 Video to GIF: a stretch of a video (up to 30 seconds, the first five to begin with) as a GIF
-  or as a looping MP4, at 10, 15 or 20 frames a second, 320, 480 or 640 px wide (or the video's own
-  width when that's smaller), half to twice as fast, whole or cropped to a centred square. An
+  F-703 Video to GIF: a stretch of a video (up to 30 seconds, the first five to begin with; the edges
+  and the playhead as in Trim a video) as a GIF or as a looping MP4, at 10, 15 or 20 frames a
+  second, 320, 480 or 640 px wide (or the video's own width when that's smaller), half to twice as
+  fast, whole or cropped to a centred square. An
   estimate shows before it's made; Make draws the frames one at a time (Cancel stops it), then the
-  result plays here with its real size, ready to save.
+  result plays here with its real size (a GIF opens large with a tap), ready to save.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -13,11 +14,13 @@
   import Seg from '../../components/kit/Seg.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
+  import Enlarge from '../../components/kit/Enlarge.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { formatBytes, isVideo, outName } from '../../lib/files.ts';
+  import { clear } from '../../lib/leave.svelte.ts';
   import { formatNumber } from '../../lib/numbers.ts';
   import type { Output } from '../../lib/save.ts';
   import type { Tool } from '../../lib/catalog.ts';
@@ -169,6 +172,8 @@
   function remove() {
     release();
     errors = [];
+    // Nothing left to lose.
+    clear();
   }
 
   $effect(() => () => untrack(release));
@@ -262,7 +267,7 @@
   <div class="stack">
     {#if opened && url}
       {#key generation}
-        <Cutter src={url} duration={opened.duration} fps={opened.fps} {thumbs} initial={kept} max={GIF_MAX} muted={true} oncommit={(s) => (kept = s)}>
+        <Cutter src={url} duration={opened.duration} fps={opened.fps} width={opened.width} height={opened.height} {thumbs} initial={kept} max={GIF_MAX} muted={true} oncommit={(s) => (kept = s)}>
           {#snippet caption()}
             <code>{opened!.width} × {opened!.height}</code>
             <span>{formatLength(opened!.duration, mark)}</span>
@@ -276,6 +281,7 @@
           <div class="frame">
             {#if result.format === 'gif'}
               <img src={result.url} alt={result.output.name} width={result.width} height={result.height} />
+              <Enlarge of={() => (result ? { source: result.url, label: result.output.name } : null)} />
             {:else}
               <video src={result.url} width={result.width} height={result.height} loop muted playsinline autoplay></video>
             {/if}
@@ -390,6 +396,12 @@
     max-width: 100%;
     height: auto;
     image-rendering: auto;
+  }
+
+  /* A long file name breaks rather than running off a phone. */
+  .made figcaption code {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .fact {

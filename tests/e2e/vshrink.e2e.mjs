@@ -3,7 +3,7 @@
 // read back with Mediabunny in Node (probe() from trim's tests): an MP4 with H.264 and AAC, the
 // size it was made at, as long as the original, and under the target.
 
-import { probe, near } from './trim.e2e.mjs';
+import { probe, near, dropLong, german, LONG } from './trim.e2e.mjs';
 
 /** Picks Own and types a target in MB. */
 async function target(page, mb) {
@@ -117,5 +117,29 @@ export default {
     await drop('video-hd.mp4');
     await target(page, '2');
     await fitsPhone();
+  },
+
+  async 'fits a phone with a long German file name, shrunk (en)'({ open, page, fitsPhone, bytes, save, assert, shot }) {
+    await open('/shrink-a-video');
+    await dropLong(page, bytes);
+    await target(page, '2');
+    await fitsPhone();
+    const out = await save({ timeout: 60_000 });
+    // WebKit hands the name over decomposed (an umlaut as u and a combining mark), as macOS keeps it.
+    assert.equal(out.name.normalize('NFC'), LONG.replace('.mp4', '-small.mp4'));
+    await fitsPhone();
+    await shot('long-phone', 390);
+  },
+
+  async 'fits a phone with a long German file name, shrunk (de)'({ open, page, fitsPhone, bytes, save, shot }) {
+    await german(page);
+    await open('/shrink-a-video');
+    await dropLong(page, bytes);
+    await page.getByRole('radiogroup', { name: 'Ziel' }).getByRole('radio', { name: 'Eigenes', exact: true }).click();
+    await page.getByLabel('Dein eigenes Ziel in MB').fill('2');
+    await fitsPhone();
+    await save({ timeout: 60_000 });
+    await fitsPhone();
+    await shot('long-phone-de', 390);
   },
 };
