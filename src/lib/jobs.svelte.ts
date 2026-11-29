@@ -8,6 +8,9 @@
  *
  *   const jobs = perFile(() => files, () => `${target}|${format}`, async (file, stale) => …);
  *   jobs.get(file)?.value   jobs.ready   jobs.busy
+ *
+ * A result that holds something to let go of (a file on the device's disk) gets `drop`: called once
+ * a result is replaced, made for options that changed meanwhile, or forgotten.
  */
 
 import { untrack } from 'svelte';
@@ -19,9 +22,16 @@ export interface Done<R> {
   error?: unknown;
 }
 
-export function perFile<R>(files: () => File[], key: () => string, work: (file: File, stale: () => boolean) => Promise<R>) {
+export function perFile<R>(files: () => File[], key: () => string, work: (file: File, stale: () => boolean) => Promise<R>, drop?: (value: R) => void) {
   const done = new SvelteMap<File, Done<R>>();
   let busy = $state(false);
+
+  /** Puts in a file's result, letting go of the one it replaces. */
+  function put(file: File, next: Done<R>) {
+    const old = untrack(() => done.get(file));
+    done.set(file, next);
+    if (drop && old?.value !== undefined && old.value !== next.value) drop(old.value);
+  }
 
   $effect(() => {
     const list = files();
@@ -35,9 +45,10 @@ export function perFile<R>(files: () => File[], key: () => string, work: (file: 
         if (untrack(() => done.get(file))?.key === k) continue;
         try {
           const value = await work(file, stale);
-          if (!cancelled) done.set(file, { key: k, value });
+          if (!cancelled) put(file, { key: k, value });
+          else drop?.(value);
         } catch (error) {
-          if (!cancelled) done.set(file, { key: k, error });
+          if (!cancelled) put(file, { key: k, error });
         }
       }
       if (!cancelled) busy = false;
@@ -76,7 +87,9 @@ export function perFile<R>(files: () => File[], key: () => string, work: (file: 
       return out.length ? out : null;
     },
     forget(file: File) {
+      const old = done.get(file);
       done.delete(file);
+      if (drop && old?.value !== undefined) drop(old.value);
     },
   };
 }

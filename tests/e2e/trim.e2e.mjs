@@ -66,6 +66,43 @@ export async function copiedFrom(assert, saved, original, start) {
   return n;
 }
 
+/**
+ * The files the page keeps on the device's disk for big results (src/lib/scratch.ts), their sizes:
+ * null where it has no such disk (WebKit's test windows, like a private window; results stay in
+ * memory there).
+ */
+export async function onDisk(page) {
+  return page.evaluate(async () => {
+    let root;
+    try {
+      root = await navigator.storage.getDirectory();
+    } catch {
+      return null;
+    }
+    let dir;
+    try {
+      dir = await root.getDirectoryHandle('scratch');
+    } catch {
+      return [];
+    }
+    const sizes = [];
+    for await (const [name, handle] of dir.entries()) if (!name.endsWith('.crswap')) sizes.push((await handle.getFile()).size);
+    return sizes;
+  });
+}
+
+/** Waits until the disk holds files of these sizes (or none), where there is one. */
+async function disk(page, want, what) {
+  const deadline = Date.now() + 5000;
+  let got;
+  while (Date.now() < deadline) {
+    got = await onDisk(page);
+    if (got === null || JSON.stringify([...got].sort()) === JSON.stringify([...want].sort())) return;
+    await page.waitForTimeout(100);
+  }
+  throw new Error(`${what}: on the disk ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+
 /** Waits for the video to be in: its edges on the strip. */
 export const edges = (page) => page.locator('.strip .edge.start').waitFor();
 
@@ -407,6 +444,80 @@ export default {
     assert.deepEqual(kept, { mute: false });
   },
 
+  async 'nothing is made until something is cut; leaving out the sound alone makes a silent copy'({ open, drop, page, save, assert, sees, check }) {
+    await open('/trim-a-video');
+    await drop('video-hd.mp4');
+    await edges(page);
+    // The whole video with its sound is the video itself: no copy of it (a 1 GB phone video was
+    // copied into memory the moment it opened, 2026-11-28).
+    await sees('Nothing cut yet');
+    await page.waitForTimeout(600);
+    assert.equal(await page.getByText(/Cutting…|Encoding…/).count(), 0, 'no copy of the whole video');
+    assert.equal(await page.locator('button.save').isDisabled(), true);
+    await check('Leave out the sound', true);
+    const out = await save();
+    const p = await probe(out.bytes);
+    assert.equal(p.audio, null);
+    frames(assert, p, 250, 25, 'the whole picture');
+  },
+
+  async 'a big phone video: a cut goes to the device’s disk, saves from there, and is let go of when replaced or removed'({ open, drop, page, save, assert, sees, bytes }) {
+    await open('/trim-a-video');
+    await drop('video-big.mov');
+    await edges(page);
+    await sees('Nothing cut yet');
+    await disk(page, [], 'nothing on opening');
+    await type(page, 'Start', '2');
+    await sees('On a key frame: copied as it is');
+    const first = await save({ timeout: 60_000 });
+    assert.equal(first.name, 'video-big-trimmed.mp4');
+    const p = await probe(first.bytes);
+    frames(assert, p, 660, 30, 'from 2 s');
+    await copiedFrom(assert, first.bytes, await bytes('video-big.mov'), 2);
+    await disk(page, [first.bytes.length], 'the cut, on the disk');
+    // Another cut replaces it: the first one's file goes.
+    await type(page, 'Start', '4');
+    const second = await save({ timeout: 60_000 });
+    frames(assert, await probe(second.bytes), 600, 30, 'from 4 s');
+    await disk(page, [second.bytes.length], 'only the second');
+    await page.getByRole('button', { name: 'Remove: video-big.mov' }).click();
+    await disk(page, [], 'removed');
+    // Leaving the tool lets go of a result too.
+    await drop('video-big.mov');
+    await edges(page);
+    await type(page, 'End', '20');
+    const third = await save({ timeout: 60_000 });
+    await disk(page, [third.bytes.length], 'the third');
+    await page.keyboard.press('Escape');
+    await page.locator('dialog.leave').getByRole('button', { name: 'Leave', exact: true }).click();
+    await page.waitForSelector('main[data-tool="trim"]', { state: 'detached' });
+    await disk(page, [], 'left');
+  },
+
+  async 'Cancel stops the cut and lets go of what it wrote; a changed edge cuts again by itself'({ open, drop, page, save, assert, sees }) {
+    await open('/trim-a-video');
+    await drop('video-big.mov');
+    await edges(page);
+    await type(page, 'Start', '2.5');
+    await sees('The start isn’t on a key frame');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await page.waitForTimeout(600);
+    assert.equal(await page.getByText(/Encoding…|Cutting…/).count(), 0, 'nothing goes on after Cancel');
+    assert.equal(await page.getByRole('alert').count(), 0, 'Cancel is no failure');
+    await disk(page, [], 'what it had written');
+    // The cut it stopped stays stopped; another one goes ahead without asking (before 2026-11-29 it
+    // stayed at "Stopped." whatever was moved, until Cut it was found).
+    await type(page, 'End', '6');
+    const out = await save({ timeout: 90_000 });
+    frames(assert, await probe(out.bytes), 105, 30, 'from 2.5 s to 6 s');
+    await type(page, 'End', '20');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await page.getByRole('button', { name: 'Cut it', exact: true }).click();
+    frames(assert, await probe((await save({ timeout: 90_000 })).bytes), 525, 30, 'Cut it goes on');
+  },
+
   async 'not a video: says so, and nothing to save'({ open, drop, page, assert, sees }) {
     await open('/trim-a-video');
     await drop('notes.txt');
@@ -436,6 +547,7 @@ export default {
     await open('/trim-a-video');
     await drop('video-hd.mp4');
     await edges(page);
+    await type(page, 'End', '8');
     await next.getByRole('link', { name: /Convert audio/ }).waitFor();
     await next.getByRole('link', { name: /Loudness/ }).waitFor();
     // Left out, the sound goes: so do its tools.
@@ -448,6 +560,7 @@ export default {
     await open('/trim-a-video');
     await drop('video-silent.mp4');
     await edges(page);
+    await type(page, 'End', '4');
     await next.getByRole('link', { name: /Shrink a video/ }).waitFor();
     assert.equal(await sound.count(), 0, 'none for a video without sound');
   },

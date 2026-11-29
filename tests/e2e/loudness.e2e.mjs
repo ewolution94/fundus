@@ -180,6 +180,25 @@ export default {
     near(assert, back.integrated, -14, 0.3, 'the MP3 measured');
   },
 
+  async 'a big phone video: only its sound is read into memory, measured and saved'({ page, open, drop, save, assert }) {
+    // What decodeAudioData is given: the sound alone, not the 94 MB video.
+    await page.addInitScript(() => {
+      const decode = OfflineAudioContext.prototype.decodeAudioData;
+      window.__decoded = [];
+      OfflineAudioContext.prototype.decodeAudioData = function (bytes, ...rest) {
+        window.__decoded.push(bytes.byteLength);
+        return decode.call(this, bytes, ...rest);
+      };
+    });
+    await open('/loudness');
+    await drop('video-big.mov');
+    await measured(page);
+    const out = await save({ timeout: 60_000 });
+    assert.ok(out.bytes.length > 0);
+    const decoded = await page.evaluate(() => window.__decoded);
+    assert.ok(decoded.length && decoded.every((n) => n < 2e6), `decoded ${decoded.join(', ')} bytes`);
+  },
+
   async 'several files: a table, each to its own gain, every file saved'({ page, open, drop, save, assert, choose, sees, shot }) {
     await open('/loudness');
     await choose('Target', '−23 LUFS');

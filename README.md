@@ -22,7 +22,9 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 - **Nothing leaves the device.** No uploads, no accounts. The CSP allows the page to talk to its
   own origin only (the visit counter), a test scans the code for network calls, and the
   end-to-end tests fail on any request that isn't a GET to our own origin. Files live in memory and
-  are gone with the tab; options, pins and recents stay on the device.
+  are gone with the tab, except a big video result (over 64 MB), which is written to the page's
+  private files on the device (OPFS) instead and deleted once it's no longer offered; options, pins
+  and recents stay on the device.
 - **The family's shell.** English and German, light and dark, installs to the home screen and works
   offline, every tool at its own address with its own link preview, Census counts visits without
   cookies.
@@ -81,7 +83,11 @@ contract for writing one.
   in a worker on WebAssembly with up to four threads, which needs the page cross-origin isolated
   (COOP and COEP `require-corp`); tesseract.js (text) runs in its own worker.
 - **Video:** Mediabunny on the browser's WebCodecs demuxes, cuts and encodes (H.264 and AAC in MP4);
-  a trim copies packets without re-encoding; GIFs are written by gifenc.
+  a trim copies packets without re-encoding; GIFs are written by gifenc. A phone video can be a GB,
+  more than Safari lets a page hold: the file is read where it is, nothing is made from a video
+  until something is cut, a result over 64 MB streams to the device's disk (`lib/scratch.ts`;
+  without one, as in a private window, a result over 600 MB is refused up front), one conversion
+  runs at a time, and the sound tools take a big video's sound out before decoding it.
 - **Saving:** on a phone, Save opens the share sheet (Save Image, Save to Files), so results are
   computed before the tap; on a computer it downloads. From five files on they go as one ZIP.
 - **Offline:** the service worker keeps the shell and every file a tool has loaded; "Everything

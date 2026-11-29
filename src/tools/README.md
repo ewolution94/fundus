@@ -145,9 +145,15 @@ Icons: `@lucide/svelte`, 16–18 px, `aria-hidden="true"`.
   place (null for HEIC: re-encode it).
 - **PDFs** (`pdf.ts`): `openPdf(bytes)` (pdf.js, for reading and drawing), `renderPage(page, scale,
   rotation)` → a canvas. Writing PDFs: `const { PDFDocument } = await import('pdf-lib')`.
-- **Work per file:** `perFile(files, key, work)` (`jobs.svelte.ts`). Every result depends on the
-  options; the key names them, so a result made for other options is never offered. Use it for any
-  tool that works on each file (Shrink shows how).
+- **Work per file:** `perFile(files, key, work, drop?)` (`jobs.svelte.ts`). Every result depends on
+  the options; the key names them, so a result made for other options is never offered. Use it for
+  any tool that works on each file (Shrink shows how). A result holding a file on the device's disk
+  passes `drop`: it's called once the result is replaced, made for options gone meanwhile, or
+  forgotten.
+- **Big files** (a phone video is a GB): never read one whole (`file.arrayBuffer()`) when a part
+  will do, and make nothing that would equal the file as it came in. A result that can be big goes
+  through `destination()` (`trim/media.ts`): in memory up to 64 MB, else streamed to the device's
+  disk (`lib/scratch.ts`), refused up front where there's no disk and memory won't hold it.
 - **Numbers:** `parseNumber(typed)` reads "249,90", "1.234,5", "1,234.5" alike; `formatNumber(n,
   shared.decimal, { min, max, group })`, `formatMoney`, `roundCents`.
 - **Text out:** `copyText(text)`, and `copyHtml(html, plain, shown)` for formatted text (`save.ts`).
@@ -172,7 +178,9 @@ Icons: `@lucide/svelte`, 16–18 px, `aria-hidden="true"`.
   a drawing). `go(path, { force: true })` hands a result on without asking (NextTools does).
 - **Long work stops the same way:** a Cancel button in the Result row while it runs (Shrink a video
   shows it), then "Stopped." with a button that goes on; files, options and finished results stay,
-  no failure is said, and a new file or a changed option starts the work again by itself.
+  no failure is said, and a new file or a changed option starts the work again by itself: keep the
+  key Cancel stopped (`stoppedAt = jobKey`, `stopped = stoppedAt === jobKey`), never a bare flag. A
+  video still being read has its own Cancel beside "Reading …" (`opener()` in `trim/media.ts`).
 
 ## Phones and computers alike
 

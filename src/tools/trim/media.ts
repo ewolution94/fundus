@@ -2,7 +2,8 @@
 // opened and read (its length, size, codecs, frame rate, key frames), a strip of small frames for
 // the edges, the encoders this browser has, and a conversion run with progress that stops when the
 // tool no longer wants its result. The file is read from where it is (BlobSource): never copied
-// whole, never stored.
+// whole. A big result is written to the device's own disk (lib/scratch.ts), not held in memory; one
+// conversion runs at a time.
 
 import {
   ALL_FORMATS,
@@ -16,6 +17,7 @@ import {
   Mp4OutputFormat,
   Output,
   Quality,
+  StreamTarget,
   WebMOutputFormat,
   canEncodeAudio,
   canEncodeVideo,
@@ -25,6 +27,7 @@ import {
   type InputVideoTrack,
   type VideoCodec,
 } from 'mediabunny';
+import { scratch } from '../../lib/scratch.ts';
 import { MIME, containerFor, containerName, keyBefore, planCut, type Container, type CutPlan, type Span } from './trim.ts';
 
 /** Thrown when the options changed under a job, or Cancel was tapped: nobody wants its result. */
@@ -32,7 +35,9 @@ export class Stale extends Error {}
 
 /** Why a video can't be worked on, for the words the tool shows. */
 export class Problem extends Error {
-  code: 'unreadable' | 'noVideo' | 'cantDecode' | 'cantEncode';
+  /** `tooBig`: more than this browser can hold in memory, with no disk to write to; `noSpace`: the
+   *  device's disk is full. */
+  code: 'unreadable' | 'noVideo' | 'cantDecode' | 'cantEncode' | 'tooBig' | 'noSpace';
   constructor(code: Problem['code']) {
     super(code);
     this.code = code;
@@ -71,8 +76,9 @@ const open = (file: Blob) => new Input({ source: new BlobSource(file), formats: 
 /** The most key frames listed: a three-hour film with one a second. */
 const MAX_KEYS = 12_000;
 
-/** Opens a video and reads what the tools need from its head and its index (nothing decoded). */
-export async function openVideo(file: File): Promise<Opened> {
+/** Opens a video and reads what the tools need from its head and its index (nothing decoded). A
+ *  WebM without an index is read through to find its key frames: `stale` stops that (with Stale). */
+export async function openVideo(file: File, stale: () => boolean = () => false): Promise<Opened> {
   const input = open(file);
   try {
     if (!(await input.canRead())) throw new Problem('unreadable');
@@ -86,6 +92,7 @@ export async function openVideo(file: File): Promise<Opened> {
     const keys: number[] = [];
     let key = await sink.getFirstKeyPacket({ metadataOnly: true });
     while (key && keys.length < MAX_KEYS) {
+      if (stale()) throw new Stale();
       keys.push(Math.max(0, key.timestamp));
       key = await sink.getNextKeyPacket(key, { metadataOnly: true });
     }
@@ -114,11 +121,37 @@ export async function openVideo(file: File): Promise<Opened> {
     };
   } catch (error) {
     input.dispose();
-    throw error instanceof Problem ? error : new Problem('unreadable');
+    throw error instanceof Problem || error instanceof Stale ? error : new Problem('unreadable');
   }
 }
 
 export const closeVideo = (o: Opened | null) => o?.input.dispose();
+
+/**
+ * One video opened at a time, for a tool's drop well: a newer pick, or `cancel()` (Remove, Cancel),
+ * drops what an older one is still reading, so a slow big file can't land over the one chosen after
+ * it. `open` gives null for a pick that was overtaken.
+ */
+export function opener() {
+  let latest = 0;
+  return {
+    async open(file: File): Promise<Opened | null> {
+      const me = ++latest;
+      try {
+        const opened = await openVideo(file, () => me !== latest);
+        if (me === latest) return opened;
+        closeVideo(opened);
+        return null;
+      } catch (error) {
+        if (me !== latest || error instanceof Stale) return null;
+        throw error;
+      }
+    },
+    cancel() {
+      latest++;
+    },
+  };
+}
 
 /**
  * Small frames for the strip under the preview, `count` of them evenly over the video, each `height`
@@ -176,44 +209,119 @@ export interface Run {
   progress: (done: number) => void;
 }
 
-/** A target in memory and the file around it. */
-export const mp4Out = () => new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
-export const webmOut = () => new Output({ format: new WebMOutputFormat(), target: new BufferTarget() });
+/** A result up to this size stays in memory; a bigger one goes to the device's disk where it has one. */
+export const DISK_FROM = 64e6;
+/** Where there's no disk, the most a result may be: memory holds it twice while it's handed over, and
+ *  Safari on a phone closes a page well before 2 GB. */
+export const MEMORY_MAX = 600e6;
+
+/** Where a result is written, and the file it becomes. */
+export interface Destination {
+  output: Output;
+  /** On the device's disk: let go of with `drop`. */
+  onDisk: boolean;
+  /** The file, once the output is finalized. */
+  blob(): Promise<Blob>;
+  /** Lets go of what was written (a file on the disk is deleted). */
+  drop(): Promise<void>;
+}
+
+/** A file made, and how to let go of it once it's no longer offered. */
+export interface Made {
+  blob: Blob;
+  drop(): Promise<void>;
+}
+
+const noDrop = async () => {};
+
+/**
+ * Where a result of about `bytes` goes: in memory when it's small, else a file on the device's
+ * disk (an MP4's index then goes at its end, as cameras write it). Without a disk a result past
+ * MEMORY_MAX is refused before any work: a Problem('tooBig').
+ */
+export async function destination(container: Container, bytes: number): Promise<Destination> {
+  const type = MIME[container];
+  if (bytes > DISK_FROM) {
+    const file = await scratch(container === 'webm' ? 'webm' : 'mp4');
+    if (file) {
+      const format = container === 'webm' ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: false });
+      return { output: new Output({ format, target: new StreamTarget(file.writable, { chunked: true }) }), onDisk: true, blob: () => file.blob(type), drop: file.drop };
+    }
+    if (bytes > MEMORY_MAX) throw new Problem('tooBig');
+  }
+  const target = new BufferTarget();
+  const format = container === 'webm' ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: 'in-memory' });
+  return { output: new Output({ format, target }), onDisk: false, blob: async () => new Blob([target.buffer as ArrayBuffer], { type }), drop: noDrop };
+}
+
+/** What a failure means for the person: a full disk or memory that ran out get words of their own. */
+function problemOf(error: unknown): unknown {
+  if (error instanceof Problem || error instanceof Stale) return error;
+  const name = (error as { name?: string })?.name;
+  const text = String((error as { message?: string })?.message ?? error);
+  if (name === 'QuotaExceededError') return new Problem('noSpace');
+  if (error instanceof RangeError || /out of memory|allocation failed|exceeded maximum size/i.test(text)) return new Problem('tooBig');
+  return error;
+}
+
+/** The last conversion started: the next waits for it, so a cancelled one has let go of its encoder
+ *  and its memory first (and never longer than a few seconds, should one hang). */
+let previous: Promise<void> = Promise.resolve();
 
 /**
  * Runs a conversion to the end and gives back the file. It stops (with Stale) as soon as the tool
  * no longer wants it, checked on every bit of progress and a few times a second besides; a
- * conversion that would leave out the picture is a Problem.
+ * conversion that would leave out the picture is a Problem. Whatever way it ends short, what it
+ * wrote is let go of.
  */
-export async function convert(options: Omit<ConversionOptions, 'output'>, output: Output<any, BufferTarget>, type: string, run: Run): Promise<Blob> {
+export async function convert(options: Omit<ConversionOptions, 'output'>, dest: Destination, run: Run): Promise<Made> {
+  const before = previous;
+  let finished!: () => void;
+  previous = new Promise((resolve) => (finished = resolve));
+  try {
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([before, new Promise((resolve) => (wait = setTimeout(resolve, 4000)))]);
+    clearTimeout(wait);
+    return { blob: await converting(options, dest, run), drop: dest.drop };
+  } catch (error) {
+    await dest.output.cancel().catch(() => {});
+    await dest.drop();
+    throw problemOf(error);
+  } finally {
+    finished();
+  }
+}
+
+async function converting(options: Omit<ConversionOptions, 'output'>, dest: Destination, run: Run): Promise<Blob> {
   if (run.stale()) throw new Stale();
-  const conversion = await Conversion.init({ ...options, output, tracks: 'primary', showWarnings: false });
+  const conversion = await Conversion.init({ ...options, output: dest.output, tracks: 'primary', showWarnings: false });
   const lost = conversion.discardedTracks.find((d) => d.track.isVideoTrack());
   if (lost || !conversion.isValid) {
     throw new Problem(lost?.reason === 'undecodable_source_codec' ? 'cantDecode' : lost?.reason === 'no_encodable_target_codec' ? 'cantEncode' : 'unreadable');
   }
-  let stopping = false;
+  let stopping: Promise<void> | null = null;
   const check = () => {
-    if (!stopping && run.stale()) {
-      stopping = true;
-      void conversion.cancel();
-    }
+    if (!stopping && run.stale()) stopping = conversion.cancel().catch(() => {});
   };
   conversion.onProgress = (p) => {
     check();
     run.progress(Math.min(1, Math.max(0, p)));
   };
-  const timer = setInterval(check, 200);
+  const timer = setInterval(check, 150);
   try {
     await conversion.execute();
   } catch (error) {
-    if (error instanceof ConversionCanceledError || stopping) throw new Stale();
+    if (error instanceof ConversionCanceledError || stopping) {
+      // Wound down (encoders closed, the file shut) before the next one starts.
+      await stopping;
+      throw new Stale();
+    }
     throw error;
   } finally {
     clearInterval(timer);
   }
   if (run.stale()) throw new Stale();
-  return new Blob([output.target.buffer as ArrayBuffer], { type });
+  return dest.blob();
 }
 
 // ── Trim ────────────────────────────────────────────────────────────────────────────────
@@ -254,8 +362,7 @@ export async function planFor(o: Opened, span: Span): Promise<CutPlan> {
   }
 }
 
-export interface Cut {
-  blob: Blob;
+export interface Cut extends Made {
   container: Container;
   /** What the file holds. */
   span: Span;
@@ -265,6 +372,9 @@ export interface Cut {
 
 /** About the bitrate the picture had, for an encoded cut. */
 const bitrate = (o: Opened) => Math.round(Math.min(40e6, Math.max(400_000, o.videoBps || 2_500_000)));
+
+/** About how big a cut comes out: its share of the file (an encoded one keeps about the bitrate). */
+export const cutBytes = (o: Opened, span: Span) => (o.file.size * Math.max(0, span.end - span.start)) / Math.max(0.001, o.duration);
 
 /** The codecs a WebM can hold, in the order an encoded cut tries them. */
 const WEBM_VIDEO: VideoCodec[] = ['vp9', 'vp8', 'av1'];
@@ -326,30 +436,33 @@ export async function cut(o: Opened, plan: CutPlan, mute: boolean, run: Run): Pr
     if (!codec) throw new Problem('cantEncode');
     video = { codec, quality: new Quality({ bitrate: bitrate(o) }), forceTranscode: true };
   }
-  const once = async (video: ConversionOptions['video']) => {
+  const once = async (video: ConversionOptions['video'], more = 1) => {
+    const dest = await destination(container, cutBytes(o, span) * more);
     const input = open(o.file);
     try {
-      return await convert(
-        { input, trim: { start: span.start, end: span.end }, video, audio: mute ? { discard: true } : undefined },
-        container === 'webm' ? webmOut() : mp4Out(),
-        MIME[container],
-        run,
-      );
+      return await convert({ input, trim: { start: span.start, end: span.end }, video, audio: mute ? { discard: true } : undefined }, dest, run);
     } finally {
       input.dispose();
     }
   };
-  let blob = await once(video);
+  let made = await once(video);
   if (video) {
-    const want = await framesIn(o.video, span.start, span.end, o.keys).catch(() => 0);
-    const short = async () => want > 0 && (await framesOf(blob).catch(() => want)) < want;
-    for (const more of [2.5, 6]) {
-      if (!(await short())) break;
-      if (run.stale()) throw new Stale();
-      blob = await once({ ...video, quality: new Quality({ bitrate: Math.min(40e6, Math.round(bitrate(o) * more)) }) });
+    try {
+      const want = await framesIn(o.video, span.start, span.end, o.keys).catch(() => 0);
+      const short = async () => want > 0 && (await framesOf(made.blob).catch(() => want)) < want;
+      for (const more of [2.5, 6]) {
+        if (!(await short())) break;
+        if (run.stale()) throw new Stale();
+        const again = await once({ ...video, quality: new Quality({ bitrate: Math.min(40e6, Math.round(bitrate(o) * more)) }) }, more);
+        await made.drop();
+        made = again;
+      }
+    } catch (error) {
+      await made.drop();
+      throw error;
     }
   }
-  return { blob, container, span: { ...span }, fellBack };
+  return { ...made, container, span: { ...span }, fellBack };
 }
 
 /** A fresh reader of the same file, for a job that runs beside the preview's. */

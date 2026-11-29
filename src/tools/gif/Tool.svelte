@@ -26,7 +26,7 @@
   import type { Tool } from '../../lib/catalog.ts';
   import Cutter from '../trim/Cutter.svelte';
   import { codecName, formatLength, opening, spanKey, type Span } from '../trim/trim.ts';
-  import { Problem, Stale, closeVideo, openVideo, thumbnails, type Opened } from '../trim/media.ts';
+  import { Problem, Stale, closeVideo, opener, thumbnails, type Opened } from '../trim/media.ts';
   import { GIF_MAX, GIF_OPENING, RATES, SPEEDS, estimate, frameTimes, gifFrame, playLength, widthsFor, type Crop, type GifFormat } from './gif.ts';
   import { makeGif, makeLoop, type Settings } from './make.ts';
 
@@ -59,7 +59,7 @@
       cancel: 'Cancel',
       result: 'Result',
       made: '{w} × {h} · {frames} frames · {length}',
-      reading: 'Reading the video…',
+      reading: 'Reading {name}…',
       notVideo: '{name} isn’t a video.',
       unreadable: 'This browser can’t open {name}.',
       noVideo: '{name} has no picture.',
@@ -94,7 +94,7 @@
       cancel: 'Abbrechen',
       result: 'Ergebnis',
       made: '{w} × {h} · {frames} Bilder · {length}',
-      reading: 'Das Video wird gelesen…',
+      reading: '{name} wird gelesen…',
       notVideo: '{name} ist kein Video.',
       unreadable: 'Dieser Browser kann {name} nicht öffnen.',
       noVideo: '{name} hat kein Bild.',
@@ -112,7 +112,8 @@
   let opened = $state.raw<Opened | null>(null);
   let url = $state<string | null>(null);
   let thumbs = $state.raw<HTMLCanvasElement[]>([]);
-  let reading = $state(false);
+  /** The video being read, by name. */
+  let reading = $state<string | null>(null);
   let errors = $state<string[]>([]);
   let kept = $state<Span>({ start: 0, end: 0 });
   let generation = $state(0);
@@ -133,25 +134,34 @@
 
   // ── The video in ──────────────────────────────────────────────────────────────────────
 
+  // One video read at a time: a newer pick, Remove or Cancel drops what an older one still reads.
+  const videos = opener();
+
   async function add(list: File[]) {
     const file = list[0];
     if (!file) return;
     errors = [];
     if (!isVideo(file)) return note(w('notVideo', { name: file.name }));
-    reading = true;
+    reading = file.name;
     try {
-      const next = await openVideo(file);
+      const next = await videos.open(file);
+      if (!next) return;
       release();
       opened = next;
       url = URL.createObjectURL(file);
       kept = opening(next.duration, GIF_OPENING);
       generation++;
       void loadThumbs(next);
+      reading = null;
     } catch (error) {
       note(problemText(file, error));
-    } finally {
-      reading = false;
+      reading = null;
     }
+  }
+
+  function stopReading() {
+    videos.cancel();
+    reading = null;
   }
 
   async function loadThumbs(v: Opened) {
@@ -170,6 +180,7 @@
   }
 
   function remove() {
+    stopReading();
     release();
     errors = [];
     // Nothing left to lose.
@@ -297,7 +308,12 @@
     {:else}
       <DropWell accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
-    {#if reading}<p class="note" aria-live="polite">{w('reading')}</p>{/if}
+    {#if reading}
+      <p class="note reading" aria-live="polite">
+        <span>{w('reading', { name: reading })}</span>
+        <button type="button" class="btn small" onclick={stopReading}>{w('cancel')}</button>
+      </p>
+    {/if}
     {#each errors as err (err)}<p class="note bad" role="alert">{err}</p>{/each}
   </div>
 
@@ -427,5 +443,18 @@
     .make {
       position: static;
     }
+  }
+
+  /* The line while a video is read, with its Cancel beside it. */
+  .note.reading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .note.reading span {
+    min-width: 0;
   }
 </style>

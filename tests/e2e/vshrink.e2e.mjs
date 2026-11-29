@@ -104,6 +104,27 @@ export default {
     assert.ok(out.bytes.length <= 2e6);
   },
 
+  async 'after Cancel, a changed option shrinks again by itself; back on the stopped one it stays stopped'({ open, drop, page, save, assert, sees, choose }) {
+    await open('/shrink-a-video');
+    await drop('video-big.mov');
+    await choose('Target', '10 MB');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sees('Stopped.');
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByText(/Shrinking…|A little smaller…/).count(), 0, 'nothing goes on after Cancel');
+    // Before 2026-11-29 only the target started it again: the size and the sound left it stopped.
+    await choose('Size', '480p');
+    const out = await save({ timeout: 120_000 });
+    assert.ok(out.bytes.length <= 10e6, `${out.bytes.length}`);
+    assert.ok((await probe(out.bytes)).video.height <= 480);
+    // Auto picked 720p for 10 MB: back on that, it's what was stopped, and it waits to be asked.
+    await choose('Size', '720p');
+    await sees('Stopped.');
+    await page.getByRole('button', { name: 'Shrink it', exact: true }).click();
+    // (The sample is noise, which no encoder squeezes: the second pass may take a smaller frame.)
+    assert.ok((await save({ timeout: 120_000 })).bytes.length <= 10e6);
+  },
+
   async 'a video dropped on the home is suggested here with its size'({ open, drop, page, sees }) {
     await open('/');
     await drop('video-hd.mp4');

@@ -4,7 +4,7 @@
 // ignores a bitrate under about 470 kb/s at 480p, constant or variable).
 
 import { Quality, type AudioCodec, type VideoCodec } from 'mediabunny';
-import { convert, firstAudioEncoder, firstVideoEncoder, mp4Out, reopen, type Opened, type Run } from '../trim/media.ts';
+import { convert, destination, firstAudioEncoder, firstVideoEncoder, reopen, type Made, type Opened, type Run } from '../trim/media.ts';
 import { RETRY, SOUND_BPS, smaller, type Plan } from './vshrink.ts';
 
 /** What this browser can write, in the order tried: H.264 plays everywhere, the rest is a fallback. */
@@ -22,8 +22,7 @@ export async function encoders(): Promise<Encoders> {
   return { video, audio };
 }
 
-export interface Shrunk {
-  blob: Blob;
+export interface Shrunk extends Made {
   /** The picture's bitrate it was made at (lower on the second try). */
   video: number;
   /** Its size (smaller on a second try when the encoder wouldn't go lower). */
@@ -32,8 +31,10 @@ export interface Shrunk {
   tries: number;
 }
 
-/** One pass: the picture at `plan`'s size and `bitrate`, the sound as AAC (or left out). */
-async function pass(o: Opened, plan: Plan, bitrate: number, codecs: Encoders, sound: boolean, run: Run): Promise<Blob> {
+/** One pass: the picture at `plan`'s size and `bitrate`, the sound as AAC (or left out); about
+ *  `bytes` big (on the device's disk when that's a lot). */
+async function pass(o: Opened, plan: Plan, bitrate: number, codecs: Encoders, sound: boolean, bytes: number, run: Run): Promise<Made> {
+  const dest = await destination('mp4', bytes);
   const input = reopen(o);
   try {
     return await convert(
@@ -42,8 +43,7 @@ async function pass(o: Opened, plan: Plan, bitrate: number, codecs: Encoders, so
         video: { codec: codecs.video!, quality: new Quality({ bitrate }), width: plan.width, height: plan.height, fit: 'fill', forceTranscode: true },
         audio: sound && codecs.audio ? { codec: codecs.audio, quality: new Quality({ bitrate: SOUND_BPS }), forceTranscode: true } : { discard: true },
       },
-      mp4Out(),
-      'video/mp4',
+      dest,
       run,
     );
   } finally {
@@ -58,8 +58,11 @@ async function pass(o: Opened, plan: Plan, bitrate: number, codecs: Encoders, so
  */
 export async function shrinkVideo(o: Opened, plan: Plan, target: number, codecs: Encoders, sound: boolean, run: Run & { attempt: (n: number) => void }): Promise<Shrunk> {
   run.attempt(1);
-  const blob = await pass(o, plan, plan.video, codecs, sound, run);
-  if (blob.size <= target) return { blob, video: plan.video, width: plan.width, height: plan.height, tries: 1 };
+  // About the target, and never more than the original (a result that big isn't kept anyway).
+  const bytes = Math.min(o.file.size, target * 1.2);
+  const first = await pass(o, plan, plan.video, codecs, sound, bytes, run);
+  const blob = first.blob;
+  if (blob.size <= target) return { ...first, video: plan.video, width: plan.width, height: plan.height, tries: 1 };
   // Over: lower by what it's over and a little more, at least the usual step.
   const video = Math.round(plan.video * Math.min(RETRY, (target / blob.size) * 0.97));
   // An encoder that stays well above the bitrate asked for (Safari's has a floor for each size:
@@ -68,6 +71,18 @@ export async function shrinkVideo(o: Opened, plan: Plan, target: number, codecs:
   const next = got > plan.video * 1.1 ? { ...plan, ...smaller(plan.width, plan.height, target / blob.size) } : plan;
   run.attempt(2);
   run.progress(0);
-  const second = await pass(o, next, video, codecs, sound, run);
-  return second.size < blob.size ? { blob: second, video, width: next.width, height: next.height, tries: 2 } : { blob, video: plan.video, width: plan.width, height: plan.height, tries: 2 };
+  let second: Made;
+  try {
+    second = await pass(o, next, video, codecs, sound, bytes, run);
+  } catch (error) {
+    await first.drop();
+    throw error;
+  }
+  // The smaller of the two is kept; the other is let go of.
+  if (second.blob.size < blob.size) {
+    await first.drop();
+    return { ...second, video, width: next.width, height: next.height, tries: 2 };
+  }
+  await second.drop();
+  return { ...first, video: plan.video, width: plan.width, height: plan.height, tries: 2 };
 }

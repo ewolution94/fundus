@@ -4,7 +4,9 @@
   an edge); otherwise the picture is encoded again from that very frame, and a button offers the
   nearest edges that copy. Mute leaves the sound out. MP4 and MOV come out as MP4, WebM as WebM. One
   video at a time: the preview plays inline from its own playhead, the strip shows its frames, the
-  edges move by drag, keys, typed times or Set start and Set end at the playhead.
+  edges move by drag, keys, typed times or Set start and Set end at the playhead. Nothing is made
+  until something is cut (or the sound left out); a big result goes to the device's disk, and Cancel
+  holds until the cut or the sound changes.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -26,7 +28,7 @@
   import type { Tool } from '../../lib/catalog.ts';
   import Cutter from './Cutter.svelte';
   import { codecName, formatLength, formatTime, spanKey, whole, isTrimmed, type CutPlan, type Span, type Container } from './trim.ts';
-  import { Problem, Stale, closeVideo, cut, openVideo, planFor, thumbnails, type Opened } from './media.ts';
+  import { MEMORY_MAX, Problem, Stale, closeVideo, cut, opener, planFor, thumbnails, type Cut, type Opened } from './media.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
 
@@ -49,8 +51,9 @@
       length: 'Length',
       of: 'of {whole}',
       result: 'Result',
-      reading: 'Reading the video…',
+      reading: 'Reading {name}…',
       working: 'Cutting…',
+      copyingAt: 'Cutting… {pct} %',
       workingAt: 'Encoding… {pct} %',
       cancel: 'Cancel',
       stopped: 'Stopped.',
@@ -61,6 +64,8 @@
       cantDecode: 'This browser can’t decode {codec} video, so it can only copy a cut that starts on a key frame.',
       cantEncode: 'This browser can’t encode video here, so it can only copy a cut that starts on a key frame.',
       failed: 'Couldn’t cut {name}.',
+      tooBig: 'This cut would be about {size}, too big for this browser’s memory, and this window can’t write to the device (a private window can’t). Keep at most {length}.',
+      noSpace: 'This device’s storage is full: there’s no room for a cut of about {size}. Keep a shorter part, or make room.',
       fellBack: 'This browser can’t encode WebM video: this cut is saved as an MP4.',
       noFrames: 'This browser can’t show its frames; the cut works all the same.',
       tracks: '{video} · {audio}',
@@ -85,8 +90,9 @@
       length: 'Länge',
       of: 'von {whole}',
       result: 'Ergebnis',
-      reading: 'Das Video wird gelesen…',
+      reading: '{name} wird gelesen…',
       working: 'Wird geschnitten…',
+      copyingAt: 'Wird geschnitten… {pct} %',
       workingAt: 'Wird kodiert… {pct} %',
       cancel: 'Abbrechen',
       stopped: 'Abgebrochen.',
@@ -97,6 +103,8 @@
       cantDecode: 'Dieser Browser kann {codec}-Video nicht dekodieren, also nur einen Schnitt kopieren, der auf einem Schlüsselbild beginnt.',
       cantEncode: 'Dieser Browser kann hier kein Video kodieren, also nur einen Schnitt kopieren, der auf einem Schlüsselbild beginnt.',
       failed: '{name} ließ sich nicht schneiden.',
+      tooBig: 'Dieser Schnitt hätte etwa {size}, zu viel für den Arbeitsspeicher dieses Browsers, und dieses Fenster darf nichts aufs Gerät schreiben (ein privates darf es nicht). Behalte höchstens {length}.',
+      noSpace: 'Der Speicherplatz dieses Geräts ist voll: kein Platz für einen Schnitt von etwa {size}. Behalte ein kürzeres Stück oder schaff Platz.',
       fellBack: 'Dieser Browser kann kein WebM-Video kodieren: dieser Schnitt wird als MP4 gespeichert.',
       noFrames: 'Dieser Browser kann die Bilder nicht zeigen; der Schnitt klappt trotzdem.',
       tracks: '{video} · {audio}',
@@ -110,24 +118,25 @@
   const o = remember('trim', { mute: false });
   const mark = $derived(shared.decimal);
 
-  /** What the cut made. */
+  /** What the cut made; `drop` lets go of its file on the device's disk. */
   interface Made {
     output: Output;
     span: Span;
     container: Container;
     fellBack: boolean;
+    drop: Cut['drop'];
   }
 
   let opened = $state.raw<Opened | null>(null);
   let url = $state<string | null>(null);
   let thumbs = $state.raw<HTMLCanvasElement[]>([]);
   let framesTried = $state(false);
-  let reading = $state(false);
+  /** The video being read, by name: a big one takes a moment. */
+  let reading = $state<string | null>(null);
   let errors = $state<string[]>([]);
   /** The part kept, once a move ends: the result is made for this. */
   let kept = $state<Span>({ start: 0, end: 0 });
   let progress = $state<number | null>(null);
-  let stopped = $state(false);
   /** Bumped for each video, so the cut starts over with it. */
   let generation = $state(0);
 
@@ -140,6 +149,11 @@
       if (error.code === 'noVideo') return w('noVideo', { name: file.name });
       if (error.code === 'cantDecode') return w('cantDecode', { codec: codecName(opened?.codec) || 'this' });
       if (error.code === 'cantEncode') return w('cantEncode');
+      const size = formatBytes(expected, mark);
+      // The longest part memory holds, rounded down to whole seconds.
+      const most = Math.floor(MEMORY_MAX / Math.max(1, (file.size / Math.max(0.001, opened?.duration ?? 1)) * 1.05));
+      if (error.code === 'tooBig') return w('tooBig', { size, length: formatTime(most, mark).replace(/[.,]00$/, '') });
+      if (error.code === 'noSpace') return w('noSpace', { size });
       return w('unreadable', { name: file.name });
     }
     return w('failed', { name: file.name });
@@ -147,26 +161,35 @@
 
   // ── The video in ──────────────────────────────────────────────────────────────────────
 
+  // One video read at a time: a newer pick, Remove or Cancel drops what an older one still reads.
+  const videos = opener();
+
   async function add(list: File[]) {
     const file = list[0];
     if (!file) return;
     errors = [];
     if (!isVideo(file)) return note(w('notVideo', { name: file.name }));
-    reading = true;
+    reading = file.name;
     try {
-      const next = await openVideo(file);
+      const next = await videos.open(file);
+      if (!next) return;
       release();
       opened = next;
       url = URL.createObjectURL(file);
       kept = whole(next.duration);
-      stopped = false;
+      stoppedAt = null;
       generation++;
       void loadThumbs(next);
+      reading = null;
     } catch (error) {
       note(problemText(file, error));
-    } finally {
-      reading = false;
+      reading = null;
     }
+  }
+
+  function stopReading() {
+    videos.cancel();
+    reading = null;
   }
 
   async function loadThumbs(v: Opened) {
@@ -189,6 +212,7 @@
   }
 
   function remove() {
+    stopReading();
     release();
     errors = [];
     // Nothing left to lose.
@@ -222,13 +246,24 @@
   const real = $derived(ready?.span ?? kept);
   /** A cut between key frames needs the picture decoded: without that, only a copy is made. */
   const blocked = $derived(!!ready && !ready.copies && !!opened && !opened.decodes);
+  /** The whole video with its sound is the video itself: nothing to make (a 1 GB phone video was
+   *  copied whole into memory the moment it opened, the user's demo of 2026-11-28). */
+  const something = $derived(!!opened && (o.mute || isTrimmed(kept, opened.duration)));
   // Everything the result depends on: a result for another cut is never offered.
   const jobKey = $derived(ready ? `${generation}|${ready.copies}|${o.mute}|${spanKey(ready.span)}|${shared.names}` : '');
+  /** About how big the result is, for the words when it can't be made. */
+  const expected = $derived(opened ? (opened.file.size * Math.max(0, real.end - real.start)) / Math.max(0.001, opened.duration) : 0);
+
+  /** The cut Cancel stopped: it stays stopped until the cut, the sound or the video changes, or
+   *  Cut it is tapped. */
+  let stoppedAt = $state<string | null>(null);
+  const stopped = $derived(!!jobKey && stoppedAt === jobKey);
 
   const jobs = perFile<Made>(
-    () => (opened && ready && !blocked && !stopped ? [opened.file] : []),
+    () => (opened && ready && something && !blocked && !stopped ? [opened.file] : []),
     () => jobKey,
     (file, stale) => untrack(() => make(file, stale)),
+    (made) => void made.drop(),
   );
 
   async function make(file: File, stale: () => boolean): Promise<Made> {
@@ -236,11 +271,12 @@
     const p = ready!;
     const mute = o.mute;
     const names = shared.names;
-    progress = p.copies ? null : 0;
+    // A copy of a big video takes a while too: both say how far they are, both can be cancelled.
+    progress = 0;
     try {
-      const done = await cut(v, p, mute, { stale, progress: (x) => !p.copies && (progress = x) });
+      const done = await cut(v, p, mute, { stale, progress: (x) => !stale() && (progress = x) });
       const ext = done.container === 'webm' ? 'webm' : 'mp4';
-      return { output: { blob: done.blob, name: outName(file.name, 'trimmed', ext, names) }, span: done.span, container: done.container, fellBack: done.fellBack };
+      return { output: { blob: done.blob, name: outName(file.name, 'trimmed', ext, names) }, span: done.span, container: done.container, fellBack: done.fellBack, drop: done.drop };
     } finally {
       if (!stale()) progress = null;
     }
@@ -260,12 +296,11 @@
 
   function snapToKeys() {
     if (!ready?.snap) return;
-    stopped = false;
     cutter?.cutTo(ready.snap);
   }
 
   function cancel() {
-    stopped = true;
+    stoppedAt = jobKey;
     progress = null;
   }
 
@@ -304,7 +339,12 @@
     {:else}
       <DropWell accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
-    {#if reading}<p class="note" aria-live="polite">{w('reading')}</p>{/if}
+    {#if reading}
+      <p class="note reading" aria-live="polite">
+        <span>{w('reading', { name: reading })}</span>
+        <button type="button" class="btn small" onclick={stopReading}>{w('cancel')}</button>
+      </p>
+    {/if}
     {#each errors as err (err)}<p class="note bad" role="alert">{err}</p>{/each}
   </div>
 
@@ -343,13 +383,14 @@
           <dt>{w('length')}</dt>
           <dd class="fact">
             <span><b>{formatTime(real.end - real.start, mark)}</b> {w('of', { whole: formatTime(opened.duration, mark) })}</span>
-            {#if !isTrimmed(kept, opened.duration)}<span class="note">{w('whole')}</span>{/if}
           </dd>
         </div>
         <div>
           <dt>{w('result')}</dt>
           <dd>
-            {#if done}
+            {#if !something}
+              <span class="note">{w('whole')}</span>
+            {:else if done}
               <div class="big">
                 <b>{formatBytes(done.output.blob.size, mark)}</b>
                 <s>{formatBytes(opened.file.size, mark)}</s>
@@ -361,11 +402,11 @@
               <span class="note bad" role="alert">{failed}</span>
             {:else if stopped}
               <span class="note">{w('stopped')}</span>
-              <button type="button" class="btn small" onclick={() => (stopped = false)}>{w('again')}</button>
+              <button type="button" class="btn small" onclick={() => (stoppedAt = null)}>{w('again')}</button>
             {:else if blocked}
               <!-- The cut row says why, with the edges that would copy. -->
-            {:else if progress !== null}
-              <span class="note" aria-live="polite">{w('workingAt', { pct: Math.floor(progress * 100) })}</span>
+            {:else if progress !== null && ready}
+              <span class="note" aria-live="polite">{w(ready.copies ? 'copyingAt' : 'workingAt', { pct: Math.floor(progress * 100) })}</span>
               <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
             {:else}
               <span class="note" aria-live="polite">{w('working')}</span>
@@ -409,6 +450,19 @@
 
   .btn.snap :global(svg) {
     flex: none;
+  }
+
+  /* The line while a video is read, with its Cancel beside it. */
+  .note.reading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .note.reading span {
+    min-width: 0;
   }
 
   /* Figures line up; the words beside them keep their own spacing. */

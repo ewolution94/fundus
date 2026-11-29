@@ -9,6 +9,9 @@
 //   video-vp9.webm      6 s, 640 × 360, 25 fps, VP9 + Opus, a key frame every 2 s
 //   video-silent.mp4    5 s, 640 × 480, 30 fps, H.264, no sound at all
 //   video-long.mp4      40 s, 320 × 180, 10 fps, H.264 + AAC: longer than a GIF may run
+//   video-big.mov       24 s, 1280 × 720, 30 fps, about 90 MB (noise, so the bitrate stays high),
+//                       H.264 + AAC, a key frame every second and the index at the end, as a phone
+//                       records: big enough that a cut goes to the device's disk (over 64 MB)
 
 export default async ({ p, ffmpeg }) => {
   const pattern = (size, rate, seconds) => ['-f', 'lavfi', '-i', `testsrc2=size=${size}:rate=${rate}:duration=${seconds}`];
@@ -30,4 +33,6 @@ export default async ({ p, ffmpeg }) => {
   ffmpeg(...pattern('640x480', 30, 5), ...h264(30), '-b:v', '1200k', '-an', '-movflags', '+faststart', p('video-silent.mp4'));
 
   ffmpeg(...pattern('320x180', 10, 40), ...tone(40, 330), ...h264(10), '-b:v', '150k', '-c:a', 'aac', '-b:a', '48k', '-ac', '1', '-shortest', '-movflags', '+faststart', p('video-long.mp4'));
+
+  ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30:duration=24,noise=alls=30:allf=t', ...tone(24, 440), '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-g', '30', '-keyint_min', '30', '-sc_threshold', '0', '-b:v', '30M', '-maxrate', '30M', '-bufsize', '60M', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-f', 'mov', p('video-big.mov'));
 };

@@ -145,6 +145,25 @@ export default {
     near(assert, m.seconds, 4, 0.15, 'seconds');
   },
 
+  async 'a big phone video: only its sound is read into memory, and comes out as an MP3'({ open, drop, save, assert, page }) {
+    // What decodeAudioData is given: the sound alone, not the 94 MB video.
+    await page.addInitScript(() => {
+      const decode = OfflineAudioContext.prototype.decodeAudioData;
+      window.__decoded = [];
+      OfflineAudioContext.prototype.decodeAudioData = function (bytes, ...rest) {
+        window.__decoded.push(bytes.byteLength);
+        return decode.call(this, bytes, ...rest);
+      };
+    });
+    await open('/convert-audio');
+    await drop('video-big.mov');
+    const out = await save({ timeout: 60_000 });
+    assert.equal(out.name, 'video-big.mp3');
+    near(assert, mp3(out.bytes).seconds, 24, 0.15, 'seconds');
+    const decoded = await page.evaluate(() => window.__decoded);
+    assert.ok(decoded.length && decoded.every((n) => n < 2e6), `decoded ${decoded.join(', ')} bytes`);
+  },
+
   async 'several at once: each its own file, same names told apart'({ open, drop, save, assert, sees, shot }) {
     await open('/convert-audio');
     await drop(['tone.wav', 'voice.m4a', 'clip.mp4', 'tone.ogg']);

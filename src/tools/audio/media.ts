@@ -63,12 +63,43 @@ export function probe(file: Blob, timeout = 6000): Promise<number> {
   });
 }
 
+/** From this size a video's sound is taken out before it's decoded. */
+const SOUND_ALONE_FROM = 32e6;
+
+/**
+ * A big video's sound alone, as a small file of its own (its packets copied, nothing decoded):
+ * decodeAudioData takes the whole file into memory, and a phone video can be a GB, which Safari
+ * on a phone doesn't survive (a cut from Trim a video comes straight here). Anything else, or a
+ * video whose sound can't be taken out, is given back as it is.
+ */
+export async function soundAlone(file: Blob): Promise<Blob> {
+  if (file.size < SOUND_ALONE_FROM) return file;
+  const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output, WebMOutputFormat } = await import('mediabunny');
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  try {
+    const [video, audio] = await Promise.all([input.getPrimaryVideoTrack(), input.getPrimaryAudioTrack()]);
+    if (!video || !audio) return file;
+    const codec = await audio.getCodec();
+    const webm = codec === 'opus' || codec === 'vorbis';
+    const target = new BufferTarget();
+    const output = new Output({ format: webm ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+    const conversion = await Conversion.init({ input, output, video: { discard: true }, tracks: 'primary', showWarnings: false });
+    if (!conversion.isValid || !conversion.utilizedTracks.length) return file;
+    await conversion.execute();
+    return new Blob([target.buffer as ArrayBuffer], { type: webm ? 'audio/webm' : 'audio/mp4' });
+  } catch {
+    return file;
+  } finally {
+    input.dispose();
+  }
+}
+
 /** The sound, decoded and resampled to 44.1 kHz, its channels as they are; a Problem when the
  *  browser can't read it. */
 export async function decode(file: Blob): Promise<AudioBuffer> {
   let buffer: AudioBuffer;
   try {
-    const bytes = await file.arrayBuffer();
+    const bytes = await (await soundAlone(file)).arrayBuffer();
     buffer = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes);
   } catch {
     throw new Problem('unreadable');

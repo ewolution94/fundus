@@ -4,7 +4,8 @@
   that bitrate picks the height (480p, 720p, 1080p) unless the person does. Encoded again as an
   H.264 and AAC MP4 that starts playing before it has fully loaded; once more a little lower if the
   first comes out over. A target out of reach for that length is said plainly, before any work, and
-  a result is never bigger than the original.
+  a result is never bigger than the original. Cancel holds until the target, the size, the sound or
+  the video changes.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -27,9 +28,9 @@
   import type { Output } from '../../lib/save.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { codecName, formatLength, formatRate } from '../trim/trim.ts';
-  import { Problem, Stale, closeVideo, openVideo, type Opened } from '../trim/media.ts';
+  import { Problem, Stale, closeVideo, opener, type Opened } from '../trim/media.ts';
   import { HEIGHTS, TARGETS, leastBytes, mb, plan as planFor, type Height } from './vshrink.ts';
-  import { encoders, shrinkVideo, type Encoders } from './encode.ts';
+  import { encoders, shrinkVideo, type Encoders, type Shrunk } from './encode.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
 
@@ -52,7 +53,7 @@
       picture: 'Picture',
       length: 'Length',
       result: 'Result',
-      reading: 'Reading the video…',
+      reading: 'Reading {name}…',
       working: 'Shrinking… {pct} %',
       again: 'A little smaller… {pct} %',
       cancel: 'Cancel',
@@ -74,6 +75,8 @@
       fallback: 'This browser can’t write H.264: it saves {codec}, which some players can’t play.',
       noAudioEncoder: 'This browser can’t encode sound: the video is saved without it.',
       failed: 'Couldn’t shrink {name}.',
+      tooBig: 'A video of {size} is too big for this browser’s memory, and this window can’t write to the device (a private window can’t). Pick a smaller target.',
+      noSpace: 'This device’s storage is full: there’s no room for a video of {size}. Pick a smaller target, or make room.',
       typeTarget: 'Type a size in MB, like {a} or {b}.',
     },
     de: {
@@ -94,7 +97,7 @@
       picture: 'Bild',
       length: 'Länge',
       result: 'Ergebnis',
-      reading: 'Das Video wird gelesen…',
+      reading: '{name} wird gelesen…',
       working: 'Wird verkleinert… {pct} %',
       again: 'Noch etwas kleiner… {pct} %',
       cancel: 'Abbrechen',
@@ -116,6 +119,8 @@
       fallback: 'Dieser Browser kann kein H.264 schreiben: er speichert {codec}, das manche Player nicht abspielen.',
       noAudioEncoder: 'Dieser Browser kann keinen Ton kodieren: das Video wird ohne gespeichert.',
       failed: '{name} ließ sich nicht verkleinern.',
+      tooBig: 'Ein Video von {size} ist zu viel für den Arbeitsspeicher dieses Browsers, und dieses Fenster darf nichts aufs Gerät schreiben (ein privates darf es nicht). Nimm ein kleineres Ziel.',
+      noSpace: 'Der Speicherplatz dieses Geräts ist voll: kein Platz für ein Video von {size}. Nimm ein kleineres Ziel oder schaff Platz.',
       typeTarget: 'Gib eine Größe in MB ein, etwa {a} oder {b}.',
     },
   });
@@ -135,6 +140,7 @@
     height: number;
     tries: number;
     over: boolean;
+    drop: Shrunk['drop'];
   }
 
   /** Thrown when the result would be no smaller than the original. */
@@ -142,10 +148,10 @@
 
   let opened = $state.raw<Opened | null>(null);
   let url = $state<string | null>(null);
-  let reading = $state(false);
+  /** The video being read, by name. */
+  let reading = $state<string | null>(null);
   let errors = $state<string[]>([]);
   let progress = $state<{ attempt: number; pct: number } | null>(null);
-  let stopped = $state(false);
   let generation = $state(0);
   let codecs = $state<Encoders | null>(null);
   void encoders().then((c) => (codecs = c));
@@ -182,31 +188,42 @@
       if (error.code === 'noVideo') return w('noVideo', { name: file.name });
       if (error.code === 'cantDecode') return w('cantDecode', { codec: codecName(opened?.codec) || '?', name: file.name });
       if (error.code === 'cantEncode') return w('cantEncode');
+      if (error.code === 'tooBig') return w('tooBig', { size: targetText });
+      if (error.code === 'noSpace') return w('noSpace', { size: targetText });
       return w('unreadable', { name: file.name });
     }
     if (error instanceof NotSmaller) return w('notSmaller', { size: formatBytes(file.size, mark) });
     return w('failed', { name: file.name });
   }
 
+  // One video read at a time: a newer pick, Remove or Cancel drops what an older one still reads.
+  const videos = opener();
+
   async function add(list: File[]) {
     const file = list[0];
     if (!file) return;
     errors = [];
     if (!isVideo(file)) return note(w('notVideo', { name: file.name }));
-    reading = true;
+    reading = file.name;
     try {
-      const next = await openVideo(file);
+      const next = await videos.open(file);
+      if (!next) return;
       release();
       opened = next;
       url = URL.createObjectURL(file);
-      stopped = false;
+      stoppedAt = null;
       view = 'original';
       generation++;
+      reading = null;
     } catch (error) {
       note(problemText(file, error));
-    } finally {
-      reading = false;
+      reading = null;
     }
+  }
+
+  function stopReading() {
+    videos.cancel();
+    reading = null;
   }
 
   function release() {
@@ -219,6 +236,7 @@
   }
 
   function remove() {
+    stopReading();
     release();
     errors = [];
     // Nothing left to lose.
@@ -229,13 +247,18 @@
 
   // ── Shrinking ─────────────────────────────────────────────────────────────────────────
 
-  const ready = $derived(!!opened && !!plan && !plan.tooSmall && !already && !!codecs?.video && !stopped);
   const jobKey = $derived(`${generation}|${target}|${plan?.width}x${plan?.height}@${plan?.video}|${sound}|${codecs?.video}|${shared.names}`);
+  /** The shrink Cancel stopped: it stays stopped until the target, the size, the sound or the video
+   *  changes, or Shrink it is tapped. */
+  let stoppedAt = $state<string | null>(null);
+  const stopped = $derived(stoppedAt === jobKey);
+  const ready = $derived(!!opened && !!plan && !plan.tooSmall && !already && !!codecs?.video && !stopped);
 
   const jobs = perFile<Made>(
     () => (ready && opened ? [opened.file] : []),
     () => jobKey,
     (file, stale) => untrack(() => make(file, stale)),
+    (made) => void made.drop(),
   );
 
   async function make(file: File, stale: () => boolean): Promise<Made> {
@@ -250,15 +273,18 @@
         progress: (x) => !stale() && progress && (progress = { ...progress, pct: Math.floor(x * 100) }),
         attempt: (n) => !stale() && (progress = { attempt: n, pct: 0 }),
       });
-      if (done.blob.size >= file.size) throw new NotSmaller();
-      return { output: { blob: done.blob, name: outName(file.name, 'small', 'mp4', names) }, video: done.video, width: done.width, height: done.height, tries: done.tries, over: done.blob.size > bytes };
+      if (done.blob.size >= file.size) {
+        await done.drop();
+        throw new NotSmaller();
+      }
+      return { output: { blob: done.blob, name: outName(file.name, 'small', 'mp4', names) }, video: done.video, width: done.width, height: done.height, tries: done.tries, over: done.blob.size > bytes, drop: done.drop };
     } finally {
       if (!stale()) progress = null;
     }
   }
 
   function cancel() {
-    stopped = true;
+    stoppedAt = jobKey;
     progress = null;
   }
 
@@ -331,7 +357,12 @@
     {:else}
       <DropWell accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
-    {#if reading}<p class="note" aria-live="polite">{w('reading')}</p>{/if}
+    {#if reading}
+      <p class="note reading" aria-live="polite">
+        <span>{w('reading', { name: reading })}</span>
+        <button type="button" class="btn small" onclick={stopReading}>{w('cancel')}</button>
+      </p>
+    {/if}
     {#each errors as err (err)}<p class="note bad" role="alert">{err}</p>{/each}
   </div>
 
@@ -344,10 +375,7 @@
             label={w('target')}
             value={o.target}
             options={[...TARGETS.map((n) => ({ value: String(n) as Choice, label: `${n} MB` })), { value: 'own' as Choice, label: w('own') }]}
-            onchange={(v) => {
-              o.target = v;
-              stopped = false;
-            }}
+            onchange={(v) => (o.target = v)}
           />
           {#if o.target === 'own'}
             <NumIn value={o.own} label={w('ownLabel')} unit="MB" size="mid" width="160px" oninput={(v) => (o.own = v)} />
@@ -424,7 +452,7 @@
               <span class="note bad" role="alert">{failed}</span>
             {:else if stopped}
               <span class="note">{w('stopped')}</span>
-              <button type="button" class="btn small" onclick={() => (stopped = false)}>{w('restart')}</button>
+              <button type="button" class="btn small" onclick={() => (stoppedAt = null)}>{w('restart')}</button>
             {:else}
               <span class="note" aria-live="polite">{w(progress?.attempt === 2 ? 'again' : 'working', { pct: progress?.pct ?? 0 })}</span>
               <button type="button" class="btn small" onclick={cancel}>{w('cancel')}</button>
@@ -457,5 +485,18 @@
 
   .fact b {
     font-weight: 700;
+  }
+
+  /* The line while a video is read, with its Cancel beside it. */
+  .note.reading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .note.reading span {
+    min-width: 0;
   }
 </style>

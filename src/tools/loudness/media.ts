@@ -2,7 +2,7 @@
 // decodeAudioData read MP4), measured a slice at a time with a turn for the page between slices, and
 // written out with its gain as WAV (here) or MP3 (Convert audio's LAME worker, fed a slice at a time).
 
-import { startWorker, lame, probe, isPhone } from '../audio/media.ts';
+import { startWorker, lame, probe, isPhone, soundAlone } from '../audio/media.ts';
 import { Meter, PeakMeter, RATE, factor, noise, pcmBytes, toInt16, wavHeader, type Depth, type Loudness } from './loudness.ts';
 
 export { probe, isPhone };
@@ -31,7 +31,8 @@ const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 export async function decode(file: Blob): Promise<AudioBuffer> {
   let buffer: AudioBuffer;
   try {
-    buffer = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await file.arrayBuffer());
+    // A big video's sound alone: the whole of a phone video in memory closes the page.
+    buffer = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await (await soundAlone(file)).arrayBuffer());
   } catch {
     throw new Problem('unreadable');
   }
