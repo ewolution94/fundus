@@ -91,6 +91,55 @@ export default {
     await until(page, true, 'once the field lets go');
   },
 
+  // The user's pick A, 2026-11-30: the button sat on the Save bar's left end in every tool with one.
+  'a bar at the thumb starts right of the button where they meet, and is whole again higher up': async (t) => {
+    const { page, assert } = t;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await t.open('/yaml-to-json');
+    await t.fill('YAML', 'name: Fundus\ntools: 80\nshelves: [photos, pdfs, text, numbers, time, sound, video, device]\n');
+    await page.locator('.save:not([disabled])').waitFor();
+    await page.evaluate(() => document.activeElement?.blur());
+    const boxes = () =>
+      page.evaluate(() => {
+        const r = (el) => el.getBoundingClientRect().toJSON();
+        const button = document.querySelector('a.thumb');
+        return { bar: r(document.querySelector('.save')), button: r(button), shown: getComputedStyle(button).visibility === 'visible', docked: document.querySelector('.save').hasAttribute('data-docked') };
+      });
+    const apart = (b, what) => assert.ok(!b.shown || b.bar.bottom <= b.button.top || b.bar.left >= b.button.right, `${what}: the bar ${JSON.stringify(b.bar)} on the button ${JSON.stringify(b.button)}`);
+
+    // At the top the bar waits at the bottom of the screen, whole: no button while the crumb shows.
+    let b = await boxes();
+    assert.equal(await shown(page), false, 'no button yet');
+    assert.ok(Math.abs(b.bar.bottom - 828) <= 1 && Math.abs(b.bar.width - 358) <= 1, `at the bottom, whole: ${JSON.stringify(b.bar)}`);
+
+    // Further down, still stuck: beside the button, on its line.
+    await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
+    await until(page, true, 'scrolled down');
+    await page.waitForTimeout(300);
+    b = await boxes();
+    assert.ok(b.docked, 'docked');
+    apart(b, 'stuck');
+    assert.ok(Math.abs(b.bar.bottom - b.button.bottom) <= 1 && Math.abs(b.bar.height - b.button.height) <= 1, `one line: ${JSON.stringify(b)}`);
+    assert.ok(Math.abs(b.bar.left - (b.button.right + 8)) <= 1 && Math.abs(b.bar.right - 374) <= 1, `8 px apart, to the gutter: ${JSON.stringify(b.bar)}`);
+    await page.screenshot({ path: 'test-results/back-dock.png' });
+
+    // In its place higher up: the whole width; on the way there it never runs over the button.
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    b = await boxes();
+    assert.ok(!b.docked && Math.abs(b.bar.width - 358) <= 1, `whole again: ${JSON.stringify(b.bar)}`);
+    for (let up = 0; up <= 400; up += 25) {
+      await page.evaluate((up) => scrollTo({ top: document.documentElement.scrollHeight - innerHeight - up, behavior: 'instant' }), up);
+      await page.waitForTimeout(250);
+      apart(await boxes(), `${up} px up from the end`);
+    }
+
+    // A computer has no button: the bar keeps its column.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('.save').evaluate((el) => getComputedStyle(el).marginLeft), '0px', 'no lane on a computer');
+  },
+
   "Esc and the browser's back come back to the same place": async (t) => {
     const { page, assert } = t;
     let y = await fromTheWall(t);

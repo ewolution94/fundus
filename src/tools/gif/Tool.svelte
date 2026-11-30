@@ -29,6 +29,7 @@
   import { Problem, Stale, closeVideo, opener, thumbnails, type Opened } from '../trim/media.ts';
   import { GIF_MAX, GIF_OPENING, RATES, SPEEDS, estimate, frameTimes, gifFrame, playLength, widthsFor, type Crop, type GifFormat } from './gif.ts';
   import { makeGif, makeLoop, type Settings } from './make.ts';
+  import { dock } from '../../lib/dock.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
 
@@ -399,7 +400,7 @@
              no sound for the sound tools). -->
         {#if result.format === 'mp4'}<NextTools items={nextItems} from={tool.id} prefer={['vshrink', 'trim']} max={2} />{/if}
       {:else if !making}
-        <button type="button" class="btn ink make" onclick={make} disabled={!opened.decodes}>{settings.format === 'gif' ? w('make') : w('makeLoop')}</button>
+        <button type="button" class="btn ink make" use:dock onclick={make} disabled={!opened.decodes}>{settings.format === 'gif' ? w('make') : w('makeLoop')}</button>
       {/if}
     {/if}
   </div>
@@ -428,13 +429,14 @@
     font-weight: 700;
   }
 
-  /* Make sits where Save will, sticky at the thumb on a phone as Save is. */
+  /* Make sits where Save will, sticky at the thumb on a phone as Save is (on the way back's line,
+     beside it where they meet: app.css). */
   .make {
     position: sticky;
-    bottom: calc(14px + env(safe-area-inset-bottom));
+    bottom: calc(16px + env(safe-area-inset-bottom));
     z-index: 2;
     width: 100%;
-    min-height: 52px;
+    min-height: 54px;
     font-size: 16px;
     font-weight: 700;
   }
@@ -442,6 +444,7 @@
   @media (min-width: 760px) {
     .make {
       position: static;
+      min-height: 52px;
     }
   }
 

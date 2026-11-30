@@ -1,7 +1,8 @@
 <!--
   The way back to all the tools, at the start of a page's crumbs (Esc on a computer does the same). On
   a phone, once it has scrolled under the header, a button at the bottom left takes over, in the
-  thumb's reach; it steps aside while a text field has the keyboard (the user's pick, 2026-11-04).
+  thumb's reach; it steps aside while a text field has the keyboard (the user's pick, 2026-11-04). A bar
+  at the thumb (Save, GIF's Make) starts right of it where they meet (src/lib/dock.ts).
 -->
 <script lang="ts">
   import { ArrowLeft } from '@lucide/svelte';
@@ -54,7 +55,7 @@
   <span>{t('nav.back')}</span>
   <kbd>Esc</kbd>
 </a>
-<a class="thumb" class:shown={gone && !typing} href="/" onclick={back} aria-label={t('nav.back')}>
+<a class="thumb" class:shown={gone && !typing} data-thumb href="/" onclick={back} aria-label={t('nav.back')}>
   <ArrowLeft aria-hidden="true" />
 </a>
 

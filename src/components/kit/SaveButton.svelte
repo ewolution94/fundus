@@ -10,6 +10,7 @@
   import { t } from '../../lib/i18n.svelte.ts';
   import { toast } from '../../../vendor/ewo/elements/toaster.js';
   import { yours } from '../../lib/memory.svelte.ts';
+  import { dock } from '../../lib/dock.ts';
 
   interface Props {
     outputs: Output[] | null;
@@ -43,7 +44,7 @@
   }
 </script>
 
-<button type="button" class="save" disabled={busy || !outputs?.length} onclick={go}>
+<button type="button" class="save" use:dock disabled={busy || !outputs?.length} onclick={go}>
   {#if phone}<Share aria-hidden="true" />{:else}<Download aria-hidden="true" />{/if}
   <span>{text}</span>
 </button>
