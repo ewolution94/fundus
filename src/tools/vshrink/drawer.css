@@ -1,4 +1,4 @@
-/* F-702 Shrink a video: the frame grows back to its old size, then shrinks into the corner again. */
+/* F-202 Shrink a video: the frame grows back to its old size, then shrinks into the corner again. */
 .drawers .vshrink-a { transform-origin: 5px 36px; transform: scale(0.52); }
 .drawers .t:has(.vshrink-a) { --d: 1.3s; }
 .drawers .play .vshrink-a { animation-name: drawer-vshrink-a; }

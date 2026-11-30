@@ -1,4 +1,4 @@
-// F-603 MIDI tracks, with the sample songs (tests/fixtures/smf.mjs): song.mid (format 1, a tempo
+// F-303 MIDI tracks, with the sample songs (tests/fixtures/smf.mjs): song.mid (format 1, a tempo
 // track and four parts: Kick & Hats, Bass, Chords, Lead; 150 BPM, F minor, eight bars) and type0.mid
 // (format 0: one track, bass, pad and drums on three channels, 140 BPM). Every saved file is read
 // back with the tool's own reader and checked for its tracks, names, notes and tempo.

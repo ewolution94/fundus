@@ -1,5 +1,5 @@
 <!--
-  F-201 Arrange a PDF: one board of page thumbnails across one or more PDFs (more files merge in
+  F-401 Arrange a PDF: one board of page thumbnails across one or more PDFs (more files merge in
   order). Pages are reordered by dragging (a mouse anywhere on the card, a finger on its grip), by
   the toolbar or by keys; turned in quarters; deleted with Undo. Save writes the board with pdf-lib's
   copyPages (the pages themselves, never pictures of them): as one PDF, the selected pages, or every

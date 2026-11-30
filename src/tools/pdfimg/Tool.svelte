@@ -1,5 +1,5 @@
 <!--
-  F-203 PDF to photos: every page, or the pages picked, as a JPG or PNG at 72, 150 or 300 dpi.
+  F-403 PDF to photos: every page, or the pages picked, as a JPG or PNG at 72, 150 or 300 dpi.
   The pages are drawn by pdf.js one after another as soon as the PDF is in (and again when an option
   changes), so Save hands them out at once. Several go as a ZIP from the Many files count on.
 -->

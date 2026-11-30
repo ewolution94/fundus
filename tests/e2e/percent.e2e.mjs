@@ -1,4 +1,4 @@
-// F-502 Percent & VAT: typing, the receipt, Copy, the decimal mark, a number from the home.
+// F-602 Percent & VAT: typing, the receipt, Copy, the decimal mark, a number from the home.
 
 const HUGE = '333333333333333';
 /** Every number field on the page, fifteen digits. */

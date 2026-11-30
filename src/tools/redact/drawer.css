@@ -1,4 +1,4 @@
-/* F-204 Redact a PDF: the black bars draw back off their words, then sweep over them again. */
+/* F-404 Redact a PDF: the black bars draw back off their words, then sweep over them again. */
 .drawers .t:has(.redact-a) { --d: 1.3s; }
 .drawers .redact-a { transform-origin: 20px 19px; }
 .drawers .redact-b { transform-origin: 15px 30px; }

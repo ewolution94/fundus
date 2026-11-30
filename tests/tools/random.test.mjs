@@ -1,4 +1,4 @@
-// F-404 Coin, dice, pick one: the draws on seeded words, and the staging, which must always end on
+// F-704 Coin, dice, pick one: the draws on seeded words, and the staging, which must always end on
 // the result drawn. The fair integers themselves are tested in tests/random.test.mjs.
 
 import { test } from 'node:test';

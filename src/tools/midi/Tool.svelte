@@ -1,5 +1,5 @@
 <!--
-  F-603 MIDI tracks: a MIDI file opened in the page, to see what it holds before a DAW's import asks
+  F-303 MIDI tracks: a MIDI file opened in the page, to see what it holds before a DAW's import asks
   which tracks to bring in. Its tempo, metre, length and key; every track as a lane with a piano roll,
   its channel, instrument, notes and range; keep or drop each, rename it, split a one-track file by
   channel, play what's kept (or one alone) on a small synth, and save one tidy file or a file per

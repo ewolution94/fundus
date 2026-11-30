@@ -1,4 +1,4 @@
-// F-309's emoji, written by make-table.mjs from emojibase-data 18.0.0 (MIT; names and keywords from
+// F-509's emoji, written by make-table.mjs from emojibase-data 18.0.0 (MIT; names and keywords from
 // Unicode CLDR, Unicode License v3). Don't edit by hand: run node src/tools/emoji/make-table.mjs.
 // [emoji, group, Emoji version, English name, German name, GitHub shortcodes, keywords and emoticons
 // of both languages joined by |, the five skin tones joined by spaces or '']

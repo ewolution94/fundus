@@ -1,4 +1,4 @@
-// F-511's plate: the sun's arc over the horizon from sunrise to sunset, the sun at its height at
+// F-611's plate: the sun's arc over the horizon from sunrise to sunset, the sun at its height at
 // noon on the centre line, the moon's crescent, the daylight between rise and set.
 import { c, h, o, cl, circ, leader, dimH, say, type Figure } from '../../lib/plate.ts';
 

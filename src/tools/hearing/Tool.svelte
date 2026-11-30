@@ -1,5 +1,5 @@
 <!--
-  F-602 Hearing test: a sine tone climbs from 2 kHz to the top the device plays, in one ear or both;
+  F-302 Hearing test: a sine tone climbs from 2 kHz to the top the device plays, in one ear or both;
   "Gone" (or Space) marks where it vanished. Three runs per ear, the median is the result, set
   against a rough guide by age. And a tone generator: any frequency from 20 Hz to 20 kHz, four
   waves, presets. Safety first: the volume starts low, the gain never passes a ceiling, every start

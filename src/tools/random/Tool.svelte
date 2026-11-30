@@ -1,5 +1,5 @@
 <!--
-  F-404 Coin, dice, pick one: a coin that flips in 3D, one to six dice of four to twenty sides, and a
+  F-704 Coin, dice, pick one: a coin that flips in 3D, one to six dice of four to twenty sides, and a
   list to pick from, shuffle or split into teams. Every result is drawn first from the browser's
   crypto (random.ts); the flip, the tumble and the flicker only stage it, and reduced motion skips
   them. The last ten results stay on screen for this visit; nothing is stored but the options.

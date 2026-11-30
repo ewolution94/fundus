@@ -1,4 +1,4 @@
-// F-501 Dates & weeks: each sum with real dates on screen, today from the home zone (the clock held
+// F-601 Dates & weeks: each sum with real dates on screen, today from the home zone (the clock held
 // at a fixed time), the Week setting from inside the tool, a date pasted on the home.
 
 const at = (page, iso) => page.clock.setFixedTime(new Date(iso));

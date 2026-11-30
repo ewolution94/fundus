@@ -1,4 +1,4 @@
-// F-401 Make a QR code: Make → save the PNG → Scan that very file, for a link, guest Wi-Fi and a
+// F-701 Make a QR code: Make → save the PNG → Scan that very file, for a link, guest Wi-Fi and a
 // contact; the SVG chosen, saved through Save and copied; bad input; the camera button, and in
 // Chromium the fake camera stopped by a hidden page, which says so. The look: every dot shape with
 // every corner reads back ("Scans"), both files carry it, the choices are kept; a logo (an emoji, a

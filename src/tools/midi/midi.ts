@@ -1,4 +1,4 @@
-// F-603 MIDI tracks: a Standard MIDI File read and written by hand, so every event nobody changes
+// F-303 MIDI tracks: a Standard MIDI File read and written by hand, so every event nobody changes
 // goes out as it came in (controllers, pitch bend, SysEx, lyrics). No DOM: tested in node.
 //
 // Reading keeps each track's events as they are (absolute ticks, status, bytes). The lanes are what

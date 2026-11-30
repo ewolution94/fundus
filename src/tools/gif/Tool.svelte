@@ -1,5 +1,5 @@
 <!--
-  F-703 Video to GIF: a stretch of a video (up to 30 seconds, the first five to begin with; the edges
+  F-203 Video to GIF: a stretch of a video (up to 30 seconds, the first five to begin with; the edges
   and the playhead as in Trim a video) as a GIF or as a looping MP4, at 10, 15 or 20 frames a
   second, 320, 480 or 640 px wide (or the video's own width when that's smaller), half to twice as
   fast, whole or cropped to a centred square. An

@@ -1,4 +1,4 @@
-/* F-604 Loudness: the bars rise to the target line, one after the other, hold there and settle back. */
+/* F-304 Loudness: the bars rise to the target line, one after the other, hold there and settle back. */
 .drawers .loudness-t { stroke-dasharray: 2.5 2.5; }
 .drawers .loudness-b { transform-origin: 24px 39px; }
 .drawers .t:has(.loudness-b) { --d: 1.35s; }

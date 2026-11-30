@@ -1,4 +1,4 @@
-// F-206's plate: the first sheet of an eight-page booklet, landscape, pages 8 and 1 side by side, the
+// F-406's plate: the first sheet of an eight-page booklet, landscape, pages 8 and 1 side by side, the
 // fold down its middle and the turn that makes it a booklet.
 import { c, o, cl, dl, ah, txt, rect, head, say, DIM_AT, TXT_AT, type Figure } from '../../lib/plate.ts';
 

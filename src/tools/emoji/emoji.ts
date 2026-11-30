@@ -1,4 +1,4 @@
-// F-309's logic: the emoji from table.ts as entries, search in both languages (a name, a keyword, a
+// F-509's logic: the emoji from table.ts as entries, search in both languages (a name, a keyword, a
 // :shortcode:, a code point, the emoji itself), the five skin tones, and an emoji's codes for HTML,
 // CSS and JavaScript. No DOM: what the device can draw is support.ts's.
 

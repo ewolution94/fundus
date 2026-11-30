@@ -1,4 +1,4 @@
-// F-307's plate: lines of text, the hidden character shown as a phantom with a dot, a dimension of zero width with its code.
+// F-507's plate: lines of text, the hidden character shown as a phantom with a dot, a dimension of zero width with its code.
 import { o, h, f, dl, txt, rrect, circ, dimH, DIM_AT, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = () =>

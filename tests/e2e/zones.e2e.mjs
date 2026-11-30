@@ -1,4 +1,4 @@
-// F-504 Time zones: places found in English, German or by zone; their times at a held clock
+// F-604 Time zones: places found in English, German or by zone; their times at a held clock
 // (31 October 2026, the week Berlin and New York are five hours apart); a picked time two days later
 // (six hours); the hours everyone works; the live clock ticking; places kept. The place finder and
 // the date and time fields are the ones Sun & moon and Dates & weeks use.

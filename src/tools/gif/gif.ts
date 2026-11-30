@@ -1,4 +1,4 @@
-// F-703 Video to GIF's arithmetic: which moments become frames (at the rate and speed chosen), how
+// F-203 Video to GIF's arithmetic: which moments become frames (at the rate and speed chosen), how
 // long each frame shows (a GIF counts in hundredths), the frame's size and crop, and about how big
 // the result will be. Plain TypeScript with erasable types and no DOM.
 

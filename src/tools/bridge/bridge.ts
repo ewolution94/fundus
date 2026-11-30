@@ -1,4 +1,4 @@
-// The logic of F-510 Bridge days: which days are free (the weekend, or the days someone doesn't
+// The logic of F-610 Bridge days: which days are free (the weekend, or the days someone doesn't
 // work, and the holidays they count), the stretches where a few leave days join free days into a
 // long break, ranked by days off per leave day, and the plan that spends a number of leave days on
 // the most days off in a row; the plan as an .ics of all-day events. Plain TypeScript with

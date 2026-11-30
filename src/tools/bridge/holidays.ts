@@ -1,4 +1,4 @@
-// The public holidays of F-510 Bridge days: Germany's sixteen states, 1995 to 2100, by their
+// The public holidays of F-610 Bridge days: Germany's sixteen states, 1995 to 2100, by their
 // holiday laws. Easter by the Gregorian computus (Gauss and Lichtenberg's form, Meeus's
 // Astronomical Algorithms ch. 8); the movable feasts hang on it. A holiday that holds only in some
 // communities (Fronleichnam in parts of Saxony and Thuringia, Mariä Himmelfahrt in Bavaria's

@@ -1,4 +1,4 @@
-// F-606 Noise: the sounds without the browser. Seeded generators for white noise, pink noise (Paul
+// F-306 Noise: the sounds without the browser. Seeded generators for white noise, pink noise (Paul
 // Kellet's refined filter), brown noise (leaky integration) and rain (a pink bed, high-passed, under
 // drops that ring and rise like bubbles); a long loop whose seam is an equal-power crossfade of its
 // tail onto its head, so it repeats without a click; every sound brought to the same loudness. And the

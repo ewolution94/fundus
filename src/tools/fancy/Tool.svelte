@@ -1,5 +1,5 @@
 <!--
-  F-306 Fancy text: a text, and below it the same text in sixteen styles at once (fancy.ts), each
+  F-506 Fancy text: a text, and below it the same text in sixteen styles at once (fancy.ts), each
   with its name and Copy. A text that comes in fancy gets a first row in plain letters again, under
   the highlighter: that's the answer, and the styles start from it. Nothing is kept: no options, and
   never the text.

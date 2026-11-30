@@ -1,5 +1,5 @@
 <!--
-  F-401 Make a QR code: a link, guest Wi-Fi, a contact card or plain text, with its error correction;
+  F-701 Make a QR code: a link, guest Wi-Fi, a contact card or plain text, with its error correction;
   black on white, its small modules square, rounded, round or joined in lines, its finder corners
   square, rounded or round, a photo or an emoji in the middle if wanted (error correction H then);
   shown big (and in the lightbox), read back with jsQR before it's saved ("Scans", or what to change),

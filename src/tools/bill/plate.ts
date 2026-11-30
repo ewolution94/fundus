@@ -1,4 +1,4 @@
-// F-505's plate: a receipt cut in two along its centre line, the tip line called out.
+// F-605's plate: a receipt cut in two along its centre line, the tip line called out.
 import { c, o, cl, leader, type Figure } from '../../lib/plate.ts';
 
 const TOP = 14;

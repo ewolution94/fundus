@@ -1,4 +1,4 @@
-// F-310's plate: a letter with a name in it, the chat bubble it goes to with the name in brackets,
+// F-510's plate: a letter with a name in it, the chat bubble it goes to with the name in brackets,
 // and the answer's way back, where the placeholder becomes the name again.
 import { c, h, o, dl, ah, head, rrect, leader, txt, say, TXT_AT, type Figure } from '../../lib/plate.ts';
 

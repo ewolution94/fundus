@@ -1,4 +1,4 @@
-// F-309's plate: a smiling face drawn in its em square, like a type specimen, with its width above
+// F-509's plate: a smiling face drawn in its em square, like a type specimen, with its width above
 // and its code point below.
 import { c, o, h, cl, txt, rect, circ, ell, dimH, TXT_AT, type Figure } from '../../lib/plate.ts';
 

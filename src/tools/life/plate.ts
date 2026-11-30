@@ -1,4 +1,4 @@
-// F-508's plate: the life-in-weeks poster on its A4 page, the weeks lived filled in decade by decade.
+// F-608's plate: the life-in-weeks poster on its A4 page, the weeks lived filled in decade by decade.
 import { c, o, f, rect, r2, dimH, dimV, say, type Figure } from '../../lib/plate.ts';
 import { ROWS, COLS } from './life.ts';
 

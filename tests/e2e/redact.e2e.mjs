@@ -1,4 +1,4 @@
-// F-204 Redact a PDF, with pdf4-personal.pdf: a tenancy agreement naming Erika Mustermann (twice on
+// F-404 Redact a PDF, with pdf4-personal.pdf: a tenancy agreement naming Erika Mustermann (twice on
 // page 1, once on the turned page 3; "Mustermannweg 5" as her street), her IBAN and her date of birth,
 // with her name in the file's title, author and XMP; page 2 names nobody. Each output is read back in
 // node with pdf.js (what text is left), with pdf-lib (what the file still carries) and, in the

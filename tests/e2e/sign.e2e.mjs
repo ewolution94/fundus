@@ -1,4 +1,4 @@
-// F-202 Sign a PDF, with letter.pdf (3 pages, the last turned 90°) and the samples PDF to photos'
+// F-402 Sign a PDF, with letter.pdf (3 pages, the last turned 90°) and the samples PDF to photos'
 // tests make. The signed file is read back in node: where each picture and line of text landed in
 // PDF coordinates, mapped onto the page as shown the way pdf.js draws it, against the box on screen.
 

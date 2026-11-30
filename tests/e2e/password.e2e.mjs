@@ -1,4 +1,4 @@
-// F-402 Make a password: strong with its sets and length, look-alikes, memorable in English and
+// F-702 Make a password: strong with its sets and length, look-alikes, memorable in English and
 // German (the shared setting), entropy shown, Copy, and nothing of it stored.
 
 import { strongBits, memorableBits, wordsOf } from '../../src/tools/password/password.ts';

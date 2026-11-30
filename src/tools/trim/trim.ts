@@ -1,4 +1,4 @@
-// F-701 Trim a video's arithmetic, which the Video shelf's other two tools share: times as m:ss.cc,
+// F-201 Trim a video's arithmetic, which the Video shelf's other two tools share: times as m:ss.cc,
 // the part kept and its edges (on the video's frames), the playhead and where Play stops, when a cut
 // can copy the frames as they are (its start on a key frame, no frame reordered across an edge) and
 // the nearest edges that can, which container comes out, and the names people give codecs.

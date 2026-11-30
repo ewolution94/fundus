@@ -1,4 +1,4 @@
-// F-403's plate: a fan of three swatches, light, hatched and solid, and the contrast that sets text apart (WCAG's AA).
+// F-703's plate: a fan of three swatches, light, hatched and solid, and the contrast that sets text apart (WCAG's AA).
 import { c, o, f, dl, ah, txt, rrect, circ, head, r2, TXT_AT, DIM_AT, type Figure } from '../../lib/plate.ts';
 
 const PX = 80;

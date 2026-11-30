@@ -1,4 +1,4 @@
-// The Video shelf's sample files (F-701 Trim, F-702 Shrink, F-703 Video to GIF), made with
+// The Video shelf's sample files (F-201 Trim, F-202 Shrink, F-203 Video to GIF), made with
 // Homebrew's ffmpeg: `node tests/fixtures/make.mjs --only video`. Each is small (under 5 MB) and
 // has something a test can check: a moving pattern (so frames differ), a tone (so the sound is
 // there), and key frames at known times.

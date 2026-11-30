@@ -1,5 +1,5 @@
 <!--
-  F-508 Life in numbers: from a birth date (and the time, if known) the age, the days, weeks, hours
+  F-608 Life in numbers: from a birth date (and the time, if known) the age, the days, weeks, hours
   and seconds alive (ticking), the round numbers coming up, the next birthday and the next round
   one, the age on the other planets, and a poster of a life in weeks to save as PNG (A4, 300 dpi) or
   SVG. The birth date is kept only when asked ("Remember on this device"), like Sign's signature.

@@ -1,4 +1,4 @@
-// F-205's plate: an A4 page, a stamp across it on the page's diagonal (its centre line), the angle
+// F-405's plate: an A4 page, a stamp across it on the page's diagonal (its centre line), the angle
 // that makes, and a page number at its foot.
 import { c, o, cl, dl, ah, txt, rrect, head, say, DIM_AT, TXT_AT, type Figure } from '../../lib/plate.ts';
 

@@ -1,4 +1,4 @@
-// F-602 Hearing test: the sweep's maths, the device's top, the median of three runs, the rough guide
+// F-302 Hearing test: the sweep's maths, the device's top, the median of three runs, the rough guide
 // by age, the tone slider's log scale both ways, and the gain that never passes its ceiling.
 
 import { test } from 'node:test';

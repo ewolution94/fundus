@@ -1,5 +1,5 @@
 <!--
-  F-511 Sun & moon: a city (or typed coordinates with their zone) and a day, and back come the
+  F-611 Sun & moon: a city (or typed coordinates with their zone) and a day, and back come the
   sun's times (rise, set, noon, day length, the three twilights, golden and blue hour), its height
   through the day as a curve, and the moon (its phase drawn, how much is lit, its age, rise and
   set, the next full and new moon). Times in the place's zone, the home zone's beside them when it

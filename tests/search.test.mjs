@@ -7,7 +7,7 @@ import { TOOLS } from '../shared/catalog.mjs';
 const top = (q) => findTools(q, TOOLS)[0]?.tool.id;
 
 test('finds a tool by number, name, synonym in either language, or what it does', () => {
-  assert.equal(top('502'), 'percent');
+  assert.equal(top('602'), 'percent');
   assert.equal(top('F-102'), 'shrink');
   assert.equal(top('mwst'), 'percent');
   assert.equal(top('verkl'), 'shrink');
@@ -28,13 +28,13 @@ test('finds a tool by number, name, synonym in either language, or what it does'
   assert.equal(top('regex'), 'regex');
   assert.equal(top('yaml'), 'yaml');
   assert.equal(top('hexadezimal'), 'bases');
-  assert.equal(top('601'), 'audio');
+  assert.equal(top('301'), 'audio');
   assert.equal(top('tap tempo'), 'taptempo');
   assert.equal(top('tempo tippen'), 'taptempo');
   assert.equal(top('bpm messen'), 'taptempo');
   assert.equal(top('klopfen'), 'taptempo');
   assert.equal(top('metronom'), 'tuner');
-  assert.equal(top('607'), 'taptempo');
+  assert.equal(top('307'), 'taptempo');
   assert.deepEqual(findTools('', TOOLS), []);
 });
 

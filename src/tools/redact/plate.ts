@@ -1,4 +1,4 @@
-// F-204's plate: a page of text, two of its words under black bars, a leader to what the bars are:
+// F-404's plate: a page of text, two of its words under black bars, a leader to what the bars are:
 // burned into the picture the page becomes, at the resolution under it.
 import { c, o, f, rect, leader, dimH, say, type Figure } from '../../lib/plate.ts';
 

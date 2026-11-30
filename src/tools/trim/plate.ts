@@ -1,4 +1,4 @@
-// F-701's plate: a strip of film, its frames between the sprocket holes; the two cut edges, the part
+// F-201's plate: a strip of film, its frames between the sprocket holes; the two cut edges, the part
 // kept bold and the rest in phantom, the key frame near the start (where a cut copies in a moment),
 // and the length kept.
 import { c, h, o, f, cl, rect, say, dimH, leader, type Figure } from '../../lib/plate.ts';

@@ -1,5 +1,5 @@
 <!--
-  F-310 Clean before a chatbot: a text in, what gives someone away found (scrub.ts), each kind a
+  F-510 Clean before a chatbot: a text in, what gives someone away found (scrub.ts), each kind a
   switch and each finding one to keep; the clean text with its placeholders marked and Copy; then
   the chatbot's answer in, with the real values put back. The switches are kept; the text, the
   words to hide and which placeholder is what live in this tab's memory only.

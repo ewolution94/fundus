@@ -1,4 +1,4 @@
-/* F-703 Video to GIF: the ball hops across its frame and back, in a few still pictures, as a GIF
+/* F-203 Video to GIF: the ball hops across its frame and back, in a few still pictures, as a GIF
    plays. */
 .drawers .t:has(.gif-a) { --d: 1.4s; }
 .drawers .play .gif-a { animation-name: drawer-gif-a; }

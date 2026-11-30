@@ -1,4 +1,4 @@
-// F-605 Tuner & metronome: YIN on synthetic sines (E2 within a cent, 440, 1000, with noise, with
+// F-305 Tuner & metronome: YIN on synthetic sines (E2 within a cent, 440, 1000, with noise, with
 // overtones, at 44.1 and 48 kHz), notes and cents against A4 from 415 to 466, English and German
 // names, the instruments' strings, the steadier; the metronome's lookahead arithmetic, accents,
 // subdivisions, a tempo change mid-bar, catching up after a sleep, and tap tempo.

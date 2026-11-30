@@ -1,5 +1,5 @@
 <!--
-  F-303 Compare texts: two texts (typed, pasted, or a .txt dropped into each), compared by words or
+  F-503 Compare texts: two texts (typed, pasted, or a .txt dropped into each), compared by words or
   by lines (compare.ts, jsdiff). Insertions under the highlighter, deletions struck through; the two
   side by side on a computer, one above the other on a phone. Copy gives a plain unified diff.
 -->

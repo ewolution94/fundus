@@ -1,5 +1,5 @@
 <!--
-  F-205 Stamp a PDF: page numbers (six spots, three ways of writing them, a start, the first page left
+  F-405 Stamp a PDF: page numbers (six spots, three ways of writing them, a start, the first page left
   out), a stamp ("COPY", "DRAFT", "CONFIDENTIAL" or your own; across the page or in a corner frame;
   see-through; black, grey or red) and a line at the top or bottom (a text, today's date). Written in
   with pdf-lib's standard Helvetica, upright on turned pages too; everything else stays. The page is

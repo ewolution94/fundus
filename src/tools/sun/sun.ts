@@ -1,4 +1,4 @@
-// The astronomy of F-511 Sun & moon, all in the page. The sun by NOAA's solar calculator (Jean
+// The astronomy of F-611 Sun & moon, all in the page. The sun by NOAA's solar calculator (Jean
 // Meeus's Astronomical Algorithms, the low-precision series): its height at any instant, and the
 // day's events found where the height crosses each line: sunrise and sunset at −0.833° (the
 // refraction and the sun's half width), civil, nautical and astronomical twilight at −6°, −12° and

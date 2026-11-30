@@ -1,4 +1,4 @@
-// F-509's plate: two split-flap cards, the right one's top flap dropping.
+// F-609's plate: two split-flap cards, the right one's top flap dropping.
 import { c, h, o, f, dl, ah, rect, rrect, head, dimH, say, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = (lang) =>

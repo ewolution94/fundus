@@ -1,4 +1,4 @@
-// F-301's plate: words as boxes, counted on a tally.
+// F-501's plate: words as boxes, counted on a tally.
 import { o, rrect, dimH, say, type Figure } from '../../lib/plate.ts';
 
 const WORDS = [

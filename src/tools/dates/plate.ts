@@ -1,4 +1,4 @@
-// F-501's plate: a month sheet, Monday and Friday of one week circled, the days between them.
+// F-601's plate: a month sheet, Monday and Friday of one week circled, the days between them.
 import { o, f, rrect, circ, dimH, say, type Figure } from '../../lib/plate.ts';
 
 const COLS = [32, 48, 64, 80, 96, 112, 128];

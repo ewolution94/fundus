@@ -1,4 +1,4 @@
-// F-303 Compare texts: by words and by lines, the marks, ignore case and whitespace, a .txt on each
+// F-503 Compare texts: by words and by lines, the marks, ignore case and whitespace, a .txt on each
 // side, the unified diff (applied back with jsdiff), side by side and stacked.
 
 import { writeFile } from 'node:fs/promises';

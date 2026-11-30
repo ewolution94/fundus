@@ -1,4 +1,4 @@
-// F-603's preview: a sketch of the music on a small synth in Web Audio, not its sound. Bass and
+// F-303's preview: a sketch of the music on a small synth in Web Audio, not its sound. Bass and
 // melody on a filtered sawtooth, chords on a triangle, drums from noise and a falling sine. Notes
 // are scheduled a little ahead of the clock, so the page can be busy without the music stumbling.
 

@@ -1,4 +1,4 @@
-// F-507 Amount in words: German and English words for amounts, the cheque form, no currency,
+// F-607 Amount in words: German and English words for amounts, the cheque form, no currency,
 // negative and out of range, Copy, Roman numerals both ways, a number and a numeral from the home,
 // the kept choices.
 

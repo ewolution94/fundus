@@ -1,5 +1,5 @@
 <!--
-  F-403 Colours: one colour picked by eye (Folio's <ewo-colour-picker>: an area and a hue strip), or
+  F-703 Colours: one colour picked by eye (Folio's <ewo-colour-picker>: an area and a hue strip), or
   typed or pasted in any CSS form, shown big and written as HEX, RGB, HSL and OKLCH, each with Copy.
   The picker and the field follow each other. Picked from a photo (a tap, a click or the arrow keys move a marker; the
   colour is the average of a small square under it) or, where the browser has it, from anywhere on

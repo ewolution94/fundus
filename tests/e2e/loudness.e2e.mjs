@@ -1,4 +1,4 @@
-// F-604 Loudness with EBU Tech 3341's tones as files (tests/fixtures/make-audio4.mjs): the readings
+// F-304 Loudness with EBU Tech 3341's tones as files (tests/fixtures/make-audio4.mjs): the readings
 // against the standard's answers, every saved file read back and measured again (a WAV's head and
 // samples here, with the same meter; an MP3's frames, and its sound decoded and measured in the page),
 // the ceiling that stops the gain, a video's sound, 5.0, several files as a table, a target of your

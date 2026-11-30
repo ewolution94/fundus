@@ -1,5 +1,5 @@
 <!--
-  F-701 Trim a video: cut its start and end. Every saved file starts and ends on the frames chosen:
+  F-201 Trim a video: cut its start and end. Every saved file starts and ends on the frames chosen:
   copied as it is, in a moment, when the start is on a key frame (and no frame is reordered across
   an edge); otherwise the picture is encoded again from that very frame, and a button offers the
   nearest edges that copy. Mute leaves the sound out. MP4 and MOV come out as MP4, WebM as WebM. One

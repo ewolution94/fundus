@@ -1,4 +1,4 @@
-// F-601 Convert audio, with the sample sounds: voice.m4a (a mono AAC voice memo, 3.4 s), tone.wav,
+// F-301 Convert audio, with the sample sounds: voice.m4a (a mono AAC voice memo, 3.4 s), tone.wav,
 // tone.mp3, tone.flac and tone.ogg (Opus) (stereo, 6 s, 44.1 kHz) and clip.mp4 (4 s of video with
 // AAC sound). Every saved file is read back: an MP3's frames (MPEG-1 Layer III, the bitrate, the
 // channels, how many frames, so how long), a WAV's header and the length its data holds.

@@ -1,5 +1,5 @@
 <!--
-  F-301 Count words: live as you type or paste. Words, characters with and without spaces,
+  F-501 Count words: live as you type or paste. Words, characters with and without spaces,
   sentences, paragraphs, lines, reading and speaking time, as a receipt with Copy on each line
   (count.ts). A .txt dropped on the area, picked, or brought from the home goes in.
 -->

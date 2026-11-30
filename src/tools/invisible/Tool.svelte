@@ -1,5 +1,5 @@
 <!--
-  F-307 Invisible characters: what hides in a text, shown and cleaned (invisible.ts). A one-line
+  F-507 Invisible characters: what hides in a text, shown and cleaned (invisible.ts). A one-line
   summary, the kinds with their count, name and code point and what Clean does with them, the text
   with every finding marked in place, and the clean text with Copy. The no-break switch is kept; the
   text never is.

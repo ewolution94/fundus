@@ -1,4 +1,4 @@
-// F-606 Noise. Nothing plays before the tap; then the loop that plays is read back from the audio
+// F-306 Noise. Nothing plays before the tap; then the loop that plays is read back from the audio
 // graph and measured with the tool's own code: its length, its two channels, its spectrum's slope,
 // its loudness, its seam. Another sound crossfades in; the volume reaches the master gain and is
 // kept; the sleep timer's fade and end sit on the audio clock; the Media Session names the sound;

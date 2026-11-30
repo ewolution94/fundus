@@ -1,4 +1,4 @@
-// F-606 Noise: the generators' spectra (white flat, pink −3 dB an octave, brown −6), measured on
+// F-306 Noise: the generators' spectra (white flat, pink −3 dB an octave, brown −6), measured on
 // rendered buffers with the tool's own Welch spectrum (itself checked on sines first); the loop's
 // seam; every sound at the same loudness under its peak ceiling; the rain's drops; the volume curve,
 // the sleep timer's plan and the countdown.

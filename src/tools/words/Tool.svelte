@@ -1,5 +1,5 @@
 <!--
-  F-507 Amount in words: a number in German or English words, for a contract (in Euro, Dollar or
+  F-607 Amount in words: a number in German or English words, for a contract (in Euro, Dollar or
   none) or a cheque (the cents as 50/100); and Roman numerals both ways, 1 to 3,999. A Roman numeral
   pasted on the home opens in its own section. The choices are kept; the numbers typed are not.
 -->

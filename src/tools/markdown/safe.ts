@@ -1,4 +1,4 @@
-// F-311's sanitising, in the browser only (DOMPurify needs a real DOM). Two kinds: the preview,
+// F-511's sanitising, in the browser only (DOMPurify needs a real DOM). Two kinds: the preview,
 // where a picture from anywhere but the text itself loses its address before it reaches the page
 // (so nothing is ever fetched) and becomes its alt text; and the output (Copy HTML, the .html page,
 // the mail copy), which keeps every picture as written: that's the user's document, opened later.

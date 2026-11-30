@@ -1,4 +1,4 @@
-// F-205 Stamp a PDF, with letter.pdf (3 pages saying "Letter 1" …, the last turned 90°). Each output
+// F-405 Stamp a PDF, with letter.pdf (3 pages saying "Letter 1" …, the last turned 90°). Each output
 // is read back with pdf.js in node: where every number, stamp and line stands on the page as shown,
 // at what angle, and that the pages' own text is still there.
 

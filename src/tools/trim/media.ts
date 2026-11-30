@@ -1,4 +1,4 @@
-// The browser's side of the Video shelf (F-701, F-702, F-703), on Mediabunny and WebCodecs: a video
+// The browser's side of the Video shelf (F-201, F-202, F-203), on Mediabunny and WebCodecs: a video
 // opened and read (its length, size, codecs, frame rate, key frames), a strip of small frames for
 // the edges, the encoders this browser has, and a conversion run with progress that stops when the
 // tool no longer wants its result. The file is read from where it is (BlobSource): never copied

@@ -1,4 +1,4 @@
-// F-302's plate: ragged lines with a double space (thin), the arrow, the same lines flush on the margin and single-spaced (bold).
+// F-502's plate: ragged lines with a double space (thin), the arrow, the same lines flush on the margin and single-spaced (bold).
 import { c, o, cl, dl, ah, head, leader, say, DIM_AT, type Figure } from '../../lib/plate.ts';
 
 // Each line as it came (its start, its words and the gap between them), and the same words cleaned.

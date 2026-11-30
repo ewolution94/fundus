@@ -1,4 +1,4 @@
-// Writes table.ts, F-309's emoji, from Emojibase (emojibase-data, MIT; its names and keywords are
+// Writes table.ts, F-509's emoji, from Emojibase (emojibase-data, MIT; its names and keywords are
 // Unicode CLDR's annotations, Unicode License v3), in Emojibase's order: the emoji, its group, the
 // Emoji version it came with, the English and German name, GitHub's shortcodes, the keywords of both
 // languages and its emoticons (for search), and its five skin tones when it has them. The skin-tone
@@ -28,7 +28,7 @@ const rows = en
     return [e.emoji, e.group, e.version, e.label, d?.label ?? e.label, codes.join(' '), terms.join('|'), tones.every(Boolean) ? tones.join(' ') : ''];
   });
 
-const out = `// F-309's emoji, written by make-table.mjs from emojibase-data ${version} (MIT; names and keywords from
+const out = `// F-509's emoji, written by make-table.mjs from emojibase-data ${version} (MIT; names and keywords from
 // Unicode CLDR, Unicode License v3). Don't edit by hand: run node src/tools/emoji/make-table.mjs.
 // [emoji, group, Emoji version, English name, German name, GitHub shortcodes, keywords and emoticons
 // of both languages joined by |, the five skin tones joined by spaces or '']

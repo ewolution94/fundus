@@ -1,4 +1,4 @@
-// F-503 Convert units: real conversions on the receipt, a unit typed after the number, the kitchen
+// F-603 Convert units: real conversions on the receipt, a unit typed after the number, the kitchen
 // per ingredient, the Units setting from inside the tool, Copy, a number from the home.
 
 const val = (text, label) => text(`.line:has(.lab:text-is("${label}")) .val`);

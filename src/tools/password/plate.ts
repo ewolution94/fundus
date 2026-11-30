@@ -1,4 +1,4 @@
-// F-402's plate: a field whose dots turn into twenty characters, a strength bar.
+// F-702's plate: a field whose dots turn into twenty characters, a strength bar.
 import { o, f, txt, g, rrect, circ, dimH, say, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = (lang) => {

@@ -1,4 +1,4 @@
-// F-605's plate: a metronome, its pendulum out to one side and the swing it makes, beside a tuning fork.
+// F-305's plate: a metronome, its pendulum out to one side and the swing it makes, beside a tuning fork.
 import { c, h, o, f, cl, r2, rect, circ, leader, type Figure } from '../../lib/plate.ts';
 
 const P = { x: 52, y: 90 };

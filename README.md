@@ -4,7 +4,7 @@ Everyday tools that run on your device: photos, PDFs, text, numbers, time, audio
 leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 
 - **A parts index.** Sixty-two tools in eight shelves, each with an article number whose hundreds are
-  its shelf (F-102 Shrink a photo, F-502 Percent & VAT), what it takes and what it gives. A developer
+  its shelf (F-102 Shrink a photo, F-602 Percent & VAT), what it takes and what it gives. A developer
   shelf of eighteen more (900) waits behind a switch in Settings.
 - **Drop anything on the home.** A photo, a PDF, a video, a sound, a MIDI file, a table, a database, a text, a link or a number,
   dropped, pasted or picked: the tools that take it come first, each with its reason ("It's a HEIC: make it a JPG",
@@ -34,12 +34,12 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 | No. | Tool | Shelf |
 |---|---|---|
 | F-101–113 | Convert photos, Shrink a photo, Resize & crop, Remove location, Blur parts, Photos to PDF, Make icons, Meme maker, Screenshot frame, Carousel slicer, Remove background, Text from a photo, Upscale a photo | Photo |
-| F-201–207 | Arrange a PDF, Sign a PDF, PDF to photos, Redact a PDF, Stamp a PDF, Booklet, Shrink a PDF | PDF |
-| F-301–311 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker, Clean before a chatbot, Markdown | Text |
-| F-401–404 | Make a QR code, Make a password, Colours, Coin, dice, pick one | From scratch |
-| F-501–511 | Dates & weeks, Percent & VAT, Convert units, Time zones, Split a bill, Timers, Amount in words, Life in numbers, Flip clock, Bridge days, Sun & moon | Numbers & time |
-| F-601–606 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise | Audio |
-| F-701–703 | Trim a video, Shrink a video, Video to GIF | Video |
+| F-401–207 | Arrange a PDF, Sign a PDF, PDF to photos, Redact a PDF, Stamp a PDF, Booklet, Shrink a PDF | PDF |
+| F-501–311 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker, Clean before a chatbot, Markdown | Text |
+| F-701–404 | Make a QR code, Make a password, Colours, Coin, dice, pick one | From scratch |
+| F-601–511 | Dates & weeks, Percent & VAT, Convert units, Time zones, Split a bill, Timers, Amount in words, Life in numbers, Flip clock, Bridge days, Sun & moon | Numbers & time |
+| F-301–606 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise | Audio |
+| F-201–703 | Trim a video, Shrink a video, Video to GIF | Video |
 | F-801–806 | Test a used device, Ruler, Spirit level, Ring light, Mirror, Reaction time | This device |
 | F-901–918 | Format JSON, Base64, Encode URLs, Timestamps, UUIDs, Hashes, JWTs, Regex, CSV ↔ JSON, YAML ↔ JSON, Number bases, Easing curves, Shadows, Open a database, Optimise an SVG, Colour scale, This browser, Test data | Developer (off by default) |
 

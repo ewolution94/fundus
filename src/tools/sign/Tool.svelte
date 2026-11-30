@@ -1,5 +1,5 @@
 <!--
-  F-202 Sign a PDF: make a signature (drawn on the pad, or a typed name in a handwriting face), put
+  F-402 Sign a PDF: make a signature (drawn on the pad, or a typed name in a handwriting face), put
   it on the pages (dragged into place, the corner resizes it), with the date and the name as text if
   wanted, as often as needed. Save writes them into the PDF with pdf-lib, everything else untouched;
   the signed file is ready before Save is tapped. Only the signature's picture can be kept, and only

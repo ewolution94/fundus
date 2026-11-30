@@ -1,7 +1,7 @@
 // The metronome's timing, without the sound: a lookahead scheduler's arithmetic (a timer every 25 ms
 // asks for every click due in the next 100 ms, each placed on the audio clock), the bar, the accent and
 // the subdivisions, tap tempo, and the tempo's Italian name. Plain TypeScript, tested in node. Tap
-// tempo (F-607) reads its taps here too: more of them, the odd one left out, and how sure it is.
+// tempo (F-307) reads its taps here too: more of them, the odd one left out, and how sure it is.
 
 export const MIN_BPM = 30;
 export const MAX_BPM = 300;

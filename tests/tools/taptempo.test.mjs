@@ -1,4 +1,4 @@
-// F-607 Tap tempo: what the taps say (tuner/metronome.ts, shared with F-605's own Tap): the tempo from
+// F-307 Tap tempo: what the taps say (tuner/metronome.ts, shared with F-305's own Tap): the tempo from
 // the last eight gaps, a missed or doubled tap left out, how sure the average is, how steady the taps.
 
 import { test } from 'node:test';

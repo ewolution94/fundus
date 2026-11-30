@@ -1,4 +1,4 @@
-// F-510's plate: a week's row of days, the holiday circled, the one day of leave filled, the arch
+// F-610's plate: a week's row of days, the holiday circled, the one day of leave filled, the arch
 // from the holiday over it to the weekend, and the days off it spans.
 import { c, h, o, f, rect, circ, leader, dimH, say, type Figure } from '../../lib/plate.ts';
 

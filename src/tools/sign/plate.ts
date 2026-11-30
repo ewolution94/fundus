@@ -1,4 +1,4 @@
-// F-202's plate: a page, its lines, a signature that writes itself on the line.
+// F-402's plate: a page, its lines, a signature that writes itself on the line.
 import { c, o, f, dl, txt, circ, say, DIM_AT, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = (lang) =>

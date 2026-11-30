@@ -1,4 +1,4 @@
-// F-703 Video to GIF, with the Video shelf's samples (tests/fixtures/make-video.mjs). Every GIF is
+// F-203 Video to GIF, with the Video shelf's samples (tests/fixtures/make-video.mjs). Every GIF is
 // read back block by block: its size, how many frames, each frame's delay, and the loop for ever;
 // every looping MP4 with Mediabunny in Node (probe() from trim's tests).
 

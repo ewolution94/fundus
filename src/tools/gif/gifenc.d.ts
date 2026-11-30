@@ -1,4 +1,4 @@
-// gifenc ships without types: the part F-703 uses (its README's API).
+// gifenc ships without types: the part F-203 uses (its README's API).
 
 declare module 'gifenc' {
   export type Palette = number[][];

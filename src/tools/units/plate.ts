@@ -1,4 +1,4 @@
-// F-503's plate: a rule with a centimetre scale above and an inch scale below, one inch dimensioned on both.
+// F-603's plate: a rule with a centimetre scale above and an inch scale below, one inch dimensioned on both.
 import { c, o, rrect, r2, dimH, say, type Figure } from '../../lib/plate.ts';
 
 const X0 = 18;

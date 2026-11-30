@@ -1,4 +1,4 @@
-// F-702 Shrink a video in the browser: the video encoded again as an MP4 (H.264 and AAC where the
+// F-202 Shrink a video in the browser: the video encoded again as an MP4 (H.264 and AAC where the
 // browser has them) at the bitrate and size the plan names, and once more a little lower when the
 // first comes out over the target (and a little smaller, when the encoder has a floor: Safari's
 // ignores a bitrate under about 470 kb/s at 480p, constant or variable).

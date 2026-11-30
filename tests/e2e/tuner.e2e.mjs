@@ -1,4 +1,4 @@
-// F-605 Tuner & metronome. Chromium hears its fake microphone's beep: the tuner starts with the
+// F-305 Tuner & metronome. Chromium hears its fake microphone's beep: the tuner starts with the
 // browser's processing off and shows a note, and the microphone stops with Stop, when the page hides
 // and when the tool closes. WebKit has no microphone headless: it says so. The instruments' strings,
 // A4, German names; the metronome's clicks read off the audio graph (their times on the audio clock,
@@ -215,7 +215,7 @@ export default {
     });
     await page.getByRole('button', { name: 'Metronome at this tempo' }).click();
     await page.waitForSelector('main[data-ready][data-tool="tuner"]');
-    await sees('From F-607 Tap tempo');
+    await sees('From F-307 Tap tempo');
     assert.equal(await page.getByLabel('Beats per minute', { exact: true }).inputValue(), '80');
     await page.waitForTimeout(200);
     const head = await page.locator('#tu-metronome').boundingBox();

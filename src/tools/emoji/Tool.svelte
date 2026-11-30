@@ -1,5 +1,5 @@
 <!--
-  F-309 Emoji picker: every emoji in Unicode's groups, found by a word in either language, a
+  F-509 Emoji picker: every emoji in Unicode's groups, found by a word in either language, a
   :shortcode:, a code point or the emoji itself (emoji.ts). A tap copies it at once and adds it to the
   line, to copy several together; the chosen one shows its names and its codes. Kept: the skin tone
   and the last ones picked (options, not content). The line is never kept: from its second emoji on,

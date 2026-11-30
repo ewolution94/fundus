@@ -1,4 +1,4 @@
-// F-507's plate: an amount in figures, the same written out on the line, its Roman numeral called out.
+// F-607's plate: an amount in figures, the same written out on the line, its Roman numeral called out.
 import { c, o, leader, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = () =>

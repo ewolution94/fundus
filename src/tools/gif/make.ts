@@ -1,4 +1,4 @@
-// F-703 Video to GIF in the browser: the stretch's frames drawn at the result's size (cropped to a
+// F-203 Video to GIF in the browser: the stretch's frames drawn at the result's size (cropped to a
 // centred square if asked) and written as a GIF (gifenc: a palette of its own for each frame) or as
 // a looping MP4 (H.264, no sound). One frame at a time, with a turn for the page between frames, so
 // it never freezes; it stops between frames when the result is no longer wanted.

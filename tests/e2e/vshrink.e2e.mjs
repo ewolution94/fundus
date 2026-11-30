@@ -1,4 +1,4 @@
-// F-702 Shrink a video, with the Video shelf's samples (tests/fixtures/make-video.mjs). They're
+// F-202 Shrink a video, with the Video shelf's samples (tests/fixtures/make-video.mjs). They're
 // small (under 5 MB), so the tests name their own targets of a megabyte or two. Every saved file is
 // read back with Mediabunny in Node (probe() from trim's tests): an MP4 with H.264 and AAC, the
 // size it was made at, as long as the original, and under the target.

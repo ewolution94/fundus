@@ -189,7 +189,7 @@ export default {
     await drawer(page, 'count').click();
     await page.waitForSelector('main[data-ready]');
     await page.locator('.specimen svg text').first().waitFor({ state: 'attached' });
-    assert.match(await page.locator('.specimen .no').innerText(), /^Abb\. 301$/i);
+    assert.match(await page.locator('.specimen .no').innerText(), /^Abb\. 501$/i);
     assert.match(await page.locator('.specimen svg').innerHTML(), /8 WÖRTER/);
   },
 };

@@ -1,4 +1,4 @@
-// F-401's plate: the three finders drawn, the modules filling in around them. A real code for
+// F-701's plate: the three finders drawn, the modules filling in around them. A real code for
 // fundus.ewolution.cloud.
 import { encode } from 'uqr';
 import { o, f, rect, dimH, r2, type Figure } from '../../lib/plate.ts';

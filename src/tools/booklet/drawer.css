@@ -1,4 +1,4 @@
-/* F-206 Booklet: the right-hand page turns over onto the left, and the next one is there under it. */
+/* F-406 Booklet: the right-hand page turns over onto the left, and the next one is there under it. */
 .drawers .t:has(.booklet-a) { --d: 1.4s; }
 .drawers .booklet-a { transform-origin: 24px 24px; }
 .drawers .play .booklet-a { animation-name: drawer-booklet-a; }

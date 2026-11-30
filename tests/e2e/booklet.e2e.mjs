@@ -1,4 +1,4 @@
-// F-206 Booklet, with pdf4-six.pdf (six pages saying "Page 1" … "Page 6", the fourth turned 90°), the
+// F-406 Booklet, with pdf4-six.pdf (six pages saying "Page 1" … "Page 6", the fourth turned 90°), the
 // 40-page sample PDF to photos' tests make, and the samples that fail. Each output is read back in
 // node: its sheets' sizes with pdf-lib, and with pdf.js which page's text stands where on each side.
 

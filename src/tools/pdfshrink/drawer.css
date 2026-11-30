@@ -1,4 +1,4 @@
-/* F-207 Shrink a PDF: the arrows press in from both sides, the page gives a little, and springs back. */
+/* F-407 Shrink a PDF: the arrows press in from both sides, the page gives a little, and springs back. */
 .drawers .t:has(.pdfshrink-a) { --d: 1.2s; }
 .drawers .pdfshrink-a { transform-origin: 24px 24px; }
 .drawers .play .pdfshrink-a { animation-name: drawer-pdfshrink-a; }

@@ -1,4 +1,4 @@
-// F-508 Life in numbers, in Berlin's time (a zone with clock changes): counts across the changes
+// F-608 Life in numbers, in Berlin's time (a zone with clock changes): counts across the changes
 // and leap years, 29 February, the round numbers in order, the planets, the weeks lived, the poster
 // and the PNG's 300 dpi.
 

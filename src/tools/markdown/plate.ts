@@ -1,4 +1,4 @@
-// F-311's plate: the Markdown on the left (a hash, list dashes, lines), the same text formatted on
+// F-511's plate: the Markdown on the left (a hash, list dashes, lines), the same text formatted on
 // the right (a bold heading, bullets), arrows both ways between them.
 import { c, o, f, dl, ah, head, rect, rrect, circ, txt, say, TXT_AT, type Figure } from '../../lib/plate.ts';
 

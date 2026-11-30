@@ -1,4 +1,4 @@
-// F-606's plate: three noises' spectra over the octaves, white level, pink falling 3 dB an octave,
+// F-306's plate: three noises' spectra over the octaves, white level, pink falling 3 dB an octave,
 // brown 6, and the octave they're measured in.
 import { c, o, r2, dimH, txt, say, type Figure } from '../../lib/plate.ts';
 

@@ -1,4 +1,4 @@
-// F-305 CSV & Excel, with a German bank's export (bank.csv: Windows-1252, semicolons, decimal
+// F-505 CSV & Excel, with a German bank's export (bank.csv: Windows-1252, semicolons, decimal
 // commas, the postcode 01067, IBANs, "Miete; Oktober", CRLF), a shop's (shop.csv: UTF-8, commas, a
 // quoted line break) and an Excel file (sheet.xlsx). The saved files are read back: the .xlsx with
 // read-excel-file, the CSV byte for byte.

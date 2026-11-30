@@ -1,5 +1,5 @@
 <!--
-  F-506 Timers: several named timers at once and a stopwatch with laps. Every time shown comes
+  F-606 Timers: several named timers at once and a stopwatch with laps. Every time shown comes
   from timestamps (when a timer ends, when the stopwatch started), so a background tab or a
   reload loses nothing: running timers and the stopwatch are kept with their end and start times.
   While something runs the screen stays on (Wake Lock), the tab's title shows the nearest timer,

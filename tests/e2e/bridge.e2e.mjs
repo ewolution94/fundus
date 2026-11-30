@@ -1,4 +1,4 @@
-// F-510 Bridge days: the year from July on, a state's holidays, one list of breaks best first with
+// F-610 Bridge days: the year from July on, a state's holidays, one list of breaks best first with
 // the plan ticked, ticks that change the plan (and the line on top, Copy and the .ics with it), a
 // break that overlaps a ticked one stepping aside, the year and the holidays in folds, part-time
 // and a partial holiday, the shared week setting, German words, a phone.

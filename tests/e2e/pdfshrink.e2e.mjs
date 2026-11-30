@@ -1,4 +1,4 @@
-// F-207 Shrink a PDF, with the pdf4 samples: pdf4-photos.pdf (a 3840 px JPEG drawn 240 pt wide, one
+// F-407 Shrink a PDF, with the pdf4 samples: pdf4-photos.pdf (a 3840 px JPEG drawn 240 pt wide, one
 // across the page, a grey one, and a 16-bit picture to leave alone), pdf4-png.pdf (Flate pictures:
 // pdf-lib's embedPng, one with a soft mask, one behind PNG's Up predictor), pdf4-deep.pdf (a photo
 // beside a 16-bit scan of about 960 KB nothing can shrink) and pdf4-text.pdf (no pictures at all).

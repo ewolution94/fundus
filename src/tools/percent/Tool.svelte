@@ -1,5 +1,5 @@
 <!--
-  F-502 Percent & VAT: three everyday sums. Type, and the answer follows on a receipt, each line
+  F-602 Percent & VAT: three everyday sums. Type, and the answer follows on a receipt, each line
   with its own Copy. Numbers are read leniently (parseNumber) and shown with the Decimal mark setting.
 -->
 <script lang="ts">

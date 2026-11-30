@@ -1,5 +1,5 @@
 <!--
-  F-606 Noise. White, pink and brown noise and rain, made on this device: a seeded generator renders
+  F-306 Noise. White, pink and brown noise and rain, made on this device: a seeded generator renders
   a long loop in a worker (its seam an equal-power crossfade, so it comes round without a click,
   every sound at the same loudness), and Web Audio plays it on repeat. Nothing plays until a tap;
   another sound crossfades in; the volume is remembered; a sleep timer fades the last 30 seconds out

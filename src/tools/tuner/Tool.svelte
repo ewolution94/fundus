@@ -1,12 +1,12 @@
 <!--
-  F-605 Tuner & metronome. The tuner listens to the microphone (no echo cancelling, noise suppression
+  F-305 Tuner & metronome. The tuner listens to the microphone (no echo cancelling, noise suppression
   or gain control, so the note arrives as played), finds its pitch with YIN and shows the note, its
   octave and a cents needle (±5 is in tune), chromatic or against a guitar's, bass's, ukulele's or
   violin's strings, with A4 anywhere from 415 to 466 Hz and German names (H, B) on a switch. The
   microphone stops when the tool closes or the page hides; nothing is recorded. Beside it a
   metronome: Web Audio clicks placed 100 ms ahead by a 25 ms timer, 30–300 BPM, 1–12 beats a bar,
   the accent on one, up to four clicks a beat, tap tempo; Space starts and stops it, T taps. A tempo
-  handed over (Tap tempo's, F-607, or a number another tool gives) sets the metronome.
+  handed over (Tap tempo's, F-307, or a number another tool gives) sets the metronome.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

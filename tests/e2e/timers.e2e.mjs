@@ -1,4 +1,4 @@
-// F-506 Timers: on Playwright's clock, so minutes pass in a moment. A preset counting down from its
+// F-606 Timers: on Playwright's clock, so minutes pass in a moment. A preset counting down from its
 // end time, paused and resumed, ringing at zero (the beeps counted, the words said, the tab's
 // title); typed lengths; a reload in the middle; the stopwatch with laps; German.
 
@@ -243,7 +243,8 @@ export default {
       data.setData('text/plain', '1:30');
       document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
     });
-    await page.getByRole('link', { name: /Timer/ }).first().click();
+    // By its address: Noise's line names a sleep timer too, and comes first on the home since 2026-11-30.
+    await page.locator('a.row[href="/timers"]').first().click();
     await page.waitForSelector('main[data-ready]');
     await noon(page);
     const field = page.getByLabel('Minuten, oder m:ss', { exact: true });

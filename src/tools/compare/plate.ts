@@ -1,4 +1,4 @@
-// F-303's plate: the two versions side by side, a word struck through on the left, the new word under the highlighter on the right.
+// F-503's plate: the two versions side by side, a word struck through on the left, the new word under the highlighter on the right.
 import { c, h, o, rrect, r2, leader, say, type Figure } from '../../lib/plate.ts';
 
 /** Hatching at 45° inside a box: the highlighter, in ink. */

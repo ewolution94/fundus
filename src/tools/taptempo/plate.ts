@@ -1,4 +1,4 @@
-// F-607's plate: a finger on the tap pad (its beats lit along the front), then the time line under
+// F-307's plate: a finger on the tap pad (its beats lit along the front), then the time line under
 // it: the taps, the milliseconds between two, and the tempo they make.
 import { o, c, f, circ, dimH, leader, txt, say, type Figure } from '../../lib/plate.ts';
 

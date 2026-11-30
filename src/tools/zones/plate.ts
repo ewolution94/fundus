@@ -1,4 +1,4 @@
-// F-504's plate: a globe with its meridians, a clock in front of it, the working hours on its dial.
+// F-604's plate: a globe with its meridians, a clock in front of it, the working hours on its dial.
 import { c, o, f, dl, ah, circ, ell, head, r2, leader, type Figure } from '../../lib/plate.ts';
 
 const G = { x: 52, y: 50, r: 34 };

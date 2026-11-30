@@ -1,4 +1,4 @@
-// F-703's plate: the frames a GIF is made of, stacked, the front one with a ball caught mid-hop (its
+// F-203's plate: the frames a GIF is made of, stacked, the front one with a ball caught mid-hop (its
 // earlier places in phantom); the loop it plays on, its width and its frames a second.
 import { c, h, o, f, rect, circ, head, txt, dimH, TXT_AT, type Figure } from '../../lib/plate.ts';
 

@@ -1,4 +1,4 @@
-// F-602 Hearing test on Playwright's clock (the readout follows the page's clock; the sound plays on
+// F-302 Hearing test on Playwright's clock (the readout follows the page's clock; the sound plays on
 // the audio clock, which a headless browser runs without a device, so nothing is heard): the
 // readout climbs, Gone records where it was, three runs give the median, a run that reaches the top,
 // Space, the tone generator's Play and Stop, presets, the slider, the gain's ceiling, a phone.

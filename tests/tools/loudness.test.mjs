@@ -1,4 +1,4 @@
-// F-604 Loudness: EBU Tech 3341's loudness cases and Tech 3342's range cases on signals made here,
+// F-304 Loudness: EBU Tech 3341's loudness cases and Tech 3342's range cases on signals made here,
 // the K-weighting at 48 kHz and at other rates, the true peak against sines whose crest falls
 // between samples, the gain that stops at the ceiling, and the WAV it writes.
 

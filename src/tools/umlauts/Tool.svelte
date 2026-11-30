@@ -1,5 +1,5 @@
 <!--
-  F-304 Fix umlauts. Repair: UTF-8 read as Windows-1252 ("GrÃ¼ÃŸe" → "Grüße", "â€ž" → „), text
+  F-504 Fix umlauts. Repair: UTF-8 read as Windows-1252 ("GrÃ¼ÃŸe" → "Grüße", "â€ž" → „), text
   broken twice, and a file saved in the old Windows encoding (read as such when its bytes aren't
   UTF-8). Spell out: ä → ae, ß → ss, é → e, and file names if wanted. The places that changed are
   marked in the result; Copy, and Save as a UTF-8 .txt. The mode is kept; the text never is.

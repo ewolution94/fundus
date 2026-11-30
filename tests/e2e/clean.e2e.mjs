@@ -1,4 +1,4 @@
-// F-302 Clean up text: a dropped .txt through the steps, the line saying what changed, the saved
+// F-502 Clean up text: a dropped .txt through the steps, the line saying what changed, the saved
 // .txt's bytes, case, duplicates and sorting, Copy, the remembered steps, the clutter a photo's text
 // brings (the invitation the user read with Text from a photo), long words and names on a phone.
 

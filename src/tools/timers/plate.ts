@@ -1,4 +1,4 @@
-// F-506's plate: a stopwatch, its hand swept on from twelve, the longest timer called out.
+// F-606's plate: a stopwatch, its hand swept on from twelve, the longest timer called out.
 import { c, h, o, f, dl, ah, circ, rrect, head, r2, leader, type Figure } from '../../lib/plate.ts';
 
 const W = { x: 48, y: 66, r: 33 };

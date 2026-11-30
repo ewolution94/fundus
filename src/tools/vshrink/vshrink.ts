@@ -1,4 +1,4 @@
-// F-702 Shrink a video's arithmetic: what a target size leaves a second for the picture once the
+// F-202 Shrink a video's arithmetic: what a target size leaves a second for the picture once the
 // sound has its share, the height that bitrate looks good at, the size it's made, and whether the
 // target can be reached at all for that length. Plain TypeScript with erasable types and no DOM.
 

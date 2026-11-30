@@ -1,4 +1,4 @@
-/* F-607 Tap tempo: the finger lifts and taps the pad twice, on the beat, a flash at each tap. */
+/* F-307 Tap tempo: the finger lifts and taps the pad twice, on the beat, a flash at each tap. */
 .drawers .t:has(.taptempo-f) { --d: 1.2s; }
 .drawers .play .taptempo-f { animation-name: drawer-taptempo-f; }
 .drawers .play .taptempo-b { animation-name: drawer-taptempo-b; }

@@ -1,5 +1,5 @@
 <!--
-  F-402 Make a password: strong (length, character sets, no look-alikes) or memorable (words from
+  F-702 Make a password: strong (length, character sets, no look-alikes) or memorable (words from
   EFF's English list or dys2p's German one, picked by the shared Password words setting). Drawn from
   crypto.getRandomValues without bias (password.ts); entropy in bits with a plain strength line. The
   options are kept; a password never is.

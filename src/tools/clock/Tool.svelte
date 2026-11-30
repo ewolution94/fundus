@@ -1,5 +1,5 @@
 <!--
-  F-509 Flip clock: a split-flap clock, or a countdown to a date and time, in a dark frame on the
+  F-609 Flip clock: a split-flap clock, or a countdown to a date and time, in a dark frame on the
   page; Full screen puts the same frame over the whole window (and the screen, where the browser
   allows it), with the screen kept on and the clock moved by a few pixels every minute so an OLED
   screen doesn't keep its picture. It ticks on whole seconds, reading the time each tick. The

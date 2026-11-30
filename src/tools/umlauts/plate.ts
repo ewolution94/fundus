@@ -1,4 +1,4 @@
-// F-304's plate: the ü's two UTF-8 bytes, what Windows-1252 makes of them, and the dots dropping back onto the u.
+// F-504's plate: the ü's two UTF-8 bytes, what Windows-1252 makes of them, and the dots dropping back onto the u.
 import { c, o, f, dl, ah, txt, g, rect, circ, head, dimH, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = () =>

@@ -1,4 +1,4 @@
-// F-306 Fancy text: a typed text in all sixteen styles, Copy on a row, umlauts kept on their
+// F-506 Fancy text: a typed text in all sixteen styles, Copy on a row, umlauts kept on their
 // letters, a fancy text from the home made plain again (and restyled from it), nothing stored, and a
 // long text that wraps on a phone.
 

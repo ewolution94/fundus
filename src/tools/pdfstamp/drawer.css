@@ -1,4 +1,4 @@
-/* F-205 Stamp a PDF: the stamp lifts off the page and comes down on it again. */
+/* F-405 Stamp a PDF: the stamp lifts off the page and comes down on it again. */
 .drawers .t:has(.pdfstamp-a) { --d: 1.1s; }
 .drawers .pdfstamp-a { transform-origin: 24px 26px; }
 .drawers .play .pdfstamp-a { animation-name: drawer-pdfstamp-a; }

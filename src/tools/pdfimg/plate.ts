@@ -1,4 +1,4 @@
-// F-203's plate: a page, an arrow, its pages fanned out as photo cards at the resolution they're made.
+// F-403's plate: a page, an arrow, its pages fanned out as photo cards at the resolution they're made.
 import { c, o, dl, ah, rect, head, scene, dimH, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = () => {

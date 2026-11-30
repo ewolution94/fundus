@@ -1,4 +1,4 @@
-// Turndown ships no types; the parts F-311 uses.
+// Turndown ships no types; the parts F-511 uses.
 declare module 'turndown' {
   interface Options {
     headingStyle?: 'setext' | 'atx';

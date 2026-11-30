@@ -1,5 +1,5 @@
 <!--
-  F-207 Shrink a PDF: the photos inside scaled down to a resolution where they're drawn sharper than
+  F-407 Shrink a PDF: the photos inside scaled down to a resolution where they're drawn sharper than
   that, and saved again as JPEG at a quality; or, "To a size", the sharpest of a row of steps that
   lands under a size. Text, fonts, drawings and the rest stay as they are (write.ts). Pictures it can't
   write again (CMYK, palettes, 16 bits, JBIG2, JPEG 2000) are counted, not touched. A file that

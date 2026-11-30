@@ -1,4 +1,4 @@
-// F-404 Coin, dice, pick one: with reduced motion (results at once) the coin and its tally, dice
+// F-704 Coin, dice, pick one: with reduced motion (results at once) the coin and its tally, dice
 // adding up, a pick, teams, the last draws; with motion the flip and the tumble still land on the
 // result; a list from the home; the options kept, the list not; German; a phone.
 

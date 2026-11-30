@@ -1,4 +1,4 @@
-// F-702's plate: the video's frame in phantom, projection lines down to the smaller frame it's
+// F-202's plate: the video's frame in phantom, projection lines down to the smaller frame it's
 // encoded at (its picture, its timeline), the size it's under below.
 import { c, h, o, f, ah, rect, circ, head, r2, dimH, type Figure } from '../../lib/plate.ts';
 

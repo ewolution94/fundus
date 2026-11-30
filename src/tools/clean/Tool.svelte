@@ -1,5 +1,5 @@
 <!--
-  F-302 Clean up text: steps switched on, applied top to bottom in a fixed order (clean.ts), the
+  F-502 Clean up text: steps switched on, applied top to bottom in a fixed order (clean.ts), the
   result with Copy and Save as .txt, and a line saying what changed. The steps are kept; the text
   is not. Text handed on from Text from a photo comes with Remove clutter on, for that visit only.
 -->

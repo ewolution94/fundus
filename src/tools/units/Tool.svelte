@@ -1,5 +1,5 @@
 <!--
-  F-503 Convert units: one value and its unit in, every unit of that kind out on a receipt, the
+  F-603 Convert units: one value and its unit in, every unit of that kind out on a receipt, the
   Units setting's system first. The kitchen turns cups and spoons into grams per ingredient. A unit
   typed after the number ("5 km", "350 °F") picks the unit, and the kind.
 -->

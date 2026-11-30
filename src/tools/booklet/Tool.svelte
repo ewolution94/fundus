@@ -1,5 +1,5 @@
 <!--
-  F-206 Booklet: a PDF's pages put on sheets for printing. A booklet (saddle stitch: padded with
+  F-406 Booklet: a PDF's pages put on sheets for printing. A booklet (saddle stitch: padded with
   blanks to a multiple of four, two to a side of a landscape sheet, printed on both sides and flipped
   on the short edge, folded and stapled), or 2 or 4 to a sheet in reading order. A4 or Letter (the
   shared Page size). Every page goes in as itself (pdf-lib embeds it, its text stays text). The sheets

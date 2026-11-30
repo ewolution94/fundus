@@ -1,4 +1,4 @@
-// F-602's plate: an ear, a tone rising from 2 kHz towards the top a device can play.
+// F-302's plate: an ear, a tone rising from 2 kHz towards the top a device can play.
 import { c, o, r2, dimH, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = () => {

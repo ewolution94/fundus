@@ -1,4 +1,4 @@
-// F-601's plate: a sound's waveform, the two trim edges, the part kept bold and what it's saved at.
+// F-301's plate: a sound's waveform, the two trim edges, the part kept bold and what it's saved at.
 import { c, cl, o, f, rect, r2, leader, type Figure } from '../../lib/plate.ts';
 
 // Half the height of each bar, left to right: a voice, louder in the middle.

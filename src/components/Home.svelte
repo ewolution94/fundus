@@ -1,7 +1,8 @@
 <!--
   The home, the parts index. Three layers (plans/fundus.md):
-  1. What you have: the register of chips (Photo, PDF, Text, From scratch, Numbers & time, and
-     Developer with its switch on). A strip on a phone, a column on a computer.
+  1. What you have: the register of chips (Photo, Video, Audio, PDF, Text, Numbers & time, From
+     scratch, This device, and Developer with its switch on; the order since 2026-11-30, the user's: the
+     media first, Video beside Photo). A strip on a phone, a column on a computer.
   2. Detection: drop, paste or pick something anywhere on the page, and the tools that take it come
      first, each with its reason.
   3. Yours: pinned and recent tools on top.

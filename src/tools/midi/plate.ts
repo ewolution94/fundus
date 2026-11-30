@@ -1,4 +1,4 @@
-// F-603's plate: a piano roll over two bars, its octave of keys at the left, the notes drawn on in
+// F-303's plate: a piano roll over two bars, its octave of keys at the left, the notes drawn on in
 // the order they play, one bar dimensioned above and a note held to its length below.
 import { c, o, h, f, rect, txt, say, dimH, leader, r2, TXT_AT, type Figure } from '../../lib/plate.ts';
 

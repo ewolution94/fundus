@@ -1,4 +1,4 @@
-// Finding a tool by what people type: its number ("502", "F-502"), its name or a word in it, a
+// Finding a tool by what people type: its number ("502", "F-602"), its name or a word in it, a
 // synonym in either language ("verkleinern", "mwst"), or its description. Plain TypeScript with
 // erasable types, so the tests run it as it is.
 

@@ -1,4 +1,4 @@
-// F-304 Fix umlauts: the two sample files (UTF-8 with broken letters, and a Windows-1252 file),
+// F-504 Fix umlauts: the two sample files (UTF-8 with broken letters, and a Windows-1252 file),
 // saved as UTF-8 and checked byte for byte; text broken twice; Spell out with file names; Copy; the
 // kept mode; text from the home.
 

@@ -1,4 +1,4 @@
-// F-701 Trim a video, with the Video shelf's samples (tests/fixtures/make-video.mjs): video-hd.mp4
+// F-201 Trim a video, with the Video shelf's samples (tests/fixtures/make-video.mjs): video-hd.mp4
 // (10 s, 1280 × 720, 25 a second, H.264 with B-frames + AAC, key frames every 2 s), video-portrait.mov
 // (4 s, turned upright by its metadata), video-vp9.webm (6 s, VP9 + Opus, key frames every 2 s) and
 // video-silent.mp4 (no sound). Every saved file is read back with Mediabunny in Node: its container,

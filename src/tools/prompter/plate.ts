@@ -1,4 +1,4 @@
-// F-308's plate: a screen, the lines rising past the reading line, the speed.
+// F-508's plate: a screen, the lines rising past the reading line, the speed.
 import { c, h, o, f, dl, ah, txt, g, rect, head, say, DIM_AT, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = (lang) => {

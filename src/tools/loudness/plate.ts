@@ -1,4 +1,4 @@
-// F-604's plate: a track's short-term loudness over time, the target it's raised to, by how much.
+// F-304's plate: a track's short-term loudness over time, the target it's raised to, by how much.
 import { c, h, o, r2, dimV, leader, type Figure } from '../../lib/plate.ts';
 
 const [X0, X1, BASE, LEVEL, TARGET] = [18, 120, 96, 72, 44];

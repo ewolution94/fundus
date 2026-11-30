@@ -1,4 +1,4 @@
-// F-511 Sun & moon: Berlin's longest day against NOAA, the curve and the moon; Tromsø's midnight
+// F-611 Sun & moon: Berlin's longest day against NOAA, the curve and the moon; Tromsø's midnight
 // sun and polar night; typed coordinates with a guessed zone and the home time beside; a date
 // pasted on the home; German; the city kept, coordinates not. The place finder is Time zones' too.
 

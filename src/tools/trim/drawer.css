@@ -1,4 +1,4 @@
-/* F-701 Trim a video: the two edges slide out to the ends of the strip, then back in to the part kept. */
+/* F-201 Trim a video: the two edges slide out to the ends of the strip, then back in to the part kept. */
 .drawers .t:has(.trim-a) { --d: 1.2s; }
 .drawers .play .trim-a { animation-name: drawer-trim-a; }
 .drawers .play .trim-b { animation-name: drawer-trim-b; }

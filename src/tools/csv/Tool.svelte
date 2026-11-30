@@ -1,5 +1,5 @@
 <!--
-  F-305 CSV & Excel: a bank's or a shop's export opened properly (src/lib/csv.ts finds the
+  F-505 CSV & Excel: a bank's or a shop's export opened properly (src/lib/csv.ts finds the
   separator, the encoding and the decimal mark), its columns typed (csv.ts), and saved for Excel: an
   .xlsx with numbers as numbers, dates as dates and 01067 as text, or a CSV in the shape Excel reads
   (a semicolon and a decimal comma for German Excel, UTF-8 with a BOM, CRLF). An .xlsx goes the

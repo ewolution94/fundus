@@ -1,5 +1,5 @@
 <!--
-  F-510 Bridge days: a state and a year, the days of leave someone has (and the days they work),
+  F-610 Bridge days: a state and a year, the days of leave someone has (and the days they work),
   and back comes one list of breaks, best first (days off per leave day): the ones ticked are the
   plan. The planner ticks the best combination for the leave days; a tick or an untick changes it,
   and a break that overlaps a ticked one steps aside (shown, not tickable, with what it overlaps).

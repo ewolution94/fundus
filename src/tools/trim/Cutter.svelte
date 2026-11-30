@@ -1,5 +1,5 @@
 <!--
-  The Video shelf's preview and cut (F-701 Trim, F-703 Video to GIF): the video itself (from an
+  The Video shelf's preview and cut (F-201 Trim, F-203 Video to GIF): the video itself (from an
   object URL, playing inline), the strip of its frames with the two edges and the playhead, and the
   controls for both. The playhead is apart from the cut: a tap on the strip, a frame step or the
   arrow keys move it and the preview shows that frame; Play plays from it (and stops at the end edge

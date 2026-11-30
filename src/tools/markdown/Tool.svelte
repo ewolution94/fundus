@@ -1,5 +1,5 @@
 <!--
-  F-311 Markdown: one way, Markdown typed or opened beside its preview (side by side on a laptop,
+  F-511 Markdown: one way, Markdown typed or opened beside its preview (side by side on a laptop,
   tabs on a phone), copied formatted for a mail or Word, as HTML, or saved as .md or a standalone
   .html page; the other way, formatted text pasted (or HTML typed) as GitHub-flavoured Markdown.
   The preview fetches nothing: a picture from the web shows as its name. Which way and how to save

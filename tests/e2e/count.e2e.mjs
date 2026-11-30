@@ -1,4 +1,4 @@
-// F-301 Count words: live counts as you type, emoji and compounds, a dropped .txt, Copy, the home.
+// F-501 Count words: live counts as you type, emoji and compounds, a dropped .txt, Copy, the home.
 
 import { LANGS, NAME, TEXT, dropNamed, fits, language } from './text-long.mjs';
 

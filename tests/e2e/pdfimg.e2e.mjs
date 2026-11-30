@@ -1,4 +1,4 @@
-// F-203 PDF to photos, with letter.pdf (3 pages, the last turned 90°) and PDFs made here: a 40-page
+// F-403 PDF to photos, with letter.pdf (3 pages, the last turned 90°) and PDFs made here: a 40-page
 // one, one locked with a password, one locked against changes only, and a damaged one. The samples
 // are written into tests/fixtures/out/pdf-*.pdf and shared with Arrange's and Sign's tests.
 

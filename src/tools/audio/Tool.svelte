@@ -1,5 +1,5 @@
 <!--
-  F-601 Convert audio: voice memos, M4A, WAV, FLAC, OGG and the sound of a video to MP3 (LAME, in a
+  F-301 Convert audio: voice memos, M4A, WAV, FLAC, OGG and the sound of a video to MP3 (LAME, in a
   worker) or 16-bit WAV, at 44.1 kHz, mono kept mono. Many files at once; with one file in, a
   waveform to trim it on. Each file's length is read from its head first, so one longer than this
   device converts at once is refused before anything is decoded.

@@ -1,4 +1,4 @@
-// F-607 Tap tempo. Taps sent as pointerdowns with set time stamps read to the exact tempo (the tool
+// F-307 Tap tempo. Taps sent as pointerdowns with set time stamps read to the exact tempo (the tool
 // times the event, not the handler); a real mouse taps once per press, its click after it not again;
 // Space, Enter and letters tap, but Space on another button is that button's; a missed tap is left
 // out; two seconds without a tap start over; ½× and 2×; Copy; the tempo handed to the metronome;
@@ -155,14 +155,14 @@ export default {
     assert.deepEqual(kept, []);
   },
 
-  async 'Metronome at this tempo hands the BPM to F-605'({ page, open, assert, sees, base }) {
+  async 'Metronome at this tempo hands the BPM to F-305'({ page, open, assert, sees, base }) {
     await open('/tap-tempo');
     await beat(page, 9, 60000 / 96, WOBBLE);
     assert.equal(await big(page), '96');
     await page.getByRole('button', { name: 'Metronome at this tempo' }).click();
     await page.waitForURL(`${base}/tuner-and-metronome`);
     await page.waitForSelector('main[data-ready][data-tool="tuner"]');
-    await sees('From F-607 Tap tempo');
+    await sees('From F-307 Tap tempo');
     assert.equal(await page.getByLabel('Beats per minute', { exact: true }).inputValue(), '96');
     assert.equal(await page.locator('#tu-metronome em').innerText(), 'Andante');
   },

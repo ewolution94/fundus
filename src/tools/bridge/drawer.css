@@ -1,4 +1,4 @@
-/* F-510 Bridge days: the arch is drawn again from the holiday over the one day off to the weekend. */
+/* F-610 Bridge days: the arch is drawn again from the holiday over the one day off to the weekend. */
 .drawers .t:has(.bridge-a) { --d: 1.4s; }
 .drawers .bridge-f { transform-origin: 19px 30px; }
 .drawers .play .bridge-a { animation-name: drawer-bridge-a; }

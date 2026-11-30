@@ -1,4 +1,4 @@
-/* F-605 Tuner & metronome: the needle swings in from flat, overshoots and settles on in tune. */
+/* F-305 Tuner & metronome: the needle swings in from flat, overshoots and settles on in tune. */
 .drawers .tuner-n { transform-origin: 24px 36px; }
 .drawers .t:has(.tuner-n) { --d: 1.3s; }
 .drawers .play .tuner-n { animation-name: drawer-tuner-n; }

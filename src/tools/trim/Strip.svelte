@@ -1,5 +1,5 @@
 <!--
-  The Video shelf's strip (F-701 Trim, F-703 Video to GIF): the video's frames side by side under a
+  The Video shelf's strip (F-201 Trim, F-203 Video to GIF): the video's frames side by side under a
   lane with a time scale, the part kept framed in yellow between two edges, what goes behind a veil,
   and the playhead, a line across both with a grip in the lane.
 
@@ -11,7 +11,7 @@
 
   `onedge` follows every move of an edge, `oncommit` comes once that move ends (the result is made
   for it); `onseek` follows the playhead, with `done` once a drag ends (the preview then shows the
-  very frame). Wave.svelte (F-601) is the same control for a waveform.
+  very frame). Wave.svelte (F-301) is the same control for a waveform.
 -->
 <script lang="ts">
   import { words } from '../../lib/i18n.svelte.ts';

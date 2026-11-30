@@ -1,4 +1,4 @@
-// F-308 Teleprompter: on Playwright's clock (animation frames included), so the text moves exactly as
+// F-508 Teleprompter: on Playwright's clock (animation frames included), so the text moves exactly as
 // far as the time run. Start, the speed from the measured text, Space, the speed keys and their
 // readout, jumps, a drag while paused, Mirror and Flip, the countdown and the end, Esc; the options
 // kept and the text not; a text from the home; a .txt from the home or opened in the box (TextIn),

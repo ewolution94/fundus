@@ -1,4 +1,4 @@
-// F-502's plate: the sign as a part, its rings as callout balloons for the two VAT rates.
+// F-602's plate: the sign as a part, its rings as callout balloons for the two VAT rates.
 import { cl, o, txt, circ, r2, say, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = (lang) => {

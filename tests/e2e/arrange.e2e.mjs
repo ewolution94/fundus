@@ -1,4 +1,4 @@
-// F-201 Arrange a PDF, with letter.pdf (3 pages, the last turned 90°), annex.pdf (2 pages) and the
+// F-401 Arrange a PDF, with letter.pdf (3 pages, the last turned 90°), annex.pdf (2 pages) and the
 // samples PDF to photos' tests make. Every output is read back with pdf-lib: which page is where
 // (each sample page says its name, "Letter 2", in its content), its turn and its size.
 

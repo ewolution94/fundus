@@ -1,4 +1,4 @@
-// F-311 Markdown: the sample notes opened, the preview (GFM tables, task boxes, strikethrough, links
+// F-511 Markdown: the sample notes opened, the preview (GFM tables, task boxes, strikethrough, links
 // in a new tab, the web picture as its name and no request for it), Copy formatted and Copy HTML,
 // saved as .md and as a page; a Google Docs paste the other way, opened formatted again; the
 // phone's choice of Markdown or Preview; Markdown pasted on the home, and a file it refuses.

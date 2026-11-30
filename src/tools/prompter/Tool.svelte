@@ -1,5 +1,5 @@
 <!--
-  F-308 Teleprompter: a text, a speed in words a minute, and Start. The stage covers the window
+  F-508 Teleprompter: a text, a speed in words a minute, and Start. The stage covers the window
   (and the screen, where the browser allows it): the text large and dark, a reading line a third of
   the way down, the text moving up at the speed. It moves by a transform on an animation-frame clock
   that counts real time, so a slow frame never changes the speed; the speed in px/s comes from the

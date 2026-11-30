@@ -1,4 +1,4 @@
-// F-201's plate: three pages in a row, the last one turned a quarter about its centre lines.
+// F-401's plate: three pages in a row, the last one turned a quarter about its centre lines.
 import { c, h, o, cl, dl, ah, txt, head, DIM_AT, TXT_AT, type Figure } from '../../lib/plate.ts';
 
 /** A page 28 × 40 with its top left at (x, y): outline, folded corner, its lines. */

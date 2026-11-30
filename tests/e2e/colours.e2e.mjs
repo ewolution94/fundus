@@ -1,4 +1,4 @@
-// F-403 Colours: the picker and the field following each other (a drag, a finger, the keys, a hex
+// F-703 Colours: the picker and the field following each other (a drag, a finger, the keys, a hex
 // or a name typed), a typed colour in every code, a pick from a photo (tap and arrow keys) and the
 // photo large, the contrast against white, black or a typed colour, a colour from the home, nothing
 // kept, a phone in English and German.

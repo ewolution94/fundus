@@ -1,4 +1,4 @@
-// F-603's piano rolls on a canvas: the small one in each lane (the whole song across its width) and
+// F-303's piano rolls on a canvas: the small one in each lane (the whole song across its width) and
 // the big one under a lane (keys or drum names at the left, bars numbered, scrolled sideways). Ink
 // on the page's ground; notes sounding while it plays under the highlighter.
 

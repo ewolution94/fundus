@@ -1,5 +1,5 @@
 <!--
-  F-702 Shrink a video: to a size someone names ("under 25 MB for an e-mail"). The target leaves
+  F-202 Shrink a video: to a size someone names ("under 25 MB for an e-mail"). The target leaves
   so many bits a second for the picture once the sound has its 96 kb/s (none when it's left out);
   that bitrate picks the height (480p, 720p, 1080p) unless the person does. Encoded again as an
   H.264 and AAC MP4 that starts playing before it has fully loaded; once more a little lower if the

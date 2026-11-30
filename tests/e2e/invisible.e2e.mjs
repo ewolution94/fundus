@@ -1,4 +1,4 @@
-// F-307 Invisible characters: the sample file with five hidden characters and a look-alike letter
+// F-507 Invisible characters: the sample file with five hidden characters and a look-alike letter
 // (counted, listed, marked in place, cleaned to the exact text, copied), a pasted text with a
 // Cyrillic letter, no-break spaces and the kept switch, emoji left alone, text from the home.
 

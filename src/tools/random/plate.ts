@@ -1,4 +1,4 @@
-// F-404's plate: a die in oblique projection with its hidden edges, a coin flipping.
+// F-704's plate: a die in oblique projection with its hidden edges, a coin flipping.
 import { h, o, f, dl, ah, rect, circ, ell, head, dimH, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = () => {

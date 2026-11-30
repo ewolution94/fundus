@@ -1,4 +1,4 @@
-// F-505 Split a bill: shares to the cent, a tip on top or in the total, rounding up, items, who
+// F-605 Split a bill: shares to the cent, a tip on top or in the total, rounding up, items, who
 // paid what and who pays whom, the summary on the clipboard, German money, a number from the home.
 
 const val = (text, label) => text(`.line:has(.lab:text-is("${label}")) .val`);

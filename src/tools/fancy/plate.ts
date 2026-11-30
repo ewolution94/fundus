@@ -1,4 +1,4 @@
-// F-306's plate: a big A between its cap line and baseline, three of the sixteen styles beside it.
+// F-506's plate: a big A between its cap line and baseline, three of the sixteen styles beside it.
 import { c, o, circ, dimH, say, type Figure } from '../../lib/plate.ts';
 
 const figure: Figure = (lang) =>

@@ -1,5 +1,5 @@
 <!--
-  F-504 Time zones: the time in the places chosen, ticking each minute, and a time that suits
+  F-604 Time zones: the time in the places chosen, ticking each minute, and a time that suits
   both: pick a time at home and see it everywhere, with each place's day as a strip of 24 home
   hours, its working hours (9–17) filled and the hours everyone is at work marked. Home is the
   home time zone from Settings. The places chosen are kept.

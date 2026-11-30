@@ -1,10 +1,10 @@
 <!--
-  F-607 Tap tempo: tap along to a song on one big pad and its tempo shows big, a whole number, with
+  F-307 Tap tempo: tap along to a song on one big pad and its tempo shows big, a whole number, with
   the decimal and how sure it is in small. The pad answers pointerdown, so the moment the finger lands
   counts, not the click after it; on a computer Space, Enter or any letter key taps too. The last eight
   gaps count, a missed or doubled tap left out (tuner/metronome.ts reads them, as the metronome's own
   Tap does); two seconds without a tap and the next one starts over. ½× and 2× fix a reading at half
-  or double time; how steady the taps are; Copy; "Metronome at this tempo" hands the BPM to F-605.
+  or double time; how steady the taps are; Copy; "Metronome at this tempo" hands the BPM to F-305.
   Nothing is kept: a tempo tapped is the moment's.
 -->
 <script lang="ts">
@@ -175,7 +175,7 @@
     factor *= by;
   }
 
-  /** The tempo goes on to the metronome (F-605), as a result goes on to the next tool. */
+  /** The tempo goes on to the metronome (F-305), as a result goes on to the next tool. */
   const metronome = toolById('tuner');
   function toMetronome() {
     if (!metronome || whole === null || !inRange) return;

@@ -1,4 +1,4 @@
-// F-305's plate: a CSV row split at its semicolons, the columns drawn down from them into a sheet, the header row filled in.
+// F-505's plate: a CSV row split at its semicolons, the columns drawn down from them into a sheet, the header row filled in.
 import { c, o, txt, rect, r2, leader, say, type Figure } from '../../lib/plate.ts';
 
 /** Hatching at 45° inside a box. */

@@ -1,5 +1,5 @@
 <!--
-  F-505 Split a bill: the total (or a few items), the tip on top or already in it, the people
+  F-605 Split a bill: the total (or a few items), the tip on top or already in it, the people
   (names optional), each share rounded up if wanted; then who paid what, and who pays whom to
   settle, with as few payments as can be. All in cents: the shares always add up to the total.
 -->

@@ -1,5 +1,5 @@
 <!--
-  F-604 Loudness: how loud a track or a video's sound is, by ITU-R BS.1770-4 and EBU R128 (integrated
+  F-304 Loudness: how loud a track or a video's sound is, by ITU-R BS.1770-4 and EBU R128 (integrated
   loudness, its range, the momentary and short-term maxima, sample and true peak), its short-term
   loudness over time, and the track brought to −14 (Spotify, YouTube), −16 (Apple Music, podcasts),
   −23 (broadcast) or a target of your own. Gain only, with the true peak kept under −1 dBTP: when the

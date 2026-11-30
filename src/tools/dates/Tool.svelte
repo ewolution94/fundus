@@ -1,5 +1,5 @@
 <!--
-  F-501 Dates & weeks: days between two dates, a date plus or minus days, weeks or months, the
+  F-601 Dates & weeks: days between two dates, a date plus or minus days, weeks or months, the
   weekday, the calendar week (ISO or US, from the Week setting) and age. Today is the home time
   zone's. A date pasted on the home goes into the first field.
 -->

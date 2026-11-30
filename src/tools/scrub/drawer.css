@@ -1,4 +1,4 @@
-/* F-310 Clean before a chatbot: the brackets open on the name they hide, then close over it again. */
+/* F-510 Clean before a chatbot: the brackets open on the name they hide, then close over it again. */
 .drawers .scrub-w { opacity: 0; }
 .drawers .scrub-p { transform-origin: 30px 15.5px; }
 .drawers .t:has(.scrub-l) { --d: 1.3s; }

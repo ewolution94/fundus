@@ -1,4 +1,4 @@
-// F-207's plate: a page with its text and a photo; the photo dimensioned at the resolution it's made
+// F-407's plate: a page with its text and a photo; the photo dimensioned at the resolution it's made
 // to, a leader from the text, which stays as it was.
 import { c, o, rect, scene, dimV, leader, say, type Figure } from '../../lib/plate.ts';
 

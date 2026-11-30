@@ -1,4 +1,4 @@
-// F-509 Flip clock: on Playwright's clock in Berlin's time zone, so every face is exact. The time in
+// F-609 Flip clock: on Playwright's clock in Berlin's time zone, so every face is exact. The time in
 // 12 and 24 hours (the device's choice by default), seconds and the date, the countdown's days, its
 // zero, what's kept and what isn't, the flip and reduced motion, full screen and Esc, the minute's
 // nudge, a date from the home, German, a phone.
