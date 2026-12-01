@@ -1,6 +1,8 @@
-// Fundus's promise in code: nothing the app runs talks to a network. The service worker (public/sw.js)
-// is the one exception, and it only fetches from our own origin. The end-to-end tests watch every
-// request on top of this.
+// Fundus's promise in code: nothing the app runs talks to a network. The exceptions, all to our own
+// origin: the service worker (public/sw.js), the models a tool downloads after a yes (below), and the
+// Feedback button, whose script is Dashboard's, loaded as /_f.js (src/lib/feedback.ts) and so not in
+// this repo; it sends a report to /_f only on Send (tests/e2e/feedback.e2e.mjs). The end-to-end tests
+// watch every request on top of this.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

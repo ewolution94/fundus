@@ -5,7 +5,7 @@
 // Each tests/e2e/<id>.e2e.mjs exports an object of named tests: `async (t) => {}` with the helpers
 // below. Every test runs in a fresh browser context and fails, on top of its own asserts, when the
 // page asks anything of another origin, sends anything but a GET to its own (the visit beacon
-// aside), or logs an error. That's Fundus's promise, checked on every tool: nothing leaves the device.
+// aside, and a feedback report once a test has said it's pressing Send: t.sending()), or logs an error. That's Fundus's promise, checked on every tool: nothing leaves the device.
 //
 // By default it runs Vite's dev server (quick, for building a tool). --prod builds and runs the real
 // server, with its CSP; run that before a push. --webkit runs Safari's engine instead of Chromium,
@@ -103,10 +103,12 @@ for (const file of chosen) {
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
     const problems = [];
+    const allow = { feedback: false };
     page.on('request', (request) => {
       const url = new URL(request.url());
       if (url.protocol === 'data:' || url.protocol === 'blob:') return;
       if (url.origin !== base) problems.push(`asked another origin: ${request.method()} ${request.url()}`);
+      else if (url.pathname === '/_f' && allow.feedback) return;
       else if (request.method() !== 'GET' && url.pathname !== '/_e') problems.push(`sent: ${request.method()} ${url.pathname}`);
       else if (url.pathname === '/_e' && (request.postData()?.length ?? 0) > 2000) problems.push('the visit beacon carried more than a visit');
     });
@@ -115,7 +117,7 @@ for (const file of chosen) {
       // The dev server's own chatter isn't the app's.
       if (message.type() === 'error' && !/\[vite\]/.test(message.text())) problems.push(`console: ${message.text()}`);
     });
-    const t = helpers(page, id);
+    const t = helpers(page, id, allow);
     try {
       await run(t);
       if (problems.length) throw new Error(problems.join('\n      '));
@@ -139,13 +141,18 @@ console.log(`\n${passed} passed, ${failures.length} failed${failures.length ? `:
 process.exit(failures.length ? 1 : 0);
 
 /** What a test gets. */
-function helpers(page, id) {
+function helpers(page, id, allow) {
   const fixture = (name) => path.join(fixtures, name);
   const t = {
     page,
     assert,
     base,
     engine: engine.name(),
+    prod,
+    /** From here on a feedback report (POST /_f) is no problem: the test is about to press Send. */
+    sending() {
+      allow.feedback = true;
+    },
     fixture,
     /** A sample file's bytes. */
     bytes: async (name) => new Uint8Array(await readFile(fixture(name))),

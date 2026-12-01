@@ -1,7 +1,8 @@
 // Production server: serves the built page from ../dist, each tool's address with its own title and
-// link preview (pages.mjs), and the Census forwarder, and puts Dashboard's defaults into the page
-// (Folio's config-server; the manifest is public/ewo.config.json). No dependencies and no state:
-// every tool works on the device, so nothing a tool is given ever reaches this server.
+// link preview (pages.mjs), the Census forwarder and the feedback forwarder (feedback.mjs: the
+// Feedback button in Settings, to Dashboard), and puts Dashboard's defaults into the page (Folio's
+// config-server; the manifest is public/ewo.config.json). No dependencies and no state: every tool
+// works on the device, so nothing a tool is given ever reaches this server.
 //
 //   PORT=8080 HOST=0.0.0.0 node server/server.mjs
 //
@@ -14,6 +15,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createCensus } from './census.mjs';
+import { createFeedback } from './feedback.mjs';
 import { createPages } from './pages.mjs';
 import { createConfig } from '../vendor/ewo/elements/config-server.js';
 
@@ -78,8 +80,9 @@ const SECURITY_HEADERS = {
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "font-src 'self'",
-    // The promise, enforced: the page can talk to its own origin only, which serves files and counts
-    // visits (Census). No tool ever sends what it's given anywhere.
+    // The promise, enforced: the page can talk to its own origin only, which serves files, counts
+    // visits (Census) and passes on feedback someone chose to send. No tool ever sends what it's
+    // given anywhere.
     "connect-src 'self'",
     "manifest-src 'self'",
     "worker-src 'self' blob:",
@@ -90,6 +93,8 @@ const SECURITY_HEADERS = {
 };
 
 const census = createCensus({ target: process.env.FUNDUS_CENSUS ?? '', site: 'fundus' });
+// The Feedback button's script (/_f.js) and the reports sent from it (/_f), relayed to Dashboard.
+const feedback = createFeedback({ target: process.env.DASHBOARD_URL ?? '', site: 'fundus' });
 const pages = createPages({ origin: ORIGIN });
 const compressed = new Map();
 
@@ -222,6 +227,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (await census(req, res)) return;
+    if (await feedback(req, res)) return;
     // The installed app's share target is answered by the service worker, which keeps the files on
     // the device. Before it's running the post lands here: open the app, and drop what came (unread).
     if (req.method === 'POST' && req.url?.startsWith('/share-target')) {

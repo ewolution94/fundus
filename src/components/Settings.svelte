@@ -10,6 +10,10 @@
     doesn't jump from section to section.
 
   Each page folds its settings' tools into one line ("Used by 9 tools", sections/Used.svelte).
+
+  The Feedback button (<ewo-feedback>, Dashboard's, loaded by lib/feedback.ts) sits where it's seen from
+  any section: under the list on a phone, in the footer beside the privacy line on a computer. Until
+  its script has defined it (Dashboard off or down) it takes no room.
 -->
 <script lang="ts">
   import { tick, untrack, type Component } from 'svelte';
@@ -191,6 +195,7 @@
                   </li>
                 {/each}
               </ul>
+              <div class="feedback row"><ewo-feedback></ewo-feedback></div>
               <p class="privacy">{@render privacy()}</p>
             {/if}
           </div>
@@ -200,7 +205,10 @@
   {/if}
 
   {#if shown && twoPanes}
-    <p slot="footer" class="privacy foot-line">{@render privacy()}</p>
+    <div slot="footer" class="footer">
+      <p class="privacy foot-line">{@render privacy()}</p>
+      <span class="feedback"><ewo-feedback variant="button"></ewo-feedback></span>
+    </div>
   {/if}
 </ewo-sheet>
 
@@ -438,6 +446,27 @@
 
   .foot-line {
     padding: 0;
+  }
+
+  /* The Feedback button: a row of the list on a phone, the footer's end on a computer. */
+  .feedback:has(ewo-feedback:not(:defined)) {
+    display: none;
+  }
+
+  .feedback.row {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .footer .feedback {
+    flex: none;
   }
 
   /* A short slide between the list and a page, and between sections: from the right going in, from

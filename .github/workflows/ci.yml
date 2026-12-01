@@ -86,6 +86,11 @@ jobs:
           # The Census forwarder is wired in; without FUNDUS_CENSUS it answers locally.
           test "$(curl -s -o /dev/null -w '%{http_code}' $base/_e.js)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST --data '{}' $base/_e)" = 204
+          # The feedback forwarder is wired in; without DASHBOARD_URL the button's script is empty and a
+          # report is turned away.
+          test "$(curl -s -o /dev/null -w '%{http_code}' $base/_f.js)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data '{}' $base/_f)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST --data 'x' $base/_f)" = 415
           # Without Dashboard: its values block in every page with the built-in ones, and the manifest.
           curl -sf $base/ | grep -q '<script type="application/json" id="ewo-config">{"lang":"system","theme":"system"}</script>'
           curl -sf $base/percent-and-vat | grep -q 'id="ewo-config"'
@@ -103,6 +108,8 @@ jobs:
             http.createServer((req, res) => {
               if (req.method === 'PUT' && req.url === '/v1/manifest/fundus') { req.resume(); return res.writeHead(204).end(); }
               if (req.url === '/v1/config/fundus') return res.writeHead(200, { 'content-type': 'application/json', etag: '\"1\"' }).end(JSON.stringify({ family: { theme: 'dark', lang: 'de' }, app: {} }));
+              if (req.url === '/v1/feedback.js') return res.writeHead(200, { 'content-type': 'text/javascript' }).end('/* the feedback button */');
+              if (req.method === 'POST' && req.url === '/v1/feedback') { req.resume(); return res.writeHead(req.headers['x-site'] === 'fundus' ? 201 : 400, { 'content-type': 'application/json' }).end('{}'); }
               res.writeHead(404).end();
             }).listen(7498);
           " &
@@ -111,3 +118,6 @@ jobs:
           for _ in $(seq 1 20); do curl -sf http://127.0.0.1:7497/ | grep -q '"theme":"dark"' && break; sleep 0.5; done
           curl -sf http://127.0.0.1:7497/ | grep -q '{"lang":"de","theme":"dark"}'
           curl -sf http://127.0.0.1:7497/percent-and-vat | grep -q '{"lang":"de","theme":"dark"}'
+          # The Feedback button's script and a report go through to Dashboard, as Fundus.
+          curl -sf http://127.0.0.1:7497/_f.js | grep -q 'the feedback button'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data '{"kind":"idea","text":"hello"}' http://127.0.0.1:7497/_f)" = 201

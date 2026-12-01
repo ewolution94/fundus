@@ -20,11 +20,13 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
   models in the page; their files come from Fundus's own `/models/`, once, after a tap that says how
   big, and stay on the device for offline.
 - **Nothing leaves the device.** No uploads, no accounts. The CSP allows the page to talk to its
-  own origin only (the visit counter), a test scans the code for network calls, and the
-  end-to-end tests fail on any request that isn't a GET to our own origin. Files live in memory and
-  are gone with the tab, except a big video result (over 64 MB), which is written to the page's
-  private files on the device (OPFS) instead and deleted once it's no longer offered; options, pins
-  and recents stay on the device.
+  own origin only (the visit counter and the Feedback button), a test scans the code for network
+  calls, and the end-to-end tests fail on any request that isn't a GET to our own origin. The one
+  thing that goes anywhere is a report someone writes in Settings' Feedback, and only on Send: their
+  text, the optional contact, the page's address, screen size, language, theme, browser and recent
+  errors on the page, to Dashboard. Files live in memory and are gone with the tab, except a big
+  video result (over 64 MB), which is written to the page's private files on the device (OPFS)
+  instead and deleted once it's no longer offered; options, pins and recents stay on the device.
 - **The family's shell.** English and German, light and dark, installs to the home screen and works
   offline, every tool at its own address with its own link preview, Census counts visits without
   cookies.
@@ -34,12 +36,12 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 | No. | Tool | Shelf |
 |---|---|---|
 | F-101–113 | Convert photos, Shrink a photo, Resize & crop, Remove location, Blur parts, Photos to PDF, Make icons, Meme maker, Screenshot frame, Carousel slicer, Remove background, Text from a photo, Upscale a photo | Photo |
-| F-401–207 | Arrange a PDF, Sign a PDF, PDF to photos, Redact a PDF, Stamp a PDF, Booklet, Shrink a PDF | PDF |
-| F-501–311 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker, Clean before a chatbot, Markdown | Text |
-| F-701–404 | Make a QR code, Make a password, Colours, Coin, dice, pick one | From scratch |
-| F-601–511 | Dates & weeks, Percent & VAT, Convert units, Time zones, Split a bill, Timers, Amount in words, Life in numbers, Flip clock, Bridge days, Sun & moon | Numbers & time |
-| F-301–606 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise | Audio |
-| F-201–703 | Trim a video, Shrink a video, Video to GIF | Video |
+| F-201–203 | Trim a video, Shrink a video, Video to GIF | Video |
+| F-301–307 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise, Tap tempo | Audio |
+| F-401–407 | Arrange a PDF, Sign a PDF, PDF to photos, Redact a PDF, Stamp a PDF, Booklet, Shrink a PDF | PDF |
+| F-501–511 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker, Clean before a chatbot, Markdown | Text |
+| F-601–611 | Dates & weeks, Percent & VAT, Convert units, Time zones, Split a bill, Timers, Amount in words, Life in numbers, Flip clock, Bridge days, Sun & moon | Numbers & time |
+| F-701–704 | Make a QR code, Make a password, Colours, Coin, dice, pick one | From scratch |
 | F-801–806 | Test a used device, Ruler, Spirit level, Ring light, Mirror, Reaction time | This device |
 | F-901–918 | Format JSON, Base64, Encode URLs, Timestamps, UUIDs, Hashes, JWTs, Regex, CSV ↔ JSON, YAML ↔ JSON, Number bases, Easing curves, Shadows, Open a database, Optimise an SVG, Colour scale, This browser, Test data | Developer (off by default) |
 
@@ -121,14 +123,14 @@ A push to `release` runs the checks (`ci.yml`) and publishes `ghcr.io/ewolution9
 | `HOST` | `0.0.0.0` | |
 | `FUNDUS_ORIGIN` | `https://fundus.ewolution.cloud` | The origin in canonical links, link previews and the sitemap. |
 | `FUNDUS_CENSUS` | off | Census's ingest origin (`http://census:4901` on the `ewolution` network). |
-| `DASHBOARD_URL` | off | Dashboard's apps' port (`http://dashboard:8081` on the `ewolution` network): the language and theme a device that hasn't picked starts from (the family's, or Fundus's own). Off or down: the built-in ones, as before. |
+| `DASHBOARD_URL` | off | Dashboard's apps' port (`http://dashboard:8081` on the `ewolution` network): the language and theme a device that hasn't picked starts from (the family's, or Fundus's own), and the Feedback button in Settings (`/_f.js` and `/_f`, relayed). Off or down: the built-in language and theme, and no Feedback row. |
 
 ## Project layout
 
 ```
 shared/catalog.mjs   every tool: number, address, names, synonyms, takes and gives, shared settings
 shared/models.mjs    the model tools' files: path, source, size, SHA-256 (scripts/models.mjs gathers them)
-server/              server.mjs (static, /models/, page heads, sitemap, headers, Census), pages.mjs, census.mjs
+server/              server.mjs (static, /models/, page heads, sitemap, headers, Census, feedback), pages.mjs, census.mjs, feedback.mjs
 src/tools/<id>/      one folder per tool: Tool.svelte and its logic (README.md: the contract)
 src/lib/             files, images, exif, pdf, save, jobs, numbers, search, shapes, detect, inbox,
                      settings (shared), memory (options, pins, recents), i18n, router, theme

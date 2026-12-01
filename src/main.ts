@@ -8,11 +8,13 @@ import '../vendor/ewo/elements/toaster.js';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { loadCensus } from './lib/census.ts';
+import { loadFeedback } from './lib/feedback.ts';
 
 function start() {
   mount(App, { target: document.getElementById('app')! });
   requestAnimationFrame(() => dispatchEvent(new Event('splash:ready')));
   loadCensus();
+  loadFeedback();
 }
 
 if (location.protocol === 'http:' && location.hostname.endsWith('.ewolution.cloud')) {
