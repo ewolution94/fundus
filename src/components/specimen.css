@@ -81,13 +81,24 @@
   }
 }
 
+/* Shelf colours (app.css): the plate's object lines and fills in its shelf's colour, on a ground and
+   grid tinted by it. Construction lines, dimensions and notes stay in ink. */
+html:not([data-palette='mono']) .specimen[data-shelf] {
+  --plate: var(--shelf);
+  --grid: color-mix(in srgb, var(--shelf) 16%, transparent);
+  border-color: color-mix(in srgb, var(--shelf) 45%, var(--rule));
+}
+html:not([data-palette='mono']) .specimen[data-shelf] .fig { background-color: var(--shelf-tint); }
+html:not([data-palette='mono']) .specimen[data-shelf] .cap { border-top-color: color-mix(in srgb, var(--shelf) 45%, var(--rule)); }
+html:not([data-palette='mono']) .specimen[data-shelf] .sh { color: var(--shelf); font-weight: 600; }
+
 /* The drawing: object lines, thin construction, phantom and centre lines, dimensions, notes. */
 .specimen svg path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.specimen svg .o { stroke: var(--ink); stroke-width: var(--ow); }
+.specimen svg .o { stroke: var(--plate, var(--ink)); stroke-width: var(--ow); }
 .specimen svg .o.w { fill: var(--card); }
 .specimen svg .o.fq { stroke-width: 2.56; stroke-linecap: butt; stroke-linejoin: miter; }
 .specimen svg .o.bar { stroke-width: calc(var(--ow) * 2.2); stroke-linecap: butt; }
@@ -96,7 +107,7 @@
 .specimen svg .h { stroke: var(--ink-2); stroke-width: var(--cw); stroke-dasharray: 3 2; }
 .specimen svg .cl { stroke: var(--ink-2); stroke-width: var(--cw); stroke-dasharray: 5 1.5 1 1.5; }
 .specimen svg .d { stroke: var(--ink-2); stroke-width: var(--cw); }
-.specimen svg .f { fill: var(--ink); stroke: none; }
+.specimen svg .f { fill: var(--plate, var(--ink)); stroke: none; }
 .specimen svg .a { fill: var(--ink-2); stroke: none; }
 .specimen svg :is(.t, .k) { font-family: var(--mono); font-weight: 500; fill: var(--ink); letter-spacing: 0.02em; }
 .specimen svg .t { font-size: var(--af); }

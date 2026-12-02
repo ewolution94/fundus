@@ -82,6 +82,7 @@
           id={`hit-${hit.tool.id}`}
           class="hit"
           class:sel={i === sel}
+          data-shelf={hit.tool.chip}
           role="option"
           aria-selected={i === sel}
           href={href(hit.tool)}
@@ -205,6 +206,16 @@
   .hit.sel code,
   .hit.sel small {
     color: var(--mark-ink);
+  }
+
+  /* Shelf colours (app.css): the number on its shelf's label, on the chosen hit too. */
+  :global(html:not([data-palette='mono'])) .hit[data-shelf] code {
+    justify-self: start;
+    background: var(--shelf);
+    color: var(--shelf-on);
+    font-weight: 600;
+    padding: 2px 5px 1px;
+    border-radius: 2px;
   }
 
   kbd {

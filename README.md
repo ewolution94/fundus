@@ -5,7 +5,10 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 
 - **A parts index.** Sixty-two tools in eight shelves, each with an article number whose hundreds are
   its shelf (F-102 Shrink a photo, F-602 Percent & VAT), what it takes and what it gives. A developer
-  shelf of eighteen more (900) waits behind a switch in Settings.
+  shelf of eighteen more (900) waits behind a switch in Settings. Each shelf has its own colour, like
+  the labels on a parts store's bins: on the article numbers, the figures, the shelf's rule and the
+  tool's plate (`app.css`, "Shelf colours"); Settings → General → Colours switches to Monochrome, ink
+  with one yellow, for whoever prefers it.
 - **Drop anything on the home.** A photo, a PDF, a video, a sound, a MIDI file, a table, a database, a text, a link or a number,
   dropped, pasted or picked: the tools that take it come first, each with its reason ("It's a HEIC: make it a JPG",
   "It knows where it was taken").
@@ -133,7 +136,7 @@ shared/models.mjs    the model tools' files: path, source, size, SHA-256 (script
 server/              server.mjs (static, /models/, page heads, sitemap, headers, Census, feedback), pages.mjs, census.mjs, feedback.mjs
 src/tools/<id>/      one folder per tool: Tool.svelte and its logic (README.md: the contract)
 src/lib/             files, images, exif, pdf, save, jobs, numbers, search, shapes, detect, inbox,
-                     settings (shared), memory (options, pins, recents), i18n, router, theme
+                     settings (shared), memory (options, pins, recents), i18n, router, theme, palette
 src/components/      the shell (Header, Home, Search, ToolPage, ToolHead, Settings, Licences) and kit/
 vendor/ewo/          Folio's tokens and elements (npm run vendor -- fundus, in Folio)
 tests/               node --test; e2e/ (Playwright, local), fixtures/ (npm run fixtures)

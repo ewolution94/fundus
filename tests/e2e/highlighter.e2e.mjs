@@ -1,23 +1,27 @@
-// The highlighter's slanted stroke (.hl, and the plate's figure number): a shape in --mark for each
-// theme, its slanted edge antialiased. A slanted gradient's edge never is in Safari: the user saw
-// stairs (2026-11-03).
+// The highlighter's slanted stroke (.hl: a choice in a tool, the plate's figure number): a shape in
+// --mark for each theme, its slanted edge antialiased. A slanted gradient's edge never is in Safari:
+// the user saw stairs (2026-11-03). Measured on Shrink a photo's chosen size; the home's register
+// marks its chip with a straight box since 2026-12-02 (the stroke broke across its width).
+
+const PAGE = '/shrink-a-photo';
+const MARKED = '.seg .hl';
 
 /** The stroke's fill and --mark as the page paints it flat, both as #rrggbb. */
 const colours = (page) =>
-  page.evaluate(() => {
-    const image = getComputedStyle(document.querySelector('.chip.hl')).backgroundImage;
+  page.evaluate((sel) => {
+    const image = getComputedStyle(document.querySelector(sel)).backgroundImage;
     const fill = decodeURIComponent(image).match(/fill='(#[0-9a-f]{6})'/i)?.[1].toLowerCase();
     const probe = document.body.appendChild(document.createElement('i'));
     probe.style.background = 'var(--mark)';
     const rgb = getComputedStyle(probe).backgroundColor.match(/\d+/g).slice(0, 3).map(Number);
     probe.remove();
     return [fill, '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('')];
-  });
+  }, MARKED);
 
 /** How far the active chip's slanted top edge strays from a straight line, in pixels: about half a
  *  pixel when it steps, a tenth or less when it's smooth. */
 const stray = async (page) => {
-  const box = await page.locator('.chip.hl').boundingBox();
+  const box = await page.locator(MARKED).first().boundingBox();
   const png = await page.screenshot({ clip: { x: box.x, y: box.y, width: box.width, height: 6 } });
   return page.evaluate(async (src) => {
     const img = new Image();
@@ -47,16 +51,16 @@ export default {
   'a smooth slanted edge': async (t) => {
     const { page, assert } = t;
     await page.emulateMedia({ colorScheme: 'light' });
-    await t.open('/');
+    await t.open(PAGE);
     const { n, off } = await stray(page);
-    assert.ok(n > 30, `the slant is measured along ${n} columns`);
+    assert.ok(n > 20, `the slant is measured along ${n} columns`);
     assert.ok(off < 0.25, `the edge strays ${off.toFixed(2)} px from a straight line (stairs: about 0.5)`);
   },
 
   "in --mark's yellow, whichever way the theme is set": async (t) => {
     const { page, assert } = t;
     await page.emulateMedia({ colorScheme: 'light' });
-    await t.open('/');
+    await t.open(PAGE);
     const root = (theme) => page.evaluate((theme) => (theme ? (document.documentElement.dataset.theme = theme) : delete document.documentElement.dataset.theme), theme);
     for (const [scheme, theme, want] of [
       ['light', null, '#ffe14a'],
@@ -72,3 +76,4 @@ export default {
     }
   },
 };
+

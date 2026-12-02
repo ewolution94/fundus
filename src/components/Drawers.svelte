@@ -103,7 +103,7 @@
 <div class="drawers">
   <div class="dw" bind:this={shelf}>
     {#each tools as tool (tool.id)}
-      <a class="t" href={href(tool)} onclick={nav} data-drawer={tool.id} use:drawer={tool.id}>
+      <a class="t" href={href(tool)} onclick={nav} data-drawer={tool.id} data-shelf={tool.chip} use:drawer={tool.id}>
         <span class="lab"><span>{articleNo(tool)}</span></span>
         {@html ICONS[tool.id] ?? ''}
         <span class="nm">{pick(tool.name)}</span>

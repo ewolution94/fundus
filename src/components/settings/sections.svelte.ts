@@ -12,6 +12,7 @@ import { kept, remove } from '../../lib/models.ts';
 import { prefs, ui } from '../../lib/prefs.svelte.ts';
 import { shared, type SharedKey } from '../../lib/settings.svelte.ts';
 import { theme } from '../../lib/theme.svelte.ts';
+import { palette } from '../../lib/palette.svelte.ts';
 import { toast } from '../../../vendor/ewo/elements/toaster.js';
 
 export type SectionId = 'general' | 'photos' | 'paper' | 'files' | 'shelf' | 'downloads' | 'memory' | 'keys';
@@ -87,7 +88,7 @@ const size = (mb: number) => (mb < 1 ? `${Math.round(mb * 1000)} KB` : `${mb} MB
 export function summary(id: SectionId): string {
   switch (id) {
     case 'general':
-      return [locale() === 'de' ? 'Deutsch' : 'English', t(`settings.sum.${theme.preference}`)].join(' · ');
+      return [locale() === 'de' ? 'Deutsch' : 'English', t(`settings.sum.${theme.preference}`), ...(palette.current === 'mono' ? [t('settings.sum.mono')] : [])].join(' · ');
     case 'photos':
       return [
         shared.photoFormat === 'same' ? t('set.photoFormat.same') : { jpg: 'JPG', png: 'PNG', webp: 'WebP' }[shared.photoFormat],

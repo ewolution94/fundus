@@ -94,6 +94,18 @@
 .drawers .t:focus-visible .lab span, .drawers .t.down .lab span { background: transparent; color: var(--mark-ink); }
 .drawers .t:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
+/* Shelf colours (app.css): the label holder in the shelf's colour, the number white on it, the icon
+   drawn in it, and a strip of it along the drawer's top. Pointing at a drawer still marks its label
+   yellow: the rules above win where they set the same thing, so these only set what they don't. */
+html:not([data-palette='mono']) .drawers .t[data-shelf] { box-shadow: inset 0 3px 0 var(--shelf); }
+html:not([data-palette='mono']) .drawers .t[data-shelf] .i { color: var(--shelf); }
+html:not([data-palette='mono']) .drawers .t[data-shelf]:not(:hover, :focus-visible, .down) .lab { background: var(--shelf); border-color: var(--shelf); }
+html:not([data-palette='mono']) .drawers .t[data-shelf]:not(:hover, :focus-visible, .down) .lab span { background: transparent; color: var(--shelf-on); font-weight: 600; }
+@media (hover: none) {
+  html:not([data-palette='mono']) .drawers .t[data-shelf]:hover:not(:focus-visible, .down) .lab { background: var(--shelf); border-color: var(--shelf); }
+  html:not([data-palette='mono']) .drawers .t[data-shelf]:hover:not(:focus-visible, .down) .lab span { background: transparent; color: var(--shelf-on); font-weight: 600; }
+}
+
 /* Empty drawers close each shelf's last row; each one shows at the column counts named in its classes. */
 .drawers .blank { pointer-events: none; display: none; }
 .drawers .blank.c3 { display: grid; }

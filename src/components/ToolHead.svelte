@@ -35,7 +35,7 @@
 <header class="head">
   <nav class="crumbs m" aria-label="Breadcrumbs">
     <WayBack />
-    <a class="shelf" href="/" onclick={shelf}>{pick(chipOf(tool).name)}</a>
+    <a class="shelf" href="/" data-shelf={tool.chip} onclick={shelf}>{pick(chipOf(tool).name)}</a>
     <span aria-hidden="true">/</span>
     <span class="cur">{articleNo(tool)}</span>
   </nav>
@@ -85,6 +85,23 @@
 
   .crumbs .cur {
     color: var(--ink);
+  }
+
+  /* Shelf colours (app.css): the shelf on its label. */
+  :global(html:not([data-palette='mono'])) .shelf[data-shelf] {
+    background: var(--shelf);
+    color: var(--shelf-on);
+    font-weight: 600;
+    text-decoration: none;
+    padding: 2px 5px 1px;
+    border-radius: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :global(html:not([data-palette='mono'])) .shelf[data-shelf]:hover {
+      text-decoration: underline;
+      text-decoration-color: var(--shelf-on);
+    }
   }
 
   /* Beside the plate on a phone the longest words ("unterschreiben", "Zahlensysteme") don't fit at

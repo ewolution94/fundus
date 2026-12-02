@@ -79,6 +79,7 @@
   <figure
     class="specimen"
     class:held
+    data-shelf={tool.chip}
     aria-hidden="true"
     onpointerenter={(e) => e.pointerType === 'mouse' && figure && draw()}
     onpointerdown={down}

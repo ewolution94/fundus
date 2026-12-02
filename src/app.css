@@ -214,6 +214,37 @@ select {
   color: var(--mark-ink);
 }
 
+/* ── Shelf colours (plans/fundus/colour.html, idea A "Bin labels", the user's pick 2026-12-02) ──
+   Every shelf has its own colour, like the labels on a parts store's bins. An element that belongs
+   to a shelf carries data-shelf="<chip>"; its components colour the article number's label, the
+   figure and the shelf's rule from --shelf (strong: labels and lines), --shelf-on (the words on a
+   label) and --shelf-tint (a figure's ground), each in its own styles (scoped rules outrank a
+   global one). The yellow still means "chosen": no shelf gets it.
+   Settings → General → Colours turns it off: <html data-palette="mono"> (public/boot.js before
+   first paint, src/lib/palette.svelte.ts after), and every rule that uses these is written under
+   html:not([data-palette='mono']), so the monochrome look is exactly the one before.
+   Labels: L 0.52 under white words in light, L 0.80 under ink in dark (4.5:1 or more for each). */
+[data-shelf='photo'] { --shelf-h: 32; --shelf-c: 0.17; }
+[data-shelf='video'] { --shelf-h: 352; --shelf-c: 0.16; }
+[data-shelf='audio'] { --shelf-h: 305; --shelf-c: 0.16; }
+[data-shelf='pdf'] { --shelf-h: 258; --shelf-c: 0.16; }
+[data-shelf='text'] { --shelf-h: 218; --shelf-c: 0.16; }
+[data-shelf='numbers'] { --shelf-h: 172; --shelf-c: 0.13; }
+[data-shelf='scratch'] { --shelf-h: 135; --shelf-c: 0.15; }
+[data-shelf='device'] { --shelf-h: 70; --shelf-c: 0.08; }
+[data-shelf] {
+  --shelf: light-dark(oklch(0.52 var(--shelf-c) var(--shelf-h)), oklch(0.8 calc(var(--shelf-c) * 0.85) var(--shelf-h)));
+  --shelf-on: light-dark(#ffffff, #121212);
+  --shelf-tint: light-dark(oklch(0.962 calc(var(--shelf-c) * 0.25) var(--shelf-h)), oklch(0.26 calc(var(--shelf-c) * 0.32) var(--shelf-h)));
+}
+/* The developer shelf stays in ink: the one shelf without a colour. */
+[data-shelf='dev'] {
+  --shelf: var(--ink);
+  --shelf-on: var(--bg);
+  --shelf-tint: var(--sunk);
+}
+
+
 /* ── The tool page: a spec sheet ───────────────────────────────────────────────────────── */
 
 /* On a phone the end of the page clears the way back's button at the bottom left (WayBack). */

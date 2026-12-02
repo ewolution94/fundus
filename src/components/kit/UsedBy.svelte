@@ -125,6 +125,7 @@
       type="button"
       class="ref"
       class:on={current === tool}
+      data-shelf={tool.chip}
       aria-label={`${articleNo(tool)}, ${pick(tool.name)}`}
       onpointerenter={(e) => e.pointerType === 'mouse' && show(e.currentTarget, tool)}
       onpointerleave={(e) => e.pointerType === 'mouse' && hide()}
@@ -179,6 +180,12 @@
     color: var(--ink);
     text-decoration-style: solid;
     text-decoration-color: var(--ink);
+  }
+
+  /* Shelf colours (app.css): each number in its shelf's colour. */
+  :global(html:not([data-palette='mono'])) .ref[data-shelf]:not(:hover, .on) {
+    color: var(--shelf);
+    text-decoration-color: color-mix(in srgb, var(--shelf) 45%, transparent);
   }
 
   .more {

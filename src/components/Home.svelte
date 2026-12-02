@@ -112,7 +112,7 @@
     <p class="q">{t('register.label')}</p>
     {#each [{ id: 'all', no: 0, name: { en: 'All', de: 'Alle' } }, ...chips] as c (c.id)}
       {@const Icon = CHIP_ICONS[c.id as keyof typeof CHIP_ICONS]}
-      <button type="button" class="chip" class:hl={ui.chip === c.id} aria-pressed={ui.chip === c.id} onclick={() => (ui.chip = c.id)}>
+      <button type="button" class="chip" class:on={ui.chip === c.id} data-shelf={c.id === 'all' ? undefined : c.id} aria-pressed={ui.chip === c.id} onclick={() => (ui.chip = c.id)}>
         <Icon aria-hidden="true" />
         <code class="m">{String(c.no).padStart(3, '0')}</code>
         <span>{c.id === 'all' ? t('register.all') : pick(c.name)}</span>
@@ -140,7 +140,7 @@
         <h2 class="h">{t('home.forThis')}<em>{t('home.tools', { n: suggestions.length })}</em></h2>
         {#each suggestions as s (s.tool.id)}
           {@const Icon = iconFor(s.tool.id)}
-          <a class="row" href={href(s.tool)} onclick={(e) => open(s.tool, e)}>
+          <a class="row" href={href(s.tool)} data-shelf={s.tool.chip} onclick={(e) => open(s.tool, e)}>
             <code class="no m">{articleNo(s.tool)}</code>
             <span class="fig"><Icon aria-hidden="true" /></span>
             <span class="name"><b>{pick(s.tool.name)}</b><small class="why">{pick(s.why)}</small></span>
@@ -156,8 +156,8 @@
         <h2 class="h">{t('home.yours')}<em>{t('home.yoursNote', { p: yourList.filter((x) => yours.pins.includes(x.id)).length, r: yourList.filter((x) => !yours.pins.includes(x.id)).length })}</em></h2>
         <div class="yours">
           {#each yourList as tool (tool.id)}
-            <a class="mini" href={href(tool)} onclick={(e) => open(tool, e)}>
-              <code class="m"><span>{articleNo(tool)}</span><span>{yours.isPinned(tool.id) ? '★' : ''}</span></code>
+            <a class="mini" href={href(tool)} data-shelf={tool.chip} onclick={(e) => open(tool, e)}>
+              <code class="m"><span class="lb">{articleNo(tool)}</span><span>{yours.isPinned(tool.id) ? '★' : ''}</span></code>
               <b>{pick(tool.name)}</b>
             </a>
           {/each}
@@ -174,7 +174,7 @@
     </div>
 
     {#each groups as g (g.chip.id)}
-      <section class="sec" aria-labelledby={`chip-${g.chip.id}`}>
+      <section class="sec" aria-labelledby={`chip-${g.chip.id}`} data-shelf={g.chip.id}>
         <h2 class="h" id={`chip-${g.chip.id}`}><code class="m">{g.chip.no}</code>{pick(g.chip.name)}<em>{t('home.tools', { n: g.tools.length })}</em></h2>
         {#if ui.view === 'wall'}
           {#if Drawers}<Drawers tools={g.tools} />{/if}
@@ -184,7 +184,7 @@
           </div>
           {#each g.tools as tool (tool.id)}
             {@const Icon = iconFor(tool.id)}
-            <a class="row" href={href(tool)} onclick={nav}>
+            <a class="row" href={href(tool)} data-shelf={tool.chip} onclick={nav}>
               <code class="no m">{articleNo(tool)}</code>
               <span class="fig"><Icon aria-hidden="true" /></span>
               <span class="name"><b>{pick(tool.name)}</b><small>{pick(tool.desc)}</small></span>
@@ -252,9 +252,23 @@
     font-size: 10px;
   }
 
-  .chip.hl code,
-  .chip.hl em {
+  /* The chosen chip: the highlighter as a straight box here (the slanted stroke broke across the
+     computer's wide register; the user, 2026-12-02). */
+  .chip.on {
+    background: var(--mark);
     color: var(--mark-ink);
+    border-radius: 2px;
+  }
+
+  .chip.on code,
+  .chip.on em {
+    color: var(--mark-ink);
+  }
+
+  /* Shelf colours: each chip's number in its shelf's colour. */
+  :global(html:not([data-palette='mono'])) .chip[data-shelf]:not(.on) code {
+    color: var(--shelf);
+    font-weight: 600;
   }
 
   .main {
@@ -301,6 +315,19 @@
 
   .thead {
     display: none;
+  }
+
+  /* Shelf colours: the shelf's rule and its number as a label. */
+  :global(html:not([data-palette='mono'])) .sec[data-shelf] > :global(.h) {
+    border-bottom: 3px solid var(--shelf);
+  }
+
+  :global(html:not([data-palette='mono'])) .sec[data-shelf] > .h code {
+    background: var(--shelf);
+    color: var(--shelf-on);
+    font-weight: 600;
+    padding: 2px 5px 1px;
+    border-radius: 2px;
   }
 
   /* The view: the list or the wall, for this visit. */
@@ -391,6 +418,29 @@
     width: 22px;
     height: 22px;
     stroke-width: 1.4;
+  }
+
+  /* Shelf colours: the article number on its shelf's label, the figure drawn in the shelf's colour
+     on its tint. */
+  :global(html:not([data-palette='mono'])) .row[data-shelf] .no,
+  :global(html:not([data-palette='mono'])) .mini[data-shelf] .lb {
+    background: var(--shelf);
+    color: var(--shelf-on);
+    font-weight: 600;
+    padding: 2px 5px 1px;
+    border-radius: 2px;
+  }
+
+  :global(html:not([data-palette='mono'])) .row[data-shelf] .no {
+    justify-self: start;
+    margin-top: 1px;
+    padding-top: 2px;
+  }
+
+  :global(html:not([data-palette='mono'])) .row[data-shelf] .fig {
+    background: var(--shelf-tint);
+    border-color: transparent;
+    color: var(--shelf);
   }
 
   .name b {

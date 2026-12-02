@@ -80,7 +80,7 @@
   <nav class="next" aria-label={t('tool.next')}>
     <h2 class="h">{t('tool.next')}</h2>
     {#each next as tool (tool.id)}
-      <a href={href(tool)} onclick={(e) => open(tool, e)}>
+      <a href={href(tool)} data-shelf={tool.chip} onclick={(e) => open(tool, e)}>
         <code class="m">{articleNo(tool)}</code>
         <b>{pick(tool.name)}</b>
         <ArrowRight aria-hidden="true" />
@@ -107,6 +107,16 @@
 
   code {
     color: var(--ink-2);
+  }
+
+  /* Shelf colours (app.css): where the result goes on to, by its shelf's label. */
+  :global(html:not([data-palette='mono'])) a[data-shelf] code {
+    justify-self: start;
+    background: var(--shelf);
+    color: var(--shelf-on);
+    font-weight: 600;
+    padding: 2px 5px 1px;
+    border-radius: 2px;
   }
 
   b {
