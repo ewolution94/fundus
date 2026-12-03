@@ -22,7 +22,7 @@
   import { ArrowRight, LayoutGrid, List, X } from '@lucide/svelte';
   import DropWell from './kit/DropWell.svelte';
   import FileRow from './kit/FileRow.svelte';
-  import { CHIPS, TOOLS, listed, articleNo, href, toolById } from '../lib/catalog.ts';
+  import { CHIPS, TOOLS, listed, articleNo, homeAccept, href, toolById } from '../lib/catalog.ts';
   import { CHIP_ICONS, iconFor } from '../lib/icons.ts';
   import { inbox, fromTransfer, type Item } from '../lib/inbox.svelte.ts';
   import { suggest, type Suggestion } from '../lib/detect.ts';
@@ -131,7 +131,7 @@
           <button type="button" class="clear link" onclick={() => inbox.clear()}><X aria-hidden="true" />{t('home.clear')}</button>
         </div>
       {:else}
-        <DropWell accept="image/*,.heic,.heif,application/pdf,.pdf,text/plain,.txt,.json" multiple onfiles={(f) => take(f.map((file) => ({ file })))} />
+        <DropWell accept={homeAccept()} multiple onfiles={(f) => take(f.map((file) => ({ file })))} />
       {/if}
     </section>
 

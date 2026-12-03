@@ -863,3 +863,20 @@ export const toolByPath = (/** @type {string} */ pathname) => {
   const p = pathname.replace(/^\/+|\/+$/g, '');
   return TOOLS.find((t) => t.path === p);
 };
+
+/**
+ * What a file picker that takes "anything" offers, for the given tools: every file type they accept
+ * (the `.ext` and `type/subtype` entries; the others are text shapes), or '' for any file when one of
+ * them takes any file (Hash). The home's "choose a file" uses it: the iPhone's Files picker greys out
+ * whatever isn't listed, so a hand-written list there once shut out MIDI, audio, video and tables.
+ */
+export const pickerAccept = (/** @type {Tool[]} */ tools) => {
+  const types = new Set();
+  for (const tool of tools) {
+    for (const a of tool.accepts) {
+      if (a === '*') return '';
+      if (a.startsWith('.') || a.includes('/')) types.add(a);
+    }
+  }
+  return [...types].join(',');
+};
