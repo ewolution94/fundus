@@ -94,23 +94,44 @@
 .drawers .t:focus-visible .lab span, .drawers .t.down .lab span { background: transparent; color: var(--mark-ink); }
 .drawers .t:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
-/* Shelf colours (app.css): the label holder in the shelf's colour, the number white on it, the icon
-   drawn in it, and a strip of it along the drawer's top. Pointing at a drawer still marks its label
-   yellow: the rules above win where they set the same thing, so these only set what they don't. */
-html:not([data-palette='mono']) .drawers .t[data-shelf] { box-shadow: inset 0 3px 0 var(--shelf); }
-html:not([data-palette='mono']) .drawers .t[data-shelf] .i { color: var(--shelf); }
-html:not([data-palette='mono']) .drawers .t[data-shelf]:not(:hover, :focus-visible, .down) .lab { background: var(--shelf); border-color: var(--shelf); }
-html:not([data-palette='mono']) .drawers .t[data-shelf]:not(:hover, :focus-visible, .down) .lab span { background: transparent; color: var(--shelf-on); font-weight: 600; }
-@media (hover: none) {
-  html:not([data-palette='mono']) .drawers .t[data-shelf]:hover:not(:focus-visible, .down) .lab { background: var(--shelf); border-color: var(--shelf); }
-  html:not([data-palette='mono']) .drawers .t[data-shelf]:hover:not(:focus-visible, .down) .lab span { background: transparent; color: var(--shelf-on); font-weight: 600; }
+/* Shelf colours (app.css): a divider card in the shelf's colour opens each shelf, in place of its
+   heading (Home.svelte hides that, for the eye only), and the drawers stay in ink. The card is a
+   cell like a drawer: the big number, the name, the count. Monochrome hides it. */
+.drawers .div {
+  display: none;
+  aspect-ratio: 1;
+  min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  padding: 10px 10px 11px;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: var(--shelf);
+  color: var(--shelf-on);
 }
+html:not([data-palette='mono']) .drawers .div { display: grid; }
+.drawers .div .dno { font: 600 30px/0.9 var(--mono); letter-spacing: -0.05em; }
+.drawers .div .dnm { grid-row: 3; font: 750 14px/1.15 var(--sans); letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.drawers .div .dct { grid-row: 4; margin-top: 3px; font: 500 9px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+@container drawers (min-width: 600px) {
+  .drawers .div { padding: 13px 13px 14px; }
+  .drawers .div .dno { font-size: 40px; }
+  .drawers .div .dnm { font-size: 16px; }
+  .drawers .div .dct { font-size: 10px; }
+}
+@container drawers (min-width: 900px) { .drawers .div .dno { font-size: 46px; } }
 
-/* Empty drawers close each shelf's last row; each one shows at the column counts named in its classes. */
+/* Empty drawers close each shelf's last row; each one shows at the column counts named in its
+   classes: c* in Monochrome, k* with the divider card. */
 .drawers .blank { pointer-events: none; display: none; }
-.drawers .blank.c3 { display: grid; }
-@container drawers (min-width: 600px) { .drawers .blank.c3 { display: none; } .drawers .blank.c4 { display: grid; } }
-@container drawers (min-width: 900px) { .drawers .blank.c4 { display: none; } .drawers .blank.c6 { display: grid; } }
+html[data-palette='mono'] .drawers .blank.c3, html:not([data-palette='mono']) .drawers .blank.k3 { display: grid; }
+@container drawers (min-width: 600px) {
+  html[data-palette='mono'] .drawers .blank.c3, html:not([data-palette='mono']) .drawers .blank.k3 { display: none; }
+  html[data-palette='mono'] .drawers .blank.c4, html:not([data-palette='mono']) .drawers .blank.k4 { display: grid; }
+}
+@container drawers (min-width: 900px) {
+  html[data-palette='mono'] .drawers .blank.c4, html:not([data-palette='mono']) .drawers .blank.k4 { display: none; }
+  html[data-palette='mono'] .drawers .blank.c6, html:not([data-palette='mono']) .drawers .blank.k6 { display: grid; }
+}
 
 /* The icons: one family on a 48 grid, 2 px lines at the drawn size. */
 .drawers .i {

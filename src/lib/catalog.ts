@@ -8,6 +8,7 @@ export { CHIPS, TOOLS, articleNo, toolById, toolByPath };
 
 export type Tool = (typeof TOOLS)[number];
 export type ChipId = Tool['chip'];
+export type Chip = (typeof CHIPS)[number];
 
 /** The tools the home lists: the developer shelf only with its switch on. A tool's own address
  *  opens it either way. */

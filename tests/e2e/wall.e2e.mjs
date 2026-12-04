@@ -62,15 +62,25 @@ export default {
     await wall(t, { dev: true });
     assert.equal(await page.locator('[data-drawer]').count(), TOOLS.length);
     assert.equal(await page.locator('[data-drawer]:not(:has(svg.i))').count(), 0, 'each has its icon');
-    // The cabinet beside the register: six a row at 1280 px, four at 1100, three on a phone.
-    for (const [width, cols] of [[1280, 6], [1100, 4], [390, 3]]) {
-      await page.setViewportSize({ width, height: 900 });
-      const shelves = await page.locator('.drawers .dw').evaluateAll((els) =>
-        els.map((dw) => [Number(getComputedStyle(dw).getPropertyValue('--cols')), [...dw.children].filter((el) => getComputedStyle(el).display !== 'none').length]),
-      );
-      assert.ok(shelves.every(([c, n]) => c === cols && n % cols === 0), `at ${width} px every shelf fills its rows of ${cols}: ${shelves.join(' ')}`);
-    }
+    // The cabinet beside the register: six a row at 1280 px, four at 1100, three on a phone. With shelf
+    // colours each shelf's divider card takes a cell; in Monochrome it's gone, and the rows still close.
+    const rows = async (look) => {
+      for (const [width, cols] of [[1280, 6], [1100, 4], [390, 3]]) {
+        await page.setViewportSize({ width, height: 900 });
+        const shelves = await page.locator('.drawers .dw').evaluateAll((els) =>
+          els.map((dw) => [Number(getComputedStyle(dw).getPropertyValue('--cols')), [...dw.children].filter((el) => getComputedStyle(el).display !== 'none').length]),
+        );
+        assert.ok(shelves.every(([c, n]) => c === cols && n % cols === 0), `${look}: at ${width} px every shelf fills its rows of ${cols}: ${shelves.join(' ')}`);
+      }
+    };
+    await rows('shelf colours');
     await page.screenshot({ path: 'test-results/wall-phone.png' });
+    await page.evaluate(() => localStorage.setItem('fundus:palette', 'mono'));
+    await page.reload();
+    await page.locator('[data-drawer]').first().waitFor();
+    assert.equal(await page.locator('.drawers .div:visible').count(), 0, 'no divider cards in Monochrome');
+    await rows('monochrome');
+    await page.evaluate(() => localStorage.removeItem('fundus:palette'));
   },
 
   'a drawer plays once when pointed at, then opens its tool': async (t) => {

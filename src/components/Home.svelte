@@ -12,10 +12,10 @@
 -->
 <script module lang="ts">
   import type { Component } from 'svelte';
-  import type { Tool } from '../lib/catalog.ts';
+  import type { Chip, Tool } from '../lib/catalog.ts';
 
   // Kept once loaded, so the home comes back with its wall at once (and at the place it was left).
-  let loaded: Component<{ tools: Tool[] }> | null = null;
+  let loaded: Component<{ tools: Tool[]; shelf: Chip }> | null = null;
 </script>
 
 <script lang="ts">
@@ -174,10 +174,10 @@
     </div>
 
     {#each groups as g (g.chip.id)}
-      <section class="sec" aria-labelledby={`chip-${g.chip.id}`} data-shelf={g.chip.id}>
+      <section class="sec" class:wall={ui.view === 'wall'} aria-labelledby={`chip-${g.chip.id}`} data-shelf={g.chip.id}>
         <h2 class="h" id={`chip-${g.chip.id}`}><code class="m">{g.chip.no}</code>{pick(g.chip.name)}<em>{t('home.tools', { n: g.tools.length })}</em></h2>
         {#if ui.view === 'wall'}
-          {#if Drawers}<Drawers tools={g.tools} />{/if}
+          {#if Drawers}<Drawers tools={g.tools} shelf={g.chip} />{/if}
         {:else}
           <div class="thead m" aria-hidden="true">
             <span>{t('home.thead.no')}</span><span>{t('home.thead.fig')}</span><span>{t('home.thead.tool')}</span><span>{t('home.thead.io')}</span><span></span>
@@ -265,10 +265,10 @@
     color: var(--mark-ink);
   }
 
-  /* Shelf colours: each chip's number in its shelf's colour. */
-  :global(html:not([data-palette='mono'])) .chip[data-shelf]:not(.on) code {
-    color: var(--shelf);
-    font-weight: 600;
+  /* Shelf colours: each chip a tab in its shelf's colour, under it here, beside it on the
+     computer's rail (plans/fundus/colour-wall.html, idea 2). The chosen chip is yellow only. */
+  :global(html:not([data-palette='mono'])) .chip[data-shelf]:not(.on) {
+    box-shadow: inset 0 -3px 0 var(--shelf);
   }
 
   .main {
@@ -317,17 +317,32 @@
     display: none;
   }
 
-  /* Shelf colours: the shelf's rule and its number as a label. */
-  :global(html:not([data-palette='mono'])) .sec[data-shelf] > :global(.h) {
-    border-bottom: 3px solid var(--shelf);
-  }
-
-  :global(html:not([data-palette='mono'])) .sec[data-shelf] > .h code {
+  /* Shelf colours, the divider cards (plans/fundus/colour-wall.html, idea 2, the user's pick
+     2026-12-04): in the list a shelf opens with a solid band in its colour; on the wall the
+     drawers' divider card (Drawers.svelte) says it, so the heading stays for screen readers only. */
+  :global(html:not([data-palette='mono'])) .sec[data-shelf]:not(.wall) > .h {
+    margin-top: 16px;
+    padding: 11px 12px 10px;
     background: var(--shelf);
     color: var(--shelf-on);
-    font-weight: 600;
-    padding: 2px 5px 1px;
+    border-bottom: 0;
     border-radius: 2px;
+  }
+
+  :global(html:not([data-palette='mono'])) .sec[data-shelf]:not(.wall) > .h code,
+  :global(html:not([data-palette='mono'])) .sec[data-shelf]:not(.wall) > .h em {
+    color: var(--shelf-on);
+    font-weight: 600;
+  }
+
+  :global(html:not([data-palette='mono'])) .sec[data-shelf].wall > .h {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* The view: the list or the wall, for this visit. */
@@ -420,9 +435,10 @@
     stroke-width: 1.4;
   }
 
-  /* Shelf colours: the article number on its shelf's label, the figure drawn in the shelf's colour
-     on its tint. */
-  :global(html:not([data-palette='mono'])) .row[data-shelf] .no,
+  /* Shelf colours: the figure drawn in the shelf's colour on its tint, everywhere. The article number
+     goes on its shelf's label only where shelves mix (For this, your list): under a shelf's band it
+     stays in ink. */
+  :global(html:not([data-palette='mono'])) .sec:not([data-shelf]) .row[data-shelf] .no,
   :global(html:not([data-palette='mono'])) .mini[data-shelf] .lb {
     background: var(--shelf);
     color: var(--shelf-on);
@@ -431,7 +447,7 @@
     border-radius: 2px;
   }
 
-  :global(html:not([data-palette='mono'])) .row[data-shelf] .no {
+  :global(html:not([data-palette='mono'])) .sec:not([data-shelf]) .row[data-shelf] .no {
     justify-self: start;
     margin-top: 1px;
     padding-top: 2px;
@@ -545,6 +561,10 @@
 
     .chip em {
       margin-left: auto;
+    }
+
+    :global(html:not([data-palette='mono'])) .chip[data-shelf]:not(.on) {
+      box-shadow: inset 3px 0 0 var(--shelf);
     }
 
     .main {

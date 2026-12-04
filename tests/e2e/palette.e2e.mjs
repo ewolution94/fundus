@@ -1,15 +1,17 @@
-// Shelf colours (plans/fundus/colour.html, idea A, the user's pick 2026-12-02): each shelf's article
-// numbers on a label in its own colour, its figures drawn in it, its rule under the heading; the
-// words on every label at 4.5:1 or more in light and dark. Settings → General → Colours turns it to
-// Monochrome, the look from before: no label grounds, ink figures, on this device, before first
-// paint after a reload. The register marks its chip with a straight yellow box (the user, the same
-// day: the slanted stroke broke across the computer's register).
+// Shelf colours (plans/fundus/colour.html, idea A, the user's pick 2026-12-02), as divider cards since
+// 2026-12-04 (plans/fundus/colour-wall.html, idea 2): in the list each shelf opens with a solid band
+// in its colour and its figures are drawn in it, the numbers in ink; on the wall a divider card in
+// the shelf's colour opens the shelf in place of the heading (kept for screen readers) and the
+// drawers are ink. The words on every band and card at 4.5:1 or more in light and dark. Settings →
+// General → Colours turns it to Monochrome, the look from before: plain headings, no cards, ink
+// figures, on this device, before first paint after a reload. The register marks its chip with a
+// straight yellow box (the user, 2026-12-02: the slanted stroke broke across the computer's register).
 
 const sheet = (page) => page.locator('ewo-sheet.settings');
 
-/** Contrast of the words on each visible shelf label against its ground, from what the page paints. */
-const labels = (page) =>
-  page.evaluate(() => {
+/** Contrast of the words on each visible shelf band (the list) or divider card (the wall) against its ground. */
+const labels = (page, sel = '.sec[data-shelf]:not(.wall) > .h, .drawers .div .dnm') =>
+  page.evaluate((sel) => {
     const c = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
     const rgb = (css) => {
       c.clearRect(0, 0, 1, 1);
@@ -25,14 +27,14 @@ const labels = (page) =>
       const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       return (x + 0.05) / (y + 0.05);
     };
-    return [...document.querySelectorAll('.row[data-shelf] .no, .sec[data-shelf] > .h code')]
-      .filter((el) => el.getBoundingClientRect().height)
+    return [...document.querySelectorAll(sel)]
+      .filter((el) => el.getBoundingClientRect().height > 1)
       .map((el) => {
-        const s = getComputedStyle(el);
-        const ground = s.backgroundColor;
-        return { shelf: el.closest('[data-shelf]').dataset.shelf, ground, ratio: ground === 'rgba(0, 0, 0, 0)' ? 0 : ratio(rgb(s.color), rgb(ground)) };
+        const holder = el.closest('.div') ?? el;
+        const ground = getComputedStyle(holder).backgroundColor;
+        return { shelf: el.closest('[data-shelf]').dataset.shelf, ground, ratio: ground === 'rgba(0, 0, 0, 0)' ? 0 : ratio(rgb(getComputedStyle(el).color), rgb(ground)) };
       });
-  });
+  }, sel);
 
 const openGeneral = async (t, width) => {
   await t.page.setViewportSize({ width, height: width < 720 ? 844 : 900 });
@@ -46,23 +48,36 @@ const openGeneral = async (t, width) => {
 };
 
 export default {
-  'shelf colours by default: every shelf its own label, readable in light and dark': async (t) => {
+  'shelf colours by default: a band per shelf in the list, a divider card per shelf on the wall, readable in light and dark': async (t) => {
     const { page, assert } = t;
     await page.setViewportSize({ width: 1280, height: 900 });
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
       await t.open('/');
       assert.equal(await page.evaluate(() => document.documentElement.dataset.palette), undefined, 'colour is the default');
-      const all = await labels(page);
-      assert.ok(all.length > 40, `${all.length} labels on the home`);
-      for (const l of all) assert.ok(l.ratio >= 4.5, `${l.shelf} in ${scheme}: ${l.ratio.toFixed(2)}:1 on ${l.ground}`);
-      const grounds = new Map(all.map((l) => [l.shelf, l.ground]));
-      assert.equal(new Set(grounds.values()).size, grounds.size, `one colour per shelf in ${scheme}: ${[...grounds].join(', ')}`);
-      // A figure drawn in its shelf's colour, not in ink.
-      const [fig, ink] = await page.evaluate(() => [getComputedStyle(document.querySelector('.row[data-shelf="photo"] .fig')).color, getComputedStyle(document.body).color]);
-      assert.notEqual(fig, ink, 'the figure takes its shelf colour');
+      for (const view of ['List', 'Wall']) {
+        await page.getByRole('button', { name: view, exact: true }).click();
+        if (view === 'Wall') await page.locator('.drawers .div').first().waitFor();
+        const all = await labels(page);
+        assert.equal(all.length, 8, `${view} in ${scheme}: one ${view === 'List' ? 'band' : 'card'} per shelf, ${all.length}`);
+        for (const l of all) assert.ok(l.ratio >= 4.5, `${view}, ${l.shelf} in ${scheme}: ${l.ratio.toFixed(2)}:1 on ${l.ground}`);
+        assert.equal(new Set(all.map((l) => l.ground)).size, 8, `one colour per shelf in ${scheme}: ${all.map((l) => l.ground).join(', ')}`);
+        const ink = await page.evaluate(() => getComputedStyle(document.body).color);
+        if (view === 'List') {
+          // The figures in the shelf's colour, the numbers in ink.
+          const [fig, no] = await page.evaluate(() => [getComputedStyle(document.querySelector('.sec[data-shelf="photo"] .row .fig')).color, getComputedStyle(document.querySelector('.sec[data-shelf="photo"] .row .no')).backgroundColor]);
+          assert.notEqual(fig, ink, 'the figure takes its shelf colour');
+          assert.equal(no, 'rgba(0, 0, 0, 0)', 'the number in ink, on no label');
+        } else {
+          // The drawers in ink; the heading hidden from the eye only.
+          assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-drawer="convert"]')).color), ink, 'the drawers in ink');
+          assert.equal(await page.locator('.sec.wall[data-shelf] > .h').first().evaluate((el) => el.getBoundingClientRect().height), 1, 'the heading only for screen readers');
+          assert.equal(await page.getByRole('heading', { name: /Photo/ }).count(), 1, 'still a heading');
+        }
+      }
+      await page.screenshot({ path: `test-results/palette-colour-dark${t.engine === 'webkit' ? '-webkit' : ''}.png` });
+      await page.getByRole('button', { name: 'List', exact: true }).click();
     }
-    await page.screenshot({ path: `test-results/palette-colour-dark${t.engine === 'webkit' ? '-webkit' : ''}.png` });
   },
 
   'the register: the chosen chip in a straight yellow box': async (t) => {
@@ -106,10 +121,16 @@ export default {
     assert.equal(await sheet(page).getByRole('radio', { name: 'Monochrome' }).getAttribute('aria-checked'), 'true');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
-    for (const l of await labels(page)) assert.equal(l.ground, 'rgba(0, 0, 0, 0)', `${l.shelf}: no label in monochrome`);
-    const [fig, ink2] = await page.evaluate(() => [getComputedStyle(document.querySelector('.row[data-shelf="photo"] .fig')).color, getComputedStyle(document.querySelector('.row .no')).color]);
-    assert.notEqual(fig, ink2);
+    const bands = await labels(page);
+    assert.equal(bands.length, 8);
+    for (const l of bands) assert.equal(l.ground, 'rgba(0, 0, 0, 0)', `${l.shelf}: a plain heading in monochrome`);
+    const fig = await page.evaluate(() => getComputedStyle(document.querySelector('.row[data-shelf="photo"] .fig')).color);
     assert.equal(fig, await page.evaluate(() => getComputedStyle(document.body).color), 'figures in ink again');
+    await page.getByRole('button', { name: 'Wall', exact: true }).click();
+    await page.locator('[data-drawer]').first().waitFor();
+    assert.equal(await page.locator('.drawers .div:visible').count(), 0, 'no divider cards');
+    assert.ok((await page.locator('.sec.wall[data-shelf] > .h').first().evaluate((el) => el.getBoundingClientRect().height)) > 20, 'the headings back on the wall');
+    await page.getByRole('button', { name: 'List', exact: true }).click();
 
     // The phone's list of sections says so, short.
     await openGeneral(t, 390);
