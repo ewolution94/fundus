@@ -15,6 +15,7 @@
   import { articleNo, href, type Chip, type Tool } from '../lib/catalog.ts';
   import { pick, t } from '../lib/i18n.svelte.ts';
   import { nav } from '../lib/router.svelte.ts';
+  import { still } from '../lib/motion.svelte.ts';
 
   interface Props {
     tools: Tool[];
@@ -43,7 +44,6 @@
     return Array.from({ length: most }, (_, i) => sets.filter((x) => i < x.n).map((x) => x.cls).join(' '));
   });
 
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const running = (el: Element) => el.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation && a.playState === 'running');
 
   /** Plays a drawer's icon once; a play already under way runs to its end. */

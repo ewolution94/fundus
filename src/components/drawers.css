@@ -120,6 +120,24 @@ html:not([data-palette='mono']) .drawers .div { display: grid; }
 }
 @container drawers (min-width: 900px) { .drawers .div .dno { font-size: 46px; } }
 
+/* Without the heading's rule above it, the cabinet draws its own top line. */
+html:not([data-palette='mono']) .drawers .dw { border-top: 1px solid var(--rule); }
+
+/* With shelf colours, the drawer you point at, focus or press turns yellow as a whole, the marker's
+   colour for "this one" (the user, 2026-12-04, as in the sketch); everything on it in the marker's
+   ink. Monochrome keeps the marked label on a lifted drawer, as before. */
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-palette='mono']) .drawers .t:hover { --g: var(--mark); color: var(--mark-ink); }
+  html:not([data-palette='mono']) .drawers .t:hover .lab { background: transparent; border-color: var(--mark-ink); }
+  html:not([data-palette='mono']) .drawers .t:hover .lab span { background: transparent; color: var(--mark-ink); }
+  html:not([data-palette='mono']) .drawers .t:hover .i .s2 { stroke: var(--mark-ink); }
+}
+html:not([data-palette='mono']) .drawers .t:is(:focus-visible, .down) { --g: var(--mark); color: var(--mark-ink); }
+html:not([data-palette='mono']) .drawers .t:is(:focus-visible, .down) .lab { background: transparent; border-color: var(--mark-ink); }
+html:not([data-palette='mono']) .drawers .t:is(:focus-visible, .down) .lab span { background: transparent; color: var(--mark-ink); }
+html:not([data-palette='mono']) .drawers .t:is(:focus-visible, .down) .i .s2 { stroke: var(--mark-ink); }
+html:not([data-palette='mono']) .drawers .t:focus-visible { outline-color: var(--mark-ink); }
+
 /* Empty drawers close each shelf's last row; each one shows at the column counts named in its
    classes: c* in Monochrome, k* with the divider card. */
 .drawers .blank { pointer-events: none; display: none; }
@@ -682,4 +700,9 @@ html[data-palette='mono'] .drawers .blank.c3, html:not([data-palette='mono']) .d
     animation: none !important;
     transition: none !important;
   }
+}
+html[data-motion='reduced'] .drawers *,
+html[data-motion='reduced'] .drawers .play * {
+  animation: none !important;
+  transition: none !important;
 }

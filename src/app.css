@@ -686,6 +686,14 @@ select.field {
   }
 }
 
+/* The same when Settings → General → Motion is Reduced (src/lib/motion.svelte.ts). */
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
 /* ── The photo tools (Resize & crop, Meme maker, Screenshot frame, Carousel slicer) ──────────────
    A size in pixels as the big answer: the unit beside the number, small, mono and quiet
    (`<div class="big"><b>1080 × 1350</b><span class="px">px</span></div>`). */

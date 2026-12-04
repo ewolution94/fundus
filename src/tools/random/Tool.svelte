@@ -14,6 +14,7 @@
   import { remember } from '../../lib/memory.svelte.ts';
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
+  import { still } from '../../lib/motion.svelte.ts';
   import { flip, landing, flipFrames, roll, sum, tumble, entries, pickOne, pickSome, shuffled, teams, flicker, slowing, teamsText, SIDES, MAX_DICE, type Face } from './random.ts';
   import { visit, record, type Entry } from './visit.svelte.ts';
 
@@ -135,7 +136,6 @@
     o.mode = 'list';
   }
 
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   let said = $state('');
 

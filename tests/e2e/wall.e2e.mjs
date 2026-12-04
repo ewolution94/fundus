@@ -89,10 +89,18 @@ export default {
     const count = drawer(page, 'count');
     await count.hover();
     assert.match(await count.getAttribute('class'), /\bplay\b/);
-    // The label holder is marked while pointed at.
-    // The marker's yellow: #ffe14a in light, #e9cb35 in dark.
-    await page.waitForFunction(() => ['rgb(255, 225, 74)', 'rgb(233, 203, 53)'].includes(getComputedStyle(document.querySelector('[data-drawer="count"] .lab')).backgroundColor), null, { timeout: 1000 });
+    // With shelf colours the whole drawer turns the marker's yellow while pointed at: #ffe14a in
+    // light, #e9cb35 in dark. In Monochrome its label holder is marked.
+    const yellow = (sel) => page.waitForFunction((sel) => ['rgb(255, 225, 74)', 'rgb(233, 203, 53)'].includes(getComputedStyle(document.querySelector(sel)).backgroundColor), sel, { timeout: 1000 });
+    await yellow('[data-drawer="count"]');
     await page.screenshot({ path: 'test-results/wall-hover.png' });
+    await settled(page, 'count');
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => (document.documentElement.dataset.palette = 'mono'));
+    await count.hover();
+    await yellow('[data-drawer="count"] .lab');
+    assert.notEqual(await count.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(255, 225, 74)', 'Monochrome: only the label');
+    await page.evaluate(() => delete document.documentElement.dataset.palette);
     await settled(page, 'count');
     await count.click();
     await page.waitForSelector('main[data-ready]');
@@ -189,6 +197,37 @@ export default {
     await t.open('/count-words');
     await page.locator('.specimen svg path').first().waitFor({ state: 'attached' });
     assert.equal(await page.locator('.specimen .fig.drawing').count(), 0);
+  },
+
+  'Settings → Motion: Reduced keeps the icons and plates still on this device, after a reload too': async (t) => {
+    const { page, assert } = t;
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await wall(t);
+    await page.keyboard.press(',');
+    const group = page.locator('ewo-sheet.settings').getByRole('radiogroup', { name: 'Motion' });
+    await group.waitFor();
+    assert.equal(await group.getByRole('radio', { name: 'Default' }).getAttribute('aria-checked'), 'true', 'Default first');
+    await group.getByRole('radio', { name: 'Reduced' }).click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), 'reduced');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await drawer(page, 'shrink').hover();
+    await page.waitForTimeout(200);
+    assert.doesNotMatch(await drawer(page, 'shrink').getAttribute('class'), /\bplay\b/, 'the icon rests');
+    // Before first paint after a reload (boot.js), and the tool's plate isn't drawn on.
+    await page.reload();
+    await drawer(page, 'convert').waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), 'reduced');
+    await drawer(page, 'convert').hover();
+    await page.waitForTimeout(200);
+    assert.doesNotMatch(await drawer(page, 'convert').getAttribute('class'), /\bplay\b/);
+    await drawer(page, 'count').click();
+    await page.locator('.specimen svg path').first().waitFor({ state: 'attached' });
+    assert.equal(await page.locator('.specimen .fig.drawing').count(), 0, 'the plate is there at once');
+    // And back to Default: the key is gone, the icons play again.
+    await page.keyboard.press(',');
+    await group.getByRole('radio', { name: 'Default' }).click();
+    assert.equal(await page.evaluate(() => [document.documentElement.dataset.motion, localStorage.getItem('fundus:motion')].join()), ',');
   },
 
   'German': async (t) => {

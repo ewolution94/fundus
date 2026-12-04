@@ -12,6 +12,7 @@
   import Check from '../../components/kit/Check.svelte';
   import DateIn from '../dates/DateIn.svelte';
   import Flap from './Flap.svelte';
+  import { motion } from '../../lib/motion.svelte.ts';
   import { words, locale } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
@@ -125,14 +126,7 @@
   });
 
   // Reduced motion: the cards change without the flip.
-  let still = $state(false);
-  $effect(() => {
-    const q = matchMedia('(prefers-reduced-motion: reduce)');
-    still = q.matches;
-    const on = () => (still = q.matches);
-    q.addEventListener('change', on);
-    return () => q.removeEventListener('change', on);
-  });
+  const still = $derived(motion.still);
 
   // ── The face ───────────────────────────────────────────────────────────────────────────────
 

@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { still as stillNow } from '../../lib/motion.svelte.ts';
 
   let { value, still = false }: { value: string; still?: boolean } = $props();
 
@@ -20,7 +21,7 @@
       if (next === cur) return;
       clearTimeout(timer);
       // Asked live too: the media query's change event can arrive after the next tick.
-      if (still || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (still || stillNow()) {
         prev = cur = next;
         flipping = false;
         return;

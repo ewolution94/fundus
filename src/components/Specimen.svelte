@@ -8,6 +8,7 @@
   import './specimen.css';
   import { chipOf, type Tool } from '../lib/catalog.ts';
   import { locale, pick, t } from '../lib/i18n.svelte.ts';
+  import { still } from '../lib/motion.svelte.ts';
   import type { Figure } from '../lib/plate.ts';
 
   const FIGURES = import.meta.glob<Figure>('../tools/*/plate.ts', { import: 'default' });
@@ -34,7 +35,7 @@
     if (!el) return;
     clearTimeout(timer);
     el.classList.remove('drawing');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (still()) return;
     void el.getBoundingClientRect();
     el.classList.add('drawing');
     timer = window.setTimeout(() => el.classList.remove('drawing'), 2000);

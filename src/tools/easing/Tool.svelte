@@ -17,6 +17,7 @@
   import { words } from '../../lib/i18n.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
+  import { motion as motionSetting } from '../../lib/motion.svelte.ts';
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
   import { parseNumber, formatNumber } from '../../lib/numbers.ts';
   import type { Tool } from '../../lib/catalog.ts';
@@ -230,13 +231,7 @@
   let block = $state<HTMLSpanElement>();
   let ghost = $state<HTMLSpanElement>();
 
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let reduced = $state(motion.matches);
-  $effect(() => {
-    const on = () => (reduced = motion.matches);
-    motion.addEventListener('change', on);
-    return () => motion.removeEventListener('change', on);
-  });
+  const reduced = $derived(motionSetting.still);
 
   function play() {
     if (!track || !block || !ghost) return;

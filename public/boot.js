@@ -24,6 +24,12 @@ try {
   if (localStorage.getItem('fundus:palette') === 'mono') document.documentElement.dataset.palette = 'mono';
 } catch (e) {}
 
+// Settings → General → Motion: everything still, if this device picked it (src/lib/motion.svelte.ts).
+// The splash below reads it too.
+try {
+  if (localStorage.getItem('fundus:motion') === 'reduced') document.documentElement.dataset.motion = 'reduced';
+} catch (e) {}
+
 // The splash screen's switch (#splash, written into index.html by plans/splash-rollout/launch.mjs).
 // Copy this block to the end of the app's pre-paint script (public/boot.js or its equivalent, a
 // classic script in <head>: the CSP allows no inline script). TCGSL's public/boot.js is the original.

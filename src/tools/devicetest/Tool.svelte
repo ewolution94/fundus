@@ -21,6 +21,7 @@
   import Vibration from './Vibration.svelte';
   import Motion from './Motion.svelte';
   import { mark } from '../../lib/leave.svelte.ts';
+  import { still } from '../../lib/motion.svelte.ts';
   import { CHECKS, nextOpen, summary, ratioText, type CheckId, type Status } from './devicetest.ts';
 
   const w = words({
@@ -177,7 +178,7 @@
     await tick();
     if (open) {
       const row = document.getElementById(`dt-row-${open}`);
-      row?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      row?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
       row?.focus({ preventScroll: true });
     }
   }

@@ -16,6 +16,7 @@
   import { remember } from '../../lib/memory.svelte.ts';
   import { mark, clear } from '../../lib/leave.svelte.ts';
   import { copyText } from '../../lib/save.ts';
+  import { still } from '../../lib/motion.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
   import { toast } from '../../../vendor/ewo/elements/toaster.js';
   import { GROUPS, cap, codes, entries, find, samples, search, versionLabel, withTone, type Emoji, type Lang } from './emoji.ts';
@@ -236,7 +237,7 @@
 
   // Where the bar ends once it sticks: under the page's header, its own height.
   const barEnd = () => parseFloat(getComputedStyle(bar).top) + bar.offsetHeight;
-  const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+  const smooth = () => (still() ? 'auto' : 'smooth');
 
   async function jump(id: SectionId) {
     if (found) query = '';

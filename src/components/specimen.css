@@ -153,3 +153,8 @@ html:not([data-palette='mono']) .specimen[data-shelf] .sh { color: var(--shelf);
     transition: none !important;
   }
 }
+html[data-motion='reduced'] .specimen *,
+html[data-motion='reduced'] .specimen .drawing * {
+  animation: none !important;
+  transition: none !important;
+}
