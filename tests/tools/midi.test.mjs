@@ -18,6 +18,8 @@ import {
   tickAt,
   barStarts,
   barCount,
+  barSpan,
+  cut,
   formatBpm,
   safeName,
   isMidiBytes,
@@ -270,6 +272,91 @@ test('SysEx and lyrics in a track without notes go to the tempo track', () => {
   const first = back.tracks[0].events;
   assert.ok(first.some((e) => e.status === 0xf0));
   assert.deepEqual(first.filter((e) => e.meta === 0x05).map((e) => decodeText(e.data)), ['Hel', 'lo']);
+});
+
+// What a span of the song should hold of a lane's notes: those starting in it, moved to 0, cut at
+// its end; one already sounding where it starts, struck again at 0.
+const inSpan = (notes, { from, to }) =>
+  notes
+    .filter((n) => n.tick < to && n.tick + n.len > from)
+    .map((n) => ({ ...n, tick: Math.max(0, n.tick - from), len: Math.min(n.tick + n.len, to) - Math.max(n.tick, from) }))
+    .sort((a, c) => a.tick - c.tick || a.key - c.key);
+
+test('bars as a span: counted from 1, clamped, null for the whole song', () => {
+  const s = read(song());
+  const bar = 384;
+  assert.deepEqual(barSpan(s, 3, 4), { from: 2 * bar, to: 4 * bar, first: 3, last: 4 });
+  assert.deepEqual(barSpan(s, 5, null), { from: 4 * bar, to: 8 * bar, first: 5, last: 8 });
+  assert.deepEqual(barSpan(s, null, 2), { from: 0, to: 2 * bar, first: 1, last: 2 });
+  assert.deepEqual(barSpan(s, 7, 3), { from: 6 * bar, to: 7 * bar, first: 7, last: 7 });
+  assert.equal(barSpan(s, 1, 8), null);
+  assert.equal(barSpan(s, 0, 99), null);
+  assert.equal(barSpan(s, null, null), null);
+});
+
+test('writing bars 3 to 4: every kept lane’s notes there, from 0, with what was set before', () => {
+  const s = read(song());
+  const ls = lanes(s, true);
+  const span = barSpan(s, 3, 4);
+  const back = read(write(s, ls.map((lane) => ({ lane, name: lane.trackName })), span));
+  assert.equal(back.fileEnd, 2 * 384);
+  assert.equal(barCount(back), 2);
+  assert.equal(back.title, 'Bootleg Demo');
+  assert.equal(formatBpm(back.tempos[0].bpm), '150');
+  assert.deepEqual(back.meters.map((m) => [m.tick, m.num, m.den]), [[0, 4, 4]]);
+  // The markers belong to their moment: neither is in bars 3 to 4.
+  assert.deepEqual(back.tracks[0].events.filter((e) => e.meta === 0x06), []);
+  const bl = lanes(back, true);
+  assert.deepEqual(bl.map((l) => l.trackName), ['Kick & Hats', 'Bass', 'Chords', 'Lead']);
+  bl.forEach((l, i) => assert.deepEqual(l.notes, inSpan(ls[i].notes, span), l.trackName));
+  assert.deepEqual(bl.map((l) => l.notes.length), [28, 8, 6, 4]);
+  // Programs, the bass's volume and the pad's sustain, set at 0 in the song, hold from the span's 0.
+  assert.deepEqual(bl.map((l) => l.program), [25, 38, 89, 81]);
+  assert.ok(bl[1].events.some((e) => e.tick === 0 && e.status === 0xb1 && e.data[0] === 7 && e.data[1] === 110));
+  assert.equal(bl[2].sustain, true);
+  // The chord let go where bar 3 starts isn't struck again.
+  assert.ok(bl[2].notes.every((n) => n.len === 384));
+});
+
+test('from bar 5 on: the marker there comes along, at 0', () => {
+  const s = read(song());
+  const ls = lanes(s, true);
+  const back = read(write(s, [{ lane: ls[3], name: 'Lead' }], barSpan(s, 5, null)));
+  const markers = back.tracks[0].events.filter((e) => e.meta === 0x06).map((e) => [e.tick, decodeText(e.data)]);
+  assert.deepEqual(markers, [[0, 'Drop']]);
+  assert.equal(back.tracks.length, 2);
+  assert.deepEqual(lanes(back, true)[0].notes, inSpan(ls[3].notes, barSpan(s, 5, null)));
+});
+
+test('a span: a held note struck again at its start and let go at its end; tempo and SysEx carried', () => {
+  const bar = 384;
+  const bytes = smf({
+    tracks: [
+      [tempo(0, 120), meter(0, 4, 4), sysex(0, [0x7e, 0x7f, 0x09, 0x01, 0xf7]), tempo(2 * bar, 90), meta(bar / 2, 0x05, 'gone')],
+      [name(0, 'Pad'), program(0, 0, 89), cc(0, 0, 7, 100), cc(bar / 2, 0, 7, 60), ...note(0, 0, 60, 4 * bar), ...note(0, 0, 64, bar), ...note(bar, 0, 67, 2 * bar)],
+    ],
+  });
+  const s = read(bytes);
+  const [lane] = lanes(s, true);
+  const span = barSpan(s, 2, 3);
+  const back = read(write(s, [{ lane, name: 'Pad' }], span));
+  assert.deepEqual(back.tempos.map((t) => [t.tick, formatBpm(t.bpm)]), [[0, '120'], [bar, '90']]);
+  assert.ok(back.tracks[0].events.some((e) => e.status === 0xf0 && e.tick === 0));
+  assert.equal(back.tracks[0].events.filter((e) => e.meta === 0x05).length, 0);
+  const [bl] = lanes(back, true);
+  // C sounds on from bar 1: struck at 0 and let go at the span's end. E ended where bar 2 starts.
+  // G starts with the span and runs past it.
+  assert.deepEqual(bl.notes.map((n) => [n.tick, n.key, n.len]), [[0, 60, 2 * bar], [0, 67, 2 * bar]]);
+  assert.equal(bl.program, 89);
+  // Only the volume last set before the span, once.
+  assert.deepEqual(bl.events.filter((e) => e.status === 0xb0).map((e) => [e.tick, e.data[1]]), [[0, 60]]);
+});
+
+test('cut() keeps a span that starts at 0 as it was, up to its end', () => {
+  const s = read(song());
+  const [lane] = lanes(s, true);
+  const events = cut(lane.events, { from: 0, to: s.fileEnd + 1 });
+  assert.deepEqual(events.map((e) => [e.tick, e.status, [...e.data]]), lane.events.map((e) => [e.tick, e.status, [...e.data]]));
 });
 
 test('time: seconds and ticks through tempo changes, bars through a metre change', () => {

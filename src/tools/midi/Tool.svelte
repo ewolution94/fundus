@@ -3,7 +3,9 @@
   which tracks to bring in. Its tempo, metre, length and key; every track as a lane with a piano roll,
   its channel, instrument, notes and range; keep or drop each, rename it, split a one-track file by
   channel, play what's kept (or one alone) on a small synth, and save one tidy file or a file per
-  track. On Chromium on a computer a lane drags out as its own .mid.
+  track, of the whole song or only some bars (from a bar on, or a range; see cut() in midi.ts). Play
+  and the ruler stick under the header while the lanes scroll past. On Chromium on a computer a
+  lane drags out as its own .mid.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -38,6 +40,7 @@
     tickAt,
     barStarts,
     barCount,
+    barSpan,
     safeName,
     MidiError,
     type Song,
@@ -127,6 +130,19 @@
       rollOf: 'Notes of {name}: {count}, {range}',
       ruler: 'Where Play starts: bar {bar}',
       at: 'Bar {bar}',
+      range: 'Bars',
+      rangeFrom: 'From bar',
+      rangeTo: 'to',
+      rangeFirst: 'First bar to save',
+      rangeLast: 'Last bar to save',
+      rangeAll: 'The whole song, {n}. Type a bar to start from, or a range.',
+      rangeSome: 'Bars {first} to {last} of {n}, {time}.',
+      rangeOne: 'Bar {first} of {n}, {time}.',
+      rangeHow: 'Tempo, metre and sounds set before it come along; notes over its edges are cut there.',
+      fromHere: 'From the playhead',
+      wholeSong: 'Whole song',
+      resultBars: 'Bars {first}–{last}',
+      resultBar: 'Bar {first}',
     },
     de: {
       drop: 'MIDI-Datei hier ablegen oder auswählen',
@@ -202,6 +218,19 @@
       rollOf: 'Noten von {name}: {count}, {range}',
       ruler: 'Wo Abspielen beginnt: Takt {bar}',
       at: 'Takt {bar}',
+      range: 'Takte',
+      rangeFrom: 'Ab Takt',
+      rangeTo: 'bis',
+      rangeFirst: 'Erster Takt zum Speichern',
+      rangeLast: 'Letzter Takt zum Speichern',
+      rangeAll: 'Der ganze Song, {n}. Gib einen Takt ein, ab dem es losgeht, oder einen Bereich.',
+      rangeSome: 'Takte {first} bis {last} von {n}, {time}.',
+      rangeOne: 'Takt {first} von {n}, {time}.',
+      rangeHow: 'Tempo, Takt und Klänge, die vorher gesetzt wurden, kommen mit; Noten über die Ränder werden dort abgeschnitten.',
+      fromHere: 'Ab dem Abspielpunkt',
+      wholeSong: 'Ganzer Song',
+      resultBars: 'Takte {first}–{last}',
+      resultBar: 'Takt {first}',
     },
   });
 
@@ -221,6 +250,9 @@
   const open = new SvelteSet<string>();
   let solo = $state<string | null>(null);
   let zoom = $state(1);
+  // The bars to save, as typed ('' for the song's own start or end). Not kept: they belong to a file.
+  let fromBar = $state('');
+  let toBar = $state('');
 
   const lanes = $derived.by<Lane[]>(() => (song ? lanesOf(song, o.split !== false) : []));
   const bars = $derived(song ? barStarts(song) : []);
@@ -247,6 +279,8 @@
       solo = null;
       cursor = 0;
       zoom = 1;
+      fromBar = '';
+      toBar = '';
     } catch (e) {
       problem = e instanceof MidiError ? w(e.code, { name: f.name }) : w('failed', { name: f.name });
     } finally {
@@ -335,13 +369,31 @@
 
   const parts = $derived(kept.map((lane) => ({ lane, name: nameOf(lane, indexOf(lane)) })));
 
+  /** A bar as typed: digits only, null when there are none. */
+  const barNumber = (s: string) => {
+    const n = parseInt(s.replace(/\D/g, ''), 10);
+    return Number.isFinite(n) ? n : null;
+  };
+  // The bars to save, or null for the whole song.
+  const span = $derived(song ? barSpan(song, barNumber(fromBar), barNumber(toBar)) : null);
+  // In the files' names: song-tracks-bars-9-16.mid.
+  const spanTag = $derived(span ? (span.first === span.last ? `bar-${span.first}` : `bars-${span.first}-${span.last}`) : '');
+  const spanText = $derived.by(() => {
+    if (!song || !length) return '';
+    const n = length.bars === 1 ? w('bar') : w('bars', { n: length.bars });
+    if (!span) return w('rangeAll', { n });
+    const time = clock(secondsAt(song, span.to) - secondsAt(song, span.from));
+    return w(span.first === span.last ? 'rangeOne' : 'rangeSome', { first: span.first, last: span.last, n: length.bars, time });
+  });
+
   const outputs = $derived.by<Output[] | null>(() => {
     if (!song || !file || !parts.length) return null;
     const type = 'audio/midi';
-    if (out === 'one') return [{ blob: new Blob([write(song, parts) as BlobPart], { type }), name: outName(file.name, 'tracks', 'mid', shared.names) }];
+    const tag = spanTag ? `-${spanTag}` : '';
+    if (out === 'one') return [{ blob: new Blob([write(song, parts, span) as BlobPart], { type }), name: outName(file.name, `tracks${tag}`, 'mid', shared.names) }];
     const base = stem(file.name);
     const pad = parts.length >= 100 ? 3 : 2;
-    return parts.map((p, i) => ({ blob: new Blob([write(song!, [p]) as BlobPart], { type }), name: `${base}-${String(i + 1).padStart(pad, '0')}-${safeName(p.name)}.mid` }));
+    return parts.map((p, i) => ({ blob: new Blob([write(song!, [p], span) as BlobPart], { type }), name: `${base}-${String(i + 1).padStart(pad, '0')}-${safeName(p.name)}${tag}.mid` }));
   });
 
   const size = $derived(outputs?.reduce((n, x) => n + x.blob.size, 0) ?? 0);
@@ -354,8 +406,8 @@
   function dragOut(e: DragEvent, lane: Lane) {
     if (!song || !file || !e.dataTransfer) return;
     const name = nameOf(lane, indexOf(lane));
-    const fileName = `${stem(file.name)}-${safeName(name)}.mid`;
-    const url = URL.createObjectURL(new Blob([write(song, [{ lane, name }]) as BlobPart], { type: 'audio/midi' }));
+    const fileName = `${stem(file.name)}-${safeName(name)}${spanTag ? `-${spanTag}` : ''}.mid`;
+    const url = URL.createObjectURL(new Blob([write(song, [{ lane, name }], span) as BlobPart], { type: 'audio/midi' }));
     e.dataTransfer.effectAllowed = 'copy';
     e.dataTransfer.setData('DownloadURL', `audio/midi:${fileName}:${url}`);
     e.dataTransfer.setData('text/plain', fileName);
@@ -460,6 +512,16 @@
   });
 
   // ── The ruler over the rolls ──────────────────────────────────────────────────────────
+
+  // Play and the ruler stick under the app's header while the lanes scroll past (long songs).
+  let stick = $state(0);
+  $effect(() => {
+    const head = document.querySelector('header');
+    if (!head) return;
+    const size = new ResizeObserver(() => (stick = head.getBoundingClientRect().height));
+    size.observe(head);
+    return () => size.disconnect();
+  });
 
   let ruler = $state<HTMLDivElement>();
   let rulerWidth = $state(0);
@@ -623,13 +685,49 @@
           <span class="note">{w('tempoTrack')}</span>
         </dd>
       </div>
-      {#if song}
+      {#if song && length}
+        <div>
+          <dt>{w('range')}</dt>
+          <dd>
+            <div class="span">
+              <label for="midi-from">{w('rangeFrom')}</label>
+              <input
+                id="midi-from"
+                class="field bar"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="1"
+                aria-label={w('rangeFirst')}
+                value={fromBar}
+                oninput={(e) => (fromBar = e.currentTarget.value)}
+              />
+              <label for="midi-to">{w('rangeTo')}</label>
+              <input
+                id="midi-to"
+                class="field bar"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder={String(length.bars)}
+                aria-label={w('rangeLast')}
+                value={toBar}
+                oninput={(e) => (toBar = e.currentTarget.value)}
+              />
+            </div>
+            <span class="note" aria-live="polite">{spanText}{span ? ` ${w('rangeHow')}` : ''}</span>
+            <span class="links">
+              <button type="button" class="link" onclick={() => (fromBar = String(barAt(at ?? cursor)))} disabled={barAt(at ?? cursor) === (span?.first ?? 1)}>{w('fromHere')}</button>
+              <button type="button" class="link" onclick={() => ((fromBar = ''), (toBar = ''))} disabled={!fromBar && !toBar}>{w('wholeSong')}</button>
+            </span>
+          </dd>
+        </div>
         <div>
           <dt>{w('result')}</dt>
           <dd>
             {#if outputs}
               <div class="big"><b>{w('keptOf', { kept: kept.length, n: lanes.length })}</b></div>
-              <span class="note">{outputs.length > 1 ? `${w('files', { n: outputs.length })} · ` : ''}{formatBytes(size, mark)}</span>
+              <span class="note">{span ? `${w(span.first === span.last ? 'resultBar' : 'resultBars', { first: span.first, last: span.last })} · ` : ''}{outputs.length > 1 ? `${w('files', { n: outputs.length })} · ` : ''}{formatBytes(size, mark)}</span>
             {:else}
               <span class="note">{w('noneKept')}</span>
             {/if}
@@ -647,20 +745,22 @@
     <section class="wide tracks" aria-labelledby="midi-tracks">
       <h2 class="h" id="midi-tracks">{w('tracks')}<em>{w('keptNote', { kept: kept.length, n: lanes.length })}</em></h2>
 
-      <div class="transport">
-        <button type="button" class="btn ink play" onclick={() => (playing ? stop() : play())} aria-pressed={playing} aria-keyshortcuts="Space">
-          {#if playing}<Square aria-hidden="true" />{w('stop')}{:else}<Play aria-hidden="true" />{w('play')}{/if}
-        </button>
-        <output class="time" aria-live="off">{clock(secondsAt(song, at ?? cursor))} / {clock(length!.seconds)} · {w('at', { bar: barAt(at ?? cursor) })}</output>
+      <div class="above">
+        <p class="note">{w('previewNote')}{canDrag ? ` ${w('dragHint')}` : ''}</p>
         <span class="links">
           <button type="button" class="link" onclick={() => keepAll(true)} disabled={!dropped.size}>{w('keepAll')}</button>
           <button type="button" class="link" onclick={() => keepAll(false)} disabled={dropped.size === lanes.length}>{w('keepNone')}</button>
         </span>
       </div>
-      <p class="note">{w('previewNote')}{canDrag ? ` ${w('dragHint')}` : ''}</p>
 
-      <ol class="lanes" class:drag={canDrag}>
+      <ol class="lanes" class:drag={canDrag} style:--stick="{stick}px">
         <li class="lane rulerrow" role="presentation">
+          <div class="transport">
+            <button type="button" class="btn ink play" onclick={() => (playing ? stop() : play())} aria-pressed={playing} aria-keyshortcuts="Space">
+              {#if playing}<Square aria-hidden="true" />{w('stop')}{:else}<Play aria-hidden="true" />{w('play')}{/if}
+            </button>
+            <output class="time" aria-live="off">{clock(secondsAt(song, at ?? cursor))} / {clock(length!.seconds)} · {w('at', { bar: barAt(at ?? cursor) })}</output>
+          </div>
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <div
             class="ruler"
@@ -674,7 +774,9 @@
             onclick={rulerSeek}
             onkeydown={rulerKey}
           >
+            {#if span}<i class="band" style:left="{(span.from / song.endTick) * 100}%" style:width="{(Math.min(span.to, song.endTick) - span.from) / song.endTick * 100}%"></i>{/if}
             {#each marks as m (m.n)}<span style:left="{m.left}%">{m.n}</span>{/each}
+            {#if at !== null}<i class="head" style:left="{(Math.min(at, song.endTick) / song.endTick) * 100}%"></i>{/if}
             <i class="cursor" style:left="{(cursor / song.endTick) * 100}%"></i>
           </div>
         </li>
@@ -814,6 +916,7 @@
   }
 
   .transport {
+    grid-area: tp;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -831,10 +934,22 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The synth's note, with Keep all and Keep none at its end. */
+  .above {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 16px;
+  }
+
+  .above .note {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+
   .links {
     display: flex;
     gap: 16px;
-    margin-left: auto;
   }
 
   .links .link:disabled {
@@ -874,9 +989,35 @@
     min-width: 0;
   }
 
+  /* Play, the time and the ruler: one row that sticks under the app's header while the lanes
+     scroll past, so a long song stays in reach. */
   .rulerrow {
-    padding: 6px 0 2px;
-    grid-template-areas: 'roll roll roll';
+    position: sticky;
+    top: var(--stick, 0px);
+    z-index: 4;
+    padding: 10px 0 2px;
+    background: var(--bg);
+    grid-template-areas:
+      'tp tp tp'
+      'roll roll roll';
+    row-gap: 10px;
+  }
+
+  /* The bars to save: two short fields in a sentence. */
+  .span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .span label {
+    font-weight: 600;
+  }
+
+  .field.bar {
+    width: 64px;
+    font-variant-numeric: tabular-nums;
   }
 
   .keep {
@@ -1045,6 +1186,26 @@
     pointer-events: none;
   }
 
+  /* The bars to save, shaded; where it plays now, a line. */
+  .ruler .band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: var(--mark);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .ruler .head {
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--ink);
+    pointer-events: none;
+  }
+
   .ruler:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
@@ -1064,8 +1225,19 @@
       column-gap: 14px;
     }
 
+    /* Play and the time beside the names, the ruler over the rolls: one line. */
     .rulerrow {
-      grid-template-areas: '. . roll .';
+      grid-template-areas: 'tp tp roll .';
+      padding-block: 8px;
+    }
+
+    .rulerrow .transport {
+      flex-wrap: nowrap;
+      gap: 12px;
+    }
+
+    .rulerrow .ruler {
+      align-self: end;
     }
 
     .acts {

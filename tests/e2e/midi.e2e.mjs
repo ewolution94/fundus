@@ -172,6 +172,57 @@ export default {
     assert.match(data, /^audio\/midi:song-Bass\.mid:blob:/);
   },
 
+  async 'bars 3 to 4, or from bar 5 on: the file holds only those, from its start'({ open, drop, page, fill, choose, save, assert, sees }) {
+    await open('/midi-tracks');
+    await drop('song.mid');
+    await sees('The whole song, 8 bars.');
+    await fill('First bar to save', '3');
+    await fill('Last bar to save', '4');
+    await sees('Bars 3 to 4 of 8, 0:03.');
+    await sees('Bars 3–4 · ');
+    const out = await save();
+    assert.equal(out.name, 'song-tracks-bars-3-4.mid');
+    const { song: s, lanes: ls } = parsed(out.bytes);
+    assert.equal(s.fileEnd, 2 * 4 * 96);
+    assert.equal(formatBpm(s.tempos[0].bpm), '150');
+    assert.deepEqual(ls.map((l) => l.notes.length), [28, 8, 6, 4]);
+    assert.deepEqual(ls.map((l) => l.program), [25, 38, 89, 81]);
+    assert.equal(ls[0].notes[0].tick, 0);
+
+    // Each file, the same bars; then from bar 5 on.
+    await choose('Save as', 'A file per track');
+    await fill('Last bar to save', '');
+    await fill('First bar to save', '5');
+    await sees('Bars 5 to 8 of 8');
+    const outs = await save({ count: 4 });
+    assert.deepEqual(outs.map((o) => o.name).sort(), ['song-01-Kick & Hats-bars-5-8.mid', 'song-02-Bass-bars-5-8.mid', 'song-03-Chords-bars-5-8.mid', 'song-04-Lead-bars-5-8.mid']);
+    for (const o of outs) assert.equal(parsed(o.bytes).song.fileEnd, 4 * 4 * 96, o.name);
+
+    // The playhead's bar, and back to the whole song.
+    const ruler = page.getByRole('slider', { name: /Where Play starts/ });
+    await ruler.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.getByRole('button', { name: 'From the playhead' }).click();
+    assert.equal(await page.getByLabel('First bar to save', { exact: true }).inputValue(), '2');
+    await page.getByRole('button', { name: 'Whole song' }).click();
+    await sees('The whole song, 8 bars.');
+    assert.equal(await page.locator('.ruler .band').count(), 0);
+  },
+
+  async 'Play and the ruler stay under the header while the lanes scroll past'({ open, drop, page, assert }) {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await open('/midi-tracks');
+    await drop('song.mid');
+    await page.locator('.lanes > .lane').nth(3).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    const header = await page.locator('header').first().boundingBox();
+    const row = await page.locator('.rulerrow').boundingBox();
+    assert.ok(Math.abs(row.y - (header.y + header.height)) < 2, `the row sits under the header (${row.y} vs ${header.y + header.height})`);
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await page.locator('.ruler .head').waitFor();
+    await page.getByRole('button', { name: 'Stop', exact: true }).click();
+    assert.equal(await page.locator('.ruler .head').count(), 0);
+  },
+
   async 'not MIDI, or no notes: says so'({ open, drop, sees, page, assert }) {
     await open('/midi-tracks');
     await drop('notes.txt');

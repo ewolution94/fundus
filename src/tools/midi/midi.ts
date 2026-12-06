@@ -581,15 +581,90 @@ function chunk(id: string, body: Uint8Array): Uint8Array {
   return out;
 }
 
+/** A stretch of the song in ticks, `from` up to (not with) `to`: bars to save on their own. */
+export interface Span {
+  from: number;
+  to: number;
+}
+
+/** Meta events that still hold when a span starts later: tempo, metre, key, copyright, an
+ *  instrument's name, a program's name, a device, sequencer data. Text, lyrics, markers and cues
+ *  belong to their moment, and an SMPTE offset to the song's start. */
+const CARRIED_META = new Set([0x51, 0x58, 0x59, 0x02, 0x04, 0x08, 0x09, 0x7f]);
+
+/**
+ * The events of a span, moved to start at 0, so it sounds as it did in the song: what was set
+ * before it (the last tempo, metre and key; each channel's program, controllers, pressure and
+ * bend; SysEx) comes first at 0, a note still sounding where the span starts is struck again there,
+ * and a note still sounding where it ends is let go there. Events must be in time order.
+ */
+export function cut(events: Ev[], span: Span): Ev[] {
+  const { from, to } = span;
+  const set = new Map<string, Ev>();
+  const sysex: Ev[] = [];
+  const held = new Map<number, Ev[]>();
+  const keyOf = (e: Ev) => channelOf(e) * 128 + e.data[0];
+  let i = 0;
+  for (; i < events.length && events[i].tick < from; i++) {
+    const e = events[i];
+    if (isChannel(e)) {
+      const kind = e.status & 0xf0;
+      if (isNoteOn(e)) held.set(keyOf(e), [...(held.get(keyOf(e)) ?? []), e]);
+      else if (isNoteOff(e)) held.get(keyOf(e))?.shift();
+      else if (kind === 0xb0) set.set(`${e.status}:${e.data[0]}`, e);
+      else if (kind !== 0xa0) set.set(`${e.status}`, e);
+    } else if (e.status === 0xf0 || e.status === 0xf7) sysex.push(e);
+    else if (CARRIED_META.has(e.meta)) set.set(`m${e.meta}`, e);
+  }
+  // A note let go right where the span starts isn't struck again.
+  const skip = new Set<Ev>();
+  for (let j = i; j < events.length && events[j].tick === from; j++) {
+    const e = events[j];
+    if (isChannel(e) && isNoteOff(e) && held.get(keyOf(e))?.length) {
+      held.get(keyOf(e))!.shift();
+      skip.add(e);
+    }
+  }
+  const at = (e: Ev, tick: number): Ev => ({ ...e, tick });
+  const out = [...sysex, ...set.values()].sort((a, c) => a.tick - c.tick || a.seq - c.seq).map((e) => at(e, 0));
+  const sounding = new Map<number, number>();
+  for (const [k, list] of held) {
+    for (const e of list) out.push(at(e, 0));
+    if (list.length) sounding.set(k, list.length);
+  }
+  for (; i < events.length && events[i].tick < to; i++) {
+    const e = events[i];
+    if (skip.has(e)) continue;
+    if (isChannel(e) && isNoteOn(e)) sounding.set(keyOf(e), (sounding.get(keyOf(e)) ?? 0) + 1);
+    else if (isChannel(e) && isNoteOff(e)) {
+      const n = sounding.get(keyOf(e)) ?? 0;
+      if (!n) continue;
+      sounding.set(keyOf(e), n - 1);
+    }
+    out.push(at(e, e.tick - from));
+  }
+  const last = events.at(-1)?.seq ?? 0;
+  for (const [k, n] of sounding) {
+    for (let j = 0; j < n; j++) out.push({ tick: to - from, status: 0x80 | (k >> 7), meta: 0, data: new Uint8Array([k & 127, 0]), seq: last + 1 });
+  }
+  return out;
+}
+
 /**
  * A format-1 file: the tempo track, then each lane given with its name, in the order given. The
- * song's name stays on the tempo track.
+ * song's name stays on the tempo track. With a span, only those bars, starting at 0 (see cut()).
  */
-export function write(song: Song, parts: { lane: Lane; name: string }[]): Uint8Array {
+export function write(song: Song, parts: { lane: Lane; name: string }[], span: Span | null = null): Uint8Array {
   const head = new Uint8Array([0, 1, (parts.length + 1) >> 8, (parts.length + 1) & 0xff, song.ppq >> 8, song.ppq & 0xff]);
+  const len = span ? span.to - span.from : 0;
   const lastLane = Math.max(0, ...parts.map((p) => p.lane.events.at(-1)?.tick ?? 0));
-  const chunks = [chunk('MThd', head), chunk('MTrk', trackBytes(conductor(song), song.title || null, Math.max(song.fileEnd, lastLane)))];
+  const tempoTrack = span ? cut(conductor(song), span) : conductor(song);
+  const chunks = [chunk('MThd', head), chunk('MTrk', trackBytes(tempoTrack, song.title || null, span ? len : Math.max(song.fileEnd, lastLane)))];
   for (const { lane, name } of parts) {
+    if (span) {
+      chunks.push(chunk('MTrk', trackBytes(cut(lane.events, span), name, len)));
+      continue;
+    }
     const end = Math.max(lane.end, lane.events.at(-1)?.tick ?? 0);
     chunks.push(chunk('MTrk', trackBytes(lane.events, name, end)));
   }
@@ -653,6 +728,19 @@ export function barCount(song: Song): number {
   const starts = barStarts(song);
   const last = starts.filter((t) => t < song.endTick).length;
   return Math.max(1, last);
+}
+
+/**
+ * Bars `first` to `last` (counted from 1, both kept, clamped to the song) as a span of ticks, or
+ * null when that is the whole song. A missing `first` is bar 1; a missing `last`, the last bar.
+ */
+export function barSpan(song: Song, first: number | null, last: number | null): (Span & { first: number; last: number }) | null {
+  const starts = barStarts(song);
+  const total = barCount(song);
+  const a = Math.min(total, Math.max(1, Math.floor(first ?? 1)));
+  const b = Math.min(total, Math.max(a, Math.floor(last ?? total)));
+  if (a === 1 && b === total) return null;
+  return { from: starts[a - 1], to: starts[b] ?? Math.max(song.endTick, starts[b - 1] + 1), first: a, last: b };
 }
 
 // ── Keys ──────────────────────────────────────────────────────────────────────────────
