@@ -756,10 +756,22 @@
       <ol class="lanes" class:drag={canDrag} style:--stick="{stick}px">
         <li class="lane rulerrow" role="presentation">
           <div class="transport">
-            <button type="button" class="btn ink play" onclick={() => (playing ? stop() : play())} aria-pressed={playing} aria-keyshortcuts="Space">
-              {#if playing}<Square aria-hidden="true" />{w('stop')}{:else}<Play aria-hidden="true" />{w('play')}{/if}
+            <!-- A square of one size for Play and Stop, so nothing beside it moves when it changes. -->
+            <button
+              type="button"
+              class="btn ink play"
+              onclick={() => (playing ? stop() : play())}
+              aria-pressed={playing}
+              aria-keyshortcuts="Space"
+              aria-label={playing ? w('stop') : w('play')}
+              title={`${playing ? w('stop') : w('play')} (Space)`}
+            >
+              {#if playing}<Square aria-hidden="true" fill="currentColor" />{:else}<Play aria-hidden="true" fill="currentColor" />{/if}
             </button>
-            <output class="time" aria-live="off">{clock(secondsAt(song, at ?? cursor))} / {clock(length!.seconds)} · {w('at', { bar: barAt(at ?? cursor) })}</output>
+            <output class="time" aria-live="off">
+              <span class="clock"><b>{clock(secondsAt(song, at ?? cursor))}</b> / {clock(length!.seconds)}</span>
+              <span class="where">{w('at', { bar: barAt(at ?? cursor) })}</span>
+            </output>
           </div>
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <div
@@ -924,14 +936,42 @@
   }
 
   .btn.play {
-    min-height: 44px;
-    padding-inline: 16px;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
   }
 
+  .btn.play :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* The time on one line, the bar under it: two lines that never wrap. */
   .time {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
     font-family: var(--mono);
-    font-size: 13px;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .clock {
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+
+  .clock b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .where {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
   }
 
   /* The synth's note, with Keep all and Keep none at its end. */
@@ -1233,7 +1273,7 @@
 
     .rulerrow .transport {
       flex-wrap: nowrap;
-      gap: 12px;
+      gap: 14px;
     }
 
     .rulerrow .ruler {

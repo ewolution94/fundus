@@ -122,7 +122,7 @@ export default {
     assert.match(await page.locator('.time').innerText(), /^0:0[3-5] \/ 0:12/);
     await page.getByRole('button', { name: 'Stop', exact: true }).click();
     await page.getByRole('button', { name: 'Play', exact: true }).waitFor();
-    assert.match(await page.locator('.time').innerText(), /Bar 3/);
+    assert.match(await page.locator('.time').textContent(), /Bar 3/);
   },
 
   async 'Space plays and stops, from the ruler too; never while a lane is renamed'({ open, drop, page, assert }) {
