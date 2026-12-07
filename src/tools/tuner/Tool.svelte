@@ -24,7 +24,7 @@
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
   import { clear } from '../../lib/leave.svelte.ts';
   import type { Tool } from '../../lib/catalog.ts';
-  import { A4_DEFAULT, A4_MAX, A4_MIN, GATES, IN_TUNE, PRESETS, Steady, clampA4, label, needle, read, rmsDb, sounding, yin, type Gate, type Names, type Preset, type Reading } from './tuner.ts';
+  import { A4_DEFAULT, A4_MAX, A4_MIN, GATES, IN_TUNE, PRESETS, Steady, clampA4, label, needle, read, rmsDb, shortest, sounding, yin, type Gate, type Names, type Preset, type Reading } from './tuner.ts';
   import { AHEAD, AHEAD_HIDDEN, MAX_BEATS, MAX_BPM, MAX_SUBDIVISIONS, MIN_BPM, Schedule, TIMER_MS, clampBeats, clampBpm, clampSub, tap, tapBpm, tempoName, type Click } from './metronome.ts';
 
   let { tool: _tool, items }: { tool: Tool; items: Item[] } = $props();
@@ -265,7 +265,7 @@
     const part = sounding(mic.buffer);
     const level = rmsDb(part);
     const gated = level < GATES[o.gate];
-    const pitch = gated || part.length < 512 ? null : yin(part, mic.ctx.sampleRate, range);
+    const pitch = gated || part.length < shortest(mic.ctx.sampleRate) ? null : yin(part, mic.ctx.sampleRate, range);
     if (pitch && pitch.clarity > 0.6) {
       const hz = steady.push(pitch.hz);
       if (Number.isFinite(hz)) {

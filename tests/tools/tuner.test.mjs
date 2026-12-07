@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { yin, sounding, read, label, nameOf, midiOf, hzOf, parseNote, clampA4, needle, rmsDb, Steady, PRESETS, IN_TUNE, GATES } from '../../src/tools/tuner/tuner.ts';
+import { yin, sounding, shortest, read, label, nameOf, midiOf, hzOf, parseNote, clampA4, needle, rmsDb, Steady, PRESETS, IN_TUNE, GATES } from '../../src/tools/tuner/tuner.ts';
 import { Schedule, gap, tap, tapBpm, tempoName, clampBpm, clampBeats, clampSub, TAP_RESET, AHEAD, TIMER_MS } from '../../src/tools/tuner/metronome.ts';
 
 const near = (value, expected, tolerance, what) => assert.ok(Math.abs(value - expected) <= tolerance, `${what}: ${value}, expected ${expected} ± ${tolerance}`);
@@ -78,6 +78,18 @@ test('a short note in a window of silence: only its part is read (Chromium’s f
   const held = tone(220, 48000);
   assert.equal(sounding(held).length, held.length);
   assert.equal(sounding(new Float32Array(4096)).length, 4096);
+});
+
+test('a Bluetooth headset in a call (16 kHz): the same 20 ms beep is long enough to read', () => {
+  assert.equal(shortest(44100), 512);
+  assert.equal(shortest(48000), 512);
+  assert.equal(shortest(16000), 186);
+  const x = new Float32Array(4096);
+  // 400 Hz at 16 kHz: a period of 40 samples, 20 ms is 320.
+  for (let i = 0; i < 320; i++) x[1200 + i] = Math.floor(i / 20) % 2 === 0 ? 1 : 0;
+  const part = sounding(x);
+  assert.ok(part.length >= shortest(16000) && part.length < 512, `${part.length} samples`);
+  near(yin(part, 16000, { minHz: 30, maxHz: 2100 }).hz, 400, 0.5, 'the beep at 16 kHz');
 });
 
 test('notes: names, octaves, MIDI numbers, English and German', () => {

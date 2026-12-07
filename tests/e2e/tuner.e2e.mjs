@@ -40,6 +40,26 @@ const live = (page) => page.evaluate(() => window.__tracks.filter((t) => t.ready
 const near = (assert, value, expected, tolerance, what) => assert.ok(Math.abs(value - expected) <= tolerance, `${what}: ${value}, expected ${expected} ± ${tolerance}`);
 
 export default {
+  async 'a Bluetooth headset in a call runs the audio at 16 kHz: the beep still reads as a note'({ page, open, assert, engine }) {
+    if (engine !== 'chromium') return;
+    // As a headset in hands-free mode does: every AudioContext at 16 kHz (2026-12-07, a Mac's
+    // default output in a call failed the test above).
+    await page.addInitScript(() => {
+      const Real = window.AudioContext;
+      window.AudioContext = class extends Real {
+        constructor(o = {}) {
+          super({ ...o, sampleRate: 16000 });
+        }
+      };
+    });
+    await open('/tuner-and-metronome');
+    await page.getByRole('button', { name: 'Listen', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-note]')?.dataset.note, null, { timeout: 15_000 });
+    const hz = Number(await page.locator('[data-note]').getAttribute('data-hz'));
+    assert.ok(hz > 100 && hz < 2000, `${hz} Hz`);
+    await page.getByRole('button', { name: 'Stop listening', exact: true }).click();
+  },
+
   async 'the tuner hears the microphone and shows a note; Stop, a hidden page and leaving all stop it'({ page, open, assert, engine, sees, shot }) {
     await watch(page);
     await open('/tuner-and-metronome');

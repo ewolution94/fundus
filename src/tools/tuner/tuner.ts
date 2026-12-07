@@ -144,6 +144,13 @@ export function sounding(x: Float32Array, block = 128, range = 30): Float32Array
   return x.subarray(start, end);
 }
 
+/**
+ * The shortest sound worth reading: 512 samples at 44.1 kHz (11.6 ms), the same time at any rate.
+ * A Bluetooth headset in a call runs the page's audio at 16 kHz, where 512 samples would be 32 ms
+ * and a short note (Chromium's fake microphone beeps for 20 ms) was never read.
+ */
+export const shortest = (rate: number) => Math.min(512, Math.round(rate * (512 / 44100)));
+
 export interface Pitch {
   hz: number;
   /** 1 − the dip's depth: near 1 for a clean tone, lower in noise. */
