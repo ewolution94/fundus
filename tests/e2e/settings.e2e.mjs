@@ -10,13 +10,25 @@ import { TOOLS } from '../../shared/catalog.mjs';
 const sheet = (page) => page.locator('ewo-sheet.settings');
 const dialogBox = (page) => page.evaluate(() => document.querySelector('ewo-sheet.settings').shadowRoot.querySelector('dialog').getBoundingClientRect().toJSON());
 const isOpen = (page) => page.evaluate(() => document.querySelector('ewo-sheet.settings').shadowRoot.querySelector('dialog').open);
+// Folio's <ewo-settings-sections> draws the list, the tabs and the pane in its shadow root (since
+// 2026-12-07); the sections themselves stay in the page, only the chosen one rendered.
+const sections = (page) => page.locator('ewo-settings-sections');
+/** The section shown, in the page. */
+const shown = (page) => page.locator('ewo-settings-sections > section:visible');
+/** What has the focus, through the shadow roots: its tag, text, key and ring. */
+const focused = (page) =>
+  page.evaluate(() => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    return { tag: el?.tagName, text: el?.textContent, key: el?.dataset?.key, ring: el?.matches(':focus-visible') };
+  });
 
 /** Opens the sheet at a width: the tabs on a computer, the list on a phone. */
 const openSettings = async (t, width = 1280) => {
   await t.page.setViewportSize({ width, height: width < 720 ? 844 : 900 });
   await t.open('/');
   await t.page.keyboard.press(',');
-  await sheet(t.page).locator(width < 720 ? '.sections' : '[role=tablist]').waitFor();
+  await sheet(t.page).locator(width < 720 ? '[part=rows]' : '[role=tablist]').waitFor();
   // Past the sheet's own rise.
   await t.page.waitForTimeout(400);
 };
@@ -24,11 +36,11 @@ const tab = (page, name) => page.getByRole('tab', { name, exact: true });
 /** On a computer: a section's tab, and its "Used by" opened if asked. */
 const section = async (page, name, { used = false } = {}) => {
   await tab(page, name).click();
-  await page.locator('#settings-pane > h3', { hasText: name }).waitFor();
-  if (used) await page.locator('#settings-pane .fold').click();
+  await sections(page).locator('[part=pane-heading]', { hasText: name }).waitFor();
+  if (used) await shown(page).locator('.fold').click();
 };
 /** On a phone: a section's row in the list. */
-const row = (page, name) => page.locator('.sections .go', { has: page.locator('b', { hasText: new RegExp(`^${name}$`) }) });
+const row = (page, name) => sections(page).locator('[part=row]', { has: page.locator('[part=name]', { hasText: new RegExp(`^${name}$`) }) });
 const tip = (page) => page.locator('.tip');
 // A setting's line in an opened "Used by", by the setting's words.
 const line = (page, words) => page.locator('.uses dl > div', { has: page.locator('dt', { hasText: words }) });
@@ -48,8 +60,8 @@ export default {
     const box = await dialogBox(page);
     assert.equal(Math.round(box.width), 720, 'the wide card');
     assert.equal(await tab(page, 'General').getAttribute('aria-selected'), 'true');
-    await page.locator('#settings-pane ewo-settings-basics').waitFor();
-    assert.equal(await page.getByRole('tabpanel').getAttribute('aria-labelledby'), 'settings-tab-general');
+    await shown(page).locator('ewo-settings-basics').waitFor();
+    assert.equal(await page.getByRole('tabpanel').getAttribute('aria-labelledby'), 'sections-tab-0', 'the tabpanel named by the General tab');
     // The privacy line and the licences under both panes.
     await sheet(page).locator('[slot=footer]', { hasText: 'Nothing you put into a tool leaves this device.' }).waitFor();
     assert.equal(await sheet(page).getByRole('link', { name: 'Licences' }).getAttribute('href'), '/licences');
@@ -89,7 +101,7 @@ export default {
     await tab(page, 'General').focus();
     await page.keyboard.press('ArrowDown');
     assert.equal(await tab(page, 'Photos').getAttribute('aria-selected'), 'true');
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'settings-tab-photos');
+    assert.equal((await focused(page)).text, 'Photos', 'the focus on the Photos tab');
     await page.getByRole('radiogroup', { name: 'Photo format' }).waitFor();
     await page.keyboard.press('End');
     assert.equal(await tab(page, 'Keys').getAttribute('aria-selected'), 'true');
@@ -111,36 +123,37 @@ export default {
     const { page, assert } = t;
     await openSettings(t, 390);
     assert.equal(await page.getByRole('tab').count(), 0, 'no tabs on a phone');
-    const rows = sheet(page).locator('.sections .go');
+    const rows = sections(page).locator('[part=row]');
     assert.equal(await rows.count(), 8);
-    assert.equal(await row(page, 'General').locator('.sum').innerText(), 'English · Default');
-    assert.equal(await row(page, 'Photos').locator('.sum').innerText(), 'Same · Good · 2 MB');
-    assert.equal(await row(page, 'Downloads').locator('.sum').innerText(), 'None');
+    assert.equal(await row(page, 'General').locator('[part=summary]').innerText(), 'English · Default');
+    assert.equal(await row(page, 'Photos').locator('[part=summary]').innerText(), 'Same · Good · 2 MB');
+    assert.equal(await row(page, 'Downloads').locator('[part=summary]').innerText(), 'None');
     // Read out as the section's name, with its values as the description.
     assert.equal(await row(page, 'Photos').getAttribute('aria-label'), 'Photos');
-    assert.equal(await sheet(page).locator('#settings-sum-photos').innerText(), 'Same · Good · 2 MB');
+    const described = await row(page, 'Photos').getAttribute('aria-describedby');
+    assert.equal(await sections(page).locator(`#${described}`).innerText(), 'Same · Good · 2 MB');
     await sheet(page).locator('.privacy', { hasText: 'Nothing you put into a tool leaves this device.' }).getByRole('link', { name: 'Licences' }).waitFor();
     const listHeight = (await dialogBox(page)).height;
     await snap(t, 'phone-list');
 
     await row(page, 'Photos').click();
-    const h2 = sheet(page).locator('h2');
+    const h2 = sheet(page).locator('h2:visible');
     assert.equal(await h2.innerText(), 'Photos');
-    assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H2', 'the focus on the page heading');
-    assert.equal(await sheet(page).locator('.sections').count(), 0);
+    assert.equal((await focused(page)).tag, 'H2', 'the focus on the page heading');
+    assert.equal(await sections(page).locator('[part=rows]').isVisible(), false);
     await page.waitForTimeout(250);
     assert.equal(Math.round((await dialogBox(page)).height), Math.round(listHeight), 'the sheet keeps its height');
     await snap(t, 'phone-photos');
     await t.choose('Photo format', 'PNG');
-    await sheet(page).locator('.fold').click();
+    await shown(page).locator('.fold').click();
     await snap(t, 'phone-photos-used');
 
     // The way back: the list, its line saying the change, the focus on the row it came from.
     await sheet(page).getByRole('button', { name: 'Back to all settings' }).click();
-    await sheet(page).locator('.sections').waitFor();
-    assert.equal(await row(page, 'Photos').locator('.sum').innerText(), 'PNG · Good · 2 MB');
-    assert.equal(await page.evaluate(() => document.activeElement?.dataset.section), 'photos');
-    assert.equal(await page.evaluate(() => document.activeElement.matches(':focus-visible')), false, 'no ring after a click');
+    await sections(page).locator('[part=rows]').waitFor();
+    assert.equal(await row(page, 'Photos').locator('[part=summary]').innerText(), 'PNG · Good · 2 MB');
+    assert.equal((await focused(page)).key, 'photos');
+    assert.equal((await focused(page)).ring, false, 'no ring after a click');
 
     // Esc on a page: the list; Esc on the list: closed.
     await row(page, 'Memory').click();
@@ -148,15 +161,15 @@ export default {
     await page.waitForTimeout(250);
     assert.equal(Math.round((await dialogBox(page)).height), Math.round(listHeight), 'a short page too');
     await page.keyboard.press('Escape');
-    await sheet(page).locator('.sections').waitFor();
+    await sections(page).locator('[part=rows]').waitFor();
     assert.ok(await isOpen(page), 'still open');
-    assert.equal(await page.evaluate(() => document.activeElement?.dataset.section), 'memory');
-    assert.equal(await page.evaluate(() => document.activeElement.matches(':focus-visible')), true, 'a ring after a key');
+    assert.equal((await focused(page)).key, 'memory');
+    assert.equal((await focused(page)).ring, true, 'a ring after a key');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('ewo-sheet.settings').shadowRoot.querySelector('dialog').open);
     // Opened again: the list.
     await page.keyboard.press(',');
-    await sheet(page).locator('.sections').waitFor();
+    await sections(page).locator('[part=rows]').waitFor();
   },
 
   'a phone: every page fits, in both languages': async (t) => {
@@ -164,11 +177,11 @@ export default {
     for (const lang of ['en', 'de']) {
       await page.addInitScript((l) => localStorage.setItem('fundus:prefs', JSON.stringify({ language: l })), lang);
       await openSettings(t, 390);
-      const count = await sheet(page).locator('.sections .go').count();
+      const count = await sections(page).locator('[part=row]').count();
       for (let i = 0; i < count; i++) {
-        await sheet(page).locator('.sections .go').nth(i).click();
-        await sheet(page).locator('h2').waitFor();
-        if (await sheet(page).locator('.fold').count()) await sheet(page).locator('.fold').click();
+        await sections(page).locator('[part=row]').nth(i).click();
+        await sheet(page).locator('h2:visible').waitFor();
+        if (await shown(page).locator('.fold').count()) await shown(page).locator('.fold').click();
         await page.waitForTimeout(250);
         const problems = await page.evaluate(() => {
           const host = document.querySelector('ewo-sheet.settings');
@@ -186,14 +199,14 @@ export default {
         assert.deepEqual(problems, [], `${lang}, page ${i + 1}`);
         if (lang === 'de' && i === 2) await snap(t, 'phone-paper-de');
         await page.keyboard.press('Escape');
-        await sheet(page).locator('.sections').waitFor();
+        await sections(page).locator('[part=rows]').waitFor();
       }
       // The list's lines never run over the name, and as things start, none is cut short.
       const [overlap, cut] = await page.evaluate(() => {
-        const rows = [...document.querySelectorAll('.sections .go')];
+        const rows = [...document.querySelector('ewo-settings-sections').shadowRoot.querySelectorAll('[part=row]')];
         return [
-          rows.filter((go) => go.querySelector('b').getBoundingClientRect().right > go.querySelector('.sum').getBoundingClientRect().left + 0.5).length,
-          rows.map((go) => go.querySelector('.sum')).filter((sum) => sum.scrollWidth > sum.clientWidth).map((sum) => sum.textContent),
+          rows.filter((go) => go.querySelector('[part=name]').getBoundingClientRect().right > go.querySelector('[part=summary]').getBoundingClientRect().left + 0.5).length,
+          rows.map((go) => go.querySelector('[part=summary]')).filter((sum) => sum.scrollWidth > sum.clientWidth).map((sum) => sum.textContent),
         ];
       });
       assert.equal(overlap, 0);
@@ -204,23 +217,23 @@ export default {
 
   'the slide between list and page, none under reduced motion': async (t) => {
     const { page, assert } = t;
-    const animation = (selector) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).animationName, selector);
+    const animation = (selector) => page.evaluate((s) => getComputedStyle(document.querySelector('ewo-settings-sections').shadowRoot.querySelector(s)).animationName, selector);
     await openSettings(t, 390);
-    assert.equal(await animation('.view'), 'none', 'the first view stays still while the sheet rises');
+    assert.equal(await animation('.sections-view'), 'none', 'the first view stays still while the sheet rises');
     await row(page, 'Files').click();
-    assert.match(await animation('.view'), /slide-in/);
+    assert.match(await animation('.sections-view'), /slide-in/);
     await sheet(page).getByRole('button', { name: 'Back to all settings' }).click();
-    assert.match(await animation('.view'), /slide-back/);
+    assert.match(await animation('.sections-view'), /slide-back/);
     await page.setViewportSize({ width: 1280, height: 900 });
     await section(page, 'Files');
-    assert.match(await animation('#settings-pane'), /slide-in/);
+    assert.match(await animation('.sections-pane'), /slide-in/);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await section(page, 'Memory');
-    assert.equal(await animation('#settings-pane'), 'none');
+    assert.equal(await animation('.sections-pane'), 'none');
     await page.setViewportSize({ width: 390, height: 844 });
     await sheet(page).getByRole('button', { name: 'Back to all settings' }).click();
     await row(page, 'Photos').click();
-    assert.equal(await animation('.view'), 'none');
+    assert.equal(await animation('.sections-view'), 'none');
   },
 
   'every setting still works': async (t) => {
@@ -265,13 +278,13 @@ export default {
     assert.equal(kept[1].view, 'wall');
     // On a phone the section chosen stays open; back on the list, its lines say it all.
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal(await sheet(page).locator('h2').innerText(), 'Shelves');
+    assert.equal(await sheet(page).locator('h2:visible').innerText(), 'Shelves');
     await sheet(page).getByRole('button', { name: 'Back to all settings' }).click();
-    await sheet(page).locator('.sections').waitFor();
-    assert.equal(await row(page, 'Photos').locator('.sum').innerText(), 'WebP · Best · 5 MB');
-    assert.equal(await row(page, 'Paper & numbers').locator('.sum').innerText(), 'Letter · in · 1.234,5');
-    assert.equal(await row(page, 'Files').locator('.sum').innerText(), 'Same name · ZIP from 10 · CSV ;');
-    assert.equal(await row(page, 'Shelves').locator('.sum').innerText(), `Wall · ${TOOLS.length} tools`);
+    await sections(page).locator('[part=rows]').waitFor();
+    assert.equal(await row(page, 'Photos').locator('[part=summary]').innerText(), 'WebP · Best · 5 MB');
+    assert.equal(await row(page, 'Paper & numbers').locator('[part=summary]').innerText(), 'Letter · in · 1.234,5');
+    assert.equal(await row(page, 'Files').locator('[part=summary]').innerText(), 'Same name · ZIP from 10 · CSV ;');
+    assert.equal(await row(page, 'Shelves').locator('[part=summary]').innerText(), `Wall · ${TOOLS.length} tools`);
     await page.setViewportSize({ width: 1280, height: 900 });
     // Memory forgets; Downloads has none yet.
     await section(page, 'Memory');
@@ -284,18 +297,18 @@ export default {
   'Used by: one line a page, opened to each setting’s tools': async (t) => {
     const { page, assert } = t;
     await openSettings(t);
-    assert.equal(await page.locator('#settings-pane .fold').count(), 0, 'General reaches no tools by number');
+    assert.equal(await shown(page).locator('.fold').count(), 0, 'General reaches no tools by number');
     await section(page, 'Photos');
-    const fold = page.locator('#settings-pane .fold');
+    const fold = shown(page).locator('.fold');
     assert.match(await fold.innerText(), /^Used by \d+ tools$/);
     assert.equal(await fold.getAttribute('aria-expanded'), 'false');
-    assert.equal(await page.locator('#settings-pane .uses dl').count(), 0, 'folded');
+    assert.equal(await shown(page).locator('.uses dl').count(), 0, 'folded');
     await fold.click();
     assert.equal(await fold.getAttribute('aria-expanded'), 'true');
-    assert.deepEqual(await page.locator('#settings-pane .uses dt').allInnerTexts(), ['Photo format', 'Photo quality', 'Remove location when saving', 'Size target']);
+    assert.deepEqual(await shown(page).locator('.uses dt').allInnerTexts(), ['Photo format', 'Photo quality', 'Remove location when saving', 'Size target']);
     // The count is every tool once.
     const ids = new Set();
-    for (const div of await page.locator('#settings-pane .uses dl > div').all()) {
+    for (const div of await shown(page).locator('.uses dl > div').all()) {
       const more = div.locator('.more');
       if (await more.count()) await more.click();
       for (const n of await div.locator('.ref').allInnerTexts()) ids.add(n);
@@ -303,7 +316,7 @@ export default {
     assert.equal(await fold.innerText(), `Used by ${ids.size} tools`);
     // It stays open from page to page while the sheet is open.
     await section(page, 'Files');
-    assert.equal(await page.locator('#settings-pane .fold').getAttribute('aria-expanded'), 'true');
+    assert.equal(await shown(page).locator('.fold').getAttribute('aria-expanded'), 'true');
   },
 
   'hover names the tool': async (t) => {
@@ -334,7 +347,7 @@ export default {
     // the tabs' arrows, Enter on the fold, then the number.
     await tab(page, 'General').focus();
     await page.keyboard.press('ArrowDown');
-    const fold = page.locator('#settings-pane .fold');
+    const fold = shown(page).locator('.fold');
     await fold.focus();
     await page.keyboard.press('Enter');
     assert.equal(await fold.getAttribute('aria-expanded'), 'true');
@@ -404,7 +417,7 @@ export default {
     const { page, assert } = t;
     await openSettings(t, 390);
     await row(page, 'Photos').click();
-    await sheet(page).locator('.fold').click();
+    await shown(page).locator('.fold').click();
     // The last number on a line near the right edge: its name is pulled back inside.
     const ref = line(page, 'Photo format').locator('.ref').last();
     await ref.scrollIntoViewIfNeeded();
@@ -423,7 +436,7 @@ export default {
     assert.deepEqual(await page.getByRole('tab').allInnerTexts(), ['Allgemein', 'Fotos', 'Papier & Zahlen', 'Dateien', 'Regale', 'Downloads', 'Gedächtnis', 'Tasten']);
     assert.equal(await page.getByRole('tablist').getAttribute('aria-label'), 'Bereiche');
     await section(page, 'Fotos', { used: true });
-    assert.match(await page.locator('#settings-pane .fold').innerText(), /^Genutzt von \d+ Werkzeugen$/);
+    assert.match(await shown(page).locator('.fold').innerText(), /^Genutzt von \d+ Werkzeugen$/);
     const ref = line(page, 'Fotoformat').locator('.ref', { hasText: 'F-108' });
     assert.equal(await ref.getAttribute('aria-label'), 'F-108, Meme machen');
     await ref.hover();
@@ -432,10 +445,10 @@ export default {
     await snap(t, 'computer-photos-de');
     // On a phone, the page with its way back, then the list.
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal(await sheet(page).locator('h2').innerText(), 'Fotos');
+    assert.equal(await sheet(page).locator('h2:visible').innerText(), 'Fotos');
     await sheet(page).getByRole('button', { name: 'Zurück zu allen Einstellungen' }).click();
-    assert.equal(await row(page, 'Allgemein').locator('.sum').innerText(), 'Deutsch · Standard');
-    assert.equal(await row(page, 'Dateien').locator('.sum').innerText(), '-small · ZIP ab 5 · CSV ;');
-    assert.equal(await row(page, 'Gedächtnis').locator('.sum').innerText(), '0 angeheftet · 0 kürzlich');
+    assert.equal(await row(page, 'Allgemein').locator('[part=summary]').innerText(), 'Deutsch · Standard');
+    assert.equal(await row(page, 'Dateien').locator('[part=summary]').innerText(), '-small · ZIP ab 5 · CSV ;');
+    assert.equal(await row(page, 'Gedächtnis').locator('[part=summary]').innerText(), '0 angeheftet · 0 kürzlich');
   },
 };

@@ -3837,6 +3837,485 @@
     },
     {
       "kind": "javascript-module",
+      "path": "settings-sections.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A settings sheet in sections: a list with drill-in pages on a phone, vertical tabs beside the\nchosen section on a computer. Goes inside an `<ewo-sheet wide>`.",
+          "name": "EwoSettingsSections",
+          "cssProperties": [
+            {
+              "description": "The phone's list and pages, so the sheet keeps one height.",
+              "name": "--ewo-sections-min-height"
+            },
+            {
+              "description": "The two panes' height.",
+              "name": "--ewo-sections-height"
+            },
+            {
+              "description": "The tabs' column (10.5rem).",
+              "name": "--ewo-sections-tabs-width"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The phone's list or page.",
+              "name": "stage"
+            },
+            {
+              "description": "The phone's list.",
+              "name": "rows"
+            },
+            {
+              "description": "A section in the list (a button).",
+              "name": "row"
+            },
+            {
+              "description": "Its name.",
+              "name": "name"
+            },
+            {
+              "description": "Its values in short.",
+              "name": "summary"
+            },
+            {
+              "name": "chevron"
+            },
+            {
+              "description": "A section's page on a phone.",
+              "name": "page"
+            },
+            {
+              "description": "The two panes from 720 px.",
+              "name": "panes"
+            },
+            {
+              "name": "tabs"
+            },
+            {
+              "name": "tab"
+            },
+            {
+              "description": "The chosen section from 720 px.",
+              "name": "pane"
+            },
+            {
+              "description": "Its name over it.",
+              "name": "pane-heading"
+            }
+          ],
+          "slots": [
+            {
+              "description": "One element per section, with `data-section` (its key), `data-name` and `data-summary` (its values in short, for the phone's list).",
+              "name": ""
+            },
+            {
+              "description": "Under the list on a phone (a feedback button, a privacy line).",
+              "name": "below"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "array"
+              },
+              "static": true,
+              "default": "[styles]"
+            },
+            {
+              "kind": "field",
+              "name": "#stage",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#view",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#list",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#rows",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#page",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#panes",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#tabs",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pane",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#paneHeading",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pageSlot",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLSlotElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#paneSlot",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLSlotElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#belowSlot",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLSlotElement"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#wide",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#sheet",
+              "privacy": "private",
+              "type": {
+                "text": "EwoSheet | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#said",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "'null'",
+              "description": "The page last put in the sheet's header."
+            },
+            {
+              "kind": "field",
+              "name": "#setting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The element itself is setting `section`."
+            },
+            {
+              "kind": "field",
+              "name": "#watch",
+              "privacy": "private",
+              "default": "new MutationObserver(() => this.#refresh())"
+            },
+            {
+              "kind": "field",
+              "name": "#unlang",
+              "privacy": "private",
+              "type": {
+                "text": "() => void | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "section",
+              "description": "The chosen section's key; \"\" is the phone's list."
+            },
+            {
+              "kind": "field",
+              "name": "layout",
+              "type": {
+                "text": "'list' | 'panes'"
+              },
+              "description": "\"list\" below 720 px, \"panes\" from there.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "back",
+              "description": "Back to the phone's list (what the way back and Esc do)."
+            },
+            {
+              "kind": "method",
+              "name": "#sections",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#current",
+              "privacy": "private",
+              "description": "The section shown: the chosen one, or the first on a computer."
+            },
+            {
+              "kind": "method",
+              "name": "#words",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#refresh",
+              "privacy": "private",
+              "description": "The children changed (or a name, a summary, the language): redraw, keep what's shown."
+            },
+            {
+              "kind": "method",
+              "name": "#drawRows",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "sections",
+                  "type": {
+                    "text": "Element[]"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#drawTabs",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "sections",
+                  "type": {
+                    "text": "Element[]"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#show",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "turn",
+                  "optional": true,
+                  "type": {
+                    "text": "'forward' | 'back'"
+                  }
+                }
+              ],
+              "description": "Puts the shown section (or the list) on screen; `turn` slides it in."
+            },
+            {
+              "kind": "method",
+              "name": "#slide",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "el",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "backwards",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#choose",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#go",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "A section chosen by the person: it slides in."
+            },
+            {
+              "kind": "method",
+              "name": "#back",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "byKey",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Back to the phone's list, with the focus on the row it left; a ring only after a key."
+            },
+            {
+              "kind": "method",
+              "name": "#arrows",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "e",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onBack",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onClose",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onWide",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "innerHTML",
+              "default": "` <div class=\"sections-stage\" part=\"stage\"> <div class=\"sections-view\"> <div class=\"sections-list\"> <ul class=\"sections-rows\" part=\"rows\"></ul> <slot name=\"below\"></slot> </div> <div class=\"sections-page\" part=\"page\"><slot name=\"page\"></slot></div> </div> </div> <div class=\"sections-panes\" part=\"panes\" hidden> <div class=\"sections-tabs\" part=\"tabs\" role=\"tablist\" aria-orientation=\"vertical\" tabindex=\"-1\"></div> <div class=\"sections-pane\" part=\"pane\" id=\"sections-pane\" role=\"tabpanel\"> <h3 part=\"pane-heading\"></h3> <slot name=\"pane\"></slot> </div> </div>`"
+            }
+          ],
+          "events": [
+            {
+              "type": {
+                "text": "CustomEvent<{ section: string }>"
+              },
+              "description": "A section was chosen, or the list came back (\"\").",
+              "name": "section-change"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ layout: 'list' | 'panes' }>"
+              },
+              "description": "The layout changed with the window.",
+              "name": "layout-change"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "section",
+              "type": {
+                "text": "string"
+              },
+              "description": "The chosen section's `data-section`; none is the phone's list (and the first on a computer). Set it to open the sheet on a section."
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Accessible name of the tabs (default \"Sections\" / \"Bereiche\")."
+            },
+            {
+              "name": "back-label",
+              "type": {
+                "text": "string"
+              },
+              "description": "The way back's name (default \"Back\" / \"Zurück\")."
+            },
+            {
+              "type": {
+                "text": "'list' | 'panes'"
+              },
+              "description": "Set by the element: \"list\" below 720 px, \"panes\" from there (show the sheet's footer then).",
+              "name": "layout"
+            }
+          ],
+          "superclass": {
+            "name": "EwoElement",
+            "module": "/packages/elements/src/base"
+          },
+          "tagName": "ewo-settings-sections",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "EwoSettingsSections",
+          "declaration": {
+            "name": "EwoSettingsSections",
+            "module": "settings-sections.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "sheet.js",
       "declarations": [
         {
@@ -3849,6 +4328,21 @@
             },
             {
               "name": "header"
+            },
+            {
+              "description": "The way back and the page's title, while a page is set.",
+              "name": "page"
+            },
+            {
+              "description": "The way back.",
+              "name": "back"
+            },
+            {
+              "name": "page-title"
+            },
+            {
+              "description": "The line under the page's title.",
+              "name": "page-line"
             },
             {
               "name": "body"
@@ -3952,6 +4446,31 @@
             },
             {
               "kind": "method",
+              "name": "setPage",
+              "parameters": [
+                {
+                  "name": "page",
+                  "type": {
+                    "text": "{ title: string; line?: string; back?: string } | null"
+                  }
+                },
+                {
+                  "name": "how",
+                  "default": "{}",
+                  "type": {
+                    "text": "{ turn?: 'forward' | 'back'; focus?: boolean }"
+                  }
+                }
+              ],
+              "description": "Shows a page inside the sheet: the header gets a way back (it fires `back`) and the page's\ntitle, in place of the heading slot; null brings the heading back. `turn` slides the header in\n(from the right going forward, from the left going back); `focus` moves the focus to the title,\nso a screen reader announces the new page."
+            },
+            {
+              "kind": "method",
+              "name": "toTop",
+              "description": "Scrolls the sheet's content back to its top (a new page starts there)."
+            },
+            {
+              "kind": "method",
               "name": "#requestClose",
               "privacy": "private",
               "description": "Asks to close: a listener can keep it open by cancelling the event."
@@ -3994,7 +4513,7 @@
             {
               "kind": "field",
               "name": "innerHTML",
-              "default": "` <dialog part=\"dialog\" tabindex=\"-1\" autofocus> <div class=\"grip\" part=\"grip\" aria-hidden=\"true\"><span></span></div> <header part=\"header\"> <div class=\"heading\"><slot name=\"heading\"></slot></div> <button class=\"close\" part=\"close\" type=\"button\" aria-label=\"Close\"> <svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\"/></svg> </button> </header> <div class=\"body\" part=\"body\"><slot></slot></div> <footer part=\"footer\"><slot name=\"footer\"></slot></footer> </dialog>`"
+              "default": "` <dialog part=\"dialog\" tabindex=\"-1\" autofocus> <div class=\"grip\" part=\"grip\" aria-hidden=\"true\"><span></span></div> <header part=\"header\"> <div class=\"heading\"> <slot name=\"heading\"></slot> <div class=\"drill\" part=\"page\" hidden> <button class=\"drill-back\" part=\"back\" type=\"button\"> <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/></svg> </button> <div class=\"drill-titles\"><h2 part=\"page-title\" tabindex=\"-1\"></h2><span class=\"drill-line\" part=\"page-line\"></span></div> </div> </div> <button class=\"close\" part=\"close\" type=\"button\" aria-label=\"Close\"> <svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\"/></svg> </button> </header> <div class=\"body\" part=\"body\"><slot></slot></div> <footer part=\"footer\"><slot name=\"footer\"></slot></footer> </dialog>`"
             }
           ],
           "events": [
@@ -4005,6 +4524,13 @@
             {
               "description": "After it has closed.",
               "name": "close"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ key: boolean }>"
+              },
+              "description": "The way back of a page (setPage) was pressed; `key` when by a key.",
+              "name": "back"
             }
           ],
           "attributes": [

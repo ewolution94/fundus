@@ -20,7 +20,7 @@ const feedbackOpen = (page) => page.evaluate(() => !!document.querySelector('ewo
 const openSettings = async (t, width) => {
   await t.page.setViewportSize({ width, height: width < 720 ? 844 : 900 });
   await t.page.keyboard.press(',');
-  await sheet(t.page).locator(width < 720 ? '.sections' : '[role=tablist]').waitFor();
+  await sheet(t.page).locator(width < 720 ? '[part=rows]' : '[role=tablist]').waitFor();
   await t.page.waitForTimeout(400);
 };
 
@@ -71,7 +71,7 @@ export default {
     const row = sheet(page).locator('.feedback.row');
     await row.getByText('Found a bug, or have an idea?').waitFor();
     // Under the last section, above the privacy line.
-    const [list, feedback, privacy] = await Promise.all(['.sections', '.feedback.row', '.stage .privacy'].map((s) => sheet(page).locator(s).boundingBox()));
+    const [list, feedback, privacy] = await Promise.all(['ewo-settings-sections [part=rows]', '.feedback.row', '[slot=below] .privacy'].map((s) => sheet(page).locator(s).boundingBox()));
     assert.ok(feedback.y >= list.y + list.height - 1 && privacy.y >= feedback.y + feedback.height - 1, 'list, feedback, privacy line');
     assert.deepEqual(await t.audit(), [], 'fits at 390 px');
 

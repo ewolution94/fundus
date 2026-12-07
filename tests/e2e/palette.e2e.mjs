@@ -39,10 +39,10 @@ const labels = (page, sel = '.sec[data-shelf]:not(.wall) > .h, .drawers .div .dn
 const openGeneral = async (t, width) => {
   await t.page.setViewportSize({ width, height: width < 720 ? 844 : 900 });
   await t.page.keyboard.press(',');
-  await sheet(t.page).locator(width < 720 ? '.sections' : '[role=tablist]').waitFor();
+  await sheet(t.page).locator(width < 720 ? '[part=rows]' : '[role=tablist]').waitFor();
   await t.page.waitForTimeout(400);
   if (width < 720) {
-    await sheet(t.page).locator('.sections .go', { hasText: 'General' }).click();
+    await sheet(t.page).locator('ewo-settings-sections [part=row]', { hasText: 'General' }).click();
     await t.page.waitForTimeout(400);
   }
 };
@@ -135,8 +135,8 @@ export default {
     // The phone's list of sections says so, short.
     await openGeneral(t, 390);
     await page.keyboard.press('Escape');
-    await sheet(page).locator('.sections').waitFor();
-    assert.equal(await sheet(page).locator('.sections .go', { hasText: 'General' }).locator('.sum').innerText(), 'English · Default · Mono');
+    await sheet(page).locator('ewo-settings-sections [part=rows]').waitFor();
+    assert.equal(await sheet(page).locator('ewo-settings-sections [part=row]', { hasText: 'General' }).locator('[part=summary]').innerText(), 'English · Default · Mono');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     await page.setViewportSize({ width: 1280, height: 900 });

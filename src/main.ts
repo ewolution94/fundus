@@ -2,6 +2,7 @@ import './app.css';
 // Folio's shared elements (vendor/ewo, from `npm run vendor -- fundus` in Folio); each defines itself once.
 import '../vendor/ewo/elements/sheet.js';
 import '../vendor/ewo/elements/settings-basics.js';
+import '../vendor/ewo/elements/settings-sections.js';
 import '../vendor/ewo/elements/settings-button.js';
 import '../vendor/ewo/elements/toaster.js';
 

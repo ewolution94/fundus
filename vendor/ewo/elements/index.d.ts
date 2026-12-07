@@ -30,6 +30,7 @@ export { pressFeedback, holdPress, releasePress, type PressPreset } from './pres
 export { track, configureWaiting, isRetryable, WaitTimeout, type WaitOptions } from './waiting';
 export { EwoConnection, type ConnectionState } from './connection';
 export { EwoSettingsButton } from './settings-button';
+export { EwoSettingsSections } from './settings-sections';
 export { EwoSettingsBasics, type LanguageChoice, type ThemeChoice as SettingsThemeChoice } from './settings-basics';
 export { EwoEmblem } from './emblem';
 export { EwoEmblemMaker } from './emblem-maker';
