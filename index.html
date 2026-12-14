@@ -59,9 +59,13 @@
          on the frame after that first paint (`.splash-go`, added by the switch), the mark makes its move,
          a glint crosses, and the splash fades into the app. Longhands only: Vite's minifier turns an
          animation shorthand without a name into `animation: none`. The mark's <svg> is 0 × 0 in the
-         markup, so without this style (offline, a blocked file) nothing shows. */
+         markup, so without this style (offline, a blocked file) nothing shows.
+         will-change: opacity on the overlay is not about the fade at the end: it asks for the layer's
+         backing up front, so WebKit cannot swap it while the mark moves. On a real iPhone (never in the
+         simulator, never in Chromium) that swap showed as a single frame of the whole screen in a
+         different gamma, a quarter of a second in; learnings/browser-testing.md has how it was read. */
       #splash { display: none; }
-      .splash #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #131313; touch-action: none; }
+      .splash #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #131313; touch-action: none; will-change: opacity; }
       @media (prefers-color-scheme: light) { .splash #splash { background: #f5f5f2; } }
       #splash svg { width: 120px; height: 120px; translate: 0 calc(-1 * var(--splash-lift, 0px)); }
       #splash :where(g[class], .trace) { transform-box: view-box; animation-duration: 560ms; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); animation-delay: 60ms; animation-fill-mode: both; }
