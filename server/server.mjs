@@ -9,6 +9,7 @@
 // The environment variables are in the README.
 
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -55,6 +56,11 @@ const MIME = {
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg', '.txt', '.xml', '.wasm', '.pfb', '.ttf', '.bcmap']);
 
+// WebAssembly: the HEIC decoder and pdf.js's image decoders compile in the page. The page itself
+// also carries one inline script, the pre-paint one (public/boot.js, written in by the build): its
+// hash is added for the page's own response only, below.
+const SCRIPT_SRC = ["'self'", "'wasm-unsafe-eval'"];
+
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   // https only from the first secure visit on (browsers ignore it over plain http).
@@ -71,8 +77,7 @@ const SECURITY_HEADERS = {
   'permissions-policy': 'camera=(self), microphone=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), geolocation=(), interest-cohort=()',
   'content-security-policy': [
     "default-src 'self'",
-    // WebAssembly: the HEIC decoder and pdf.js's image decoders compile in the page.
-    "script-src 'self' 'wasm-unsafe-eval'",
+    `script-src ${SCRIPT_SRC.join(' ')}`,
     // Svelte writes style="" attributes (a crop box, a progress bar); the shared elements use
     // constructable stylesheets.
     "style-src 'self' 'unsafe-inline'",
@@ -109,8 +114,19 @@ config.start();
 
 // The built page, read once, and with the current values in it (#ewo-config, a data block the CSP
 // allows), made again only when they change.
-let built = null;
+const built = await readFile(path.join(DIST, 'index.html'), 'utf8');
 let template = { etag: '', html: '' };
+
+// The page's own script-src: the common one plus a hash per inline script in the built page — today
+// just the pre-paint one the build writes in (vite.config.ts). Taken from the file, so a rebuild
+// needs no change here. Skips anything with src= or type= : #ewo-config is a data block, never run,
+// and config.inject() rewrites its contents, which would leave a hash of it stale.
+const INLINE_SCRIPTS = [...built.matchAll(/<script(?![^>]*\s(?:src|type)=)[^>]*>([\s\S]*?)<\/script>/gi)];
+const PAGE_CSP = SECURITY_HEADERS['content-security-policy'].replace(
+  `script-src ${SCRIPT_SRC.join(' ')}`,
+  `script-src ${[...SCRIPT_SRC, ...INLINE_SCRIPTS.map(([, code]) => `'sha256-${createHash('sha256').update(code, 'utf8').digest('base64')}'`)].join(' ')}`,
+);
+if (!INLINE_SCRIPTS.length) console.warn('no inline script in the built page: boot.js is still a separate request');
 
 async function resolveFile(pathname) {
   let decoded;
@@ -142,10 +158,10 @@ function send(req, res, status, headers, raw, ext) {
 
 /** The page for an address: a tool's, the licences', the home's, or the home's with a 404. */
 async function servePage(req, res, pathname) {
-  built ??= await readFile(path.join(DIST, 'index.html'), 'utf8');
   if (template.etag !== config.etag()) template = { etag: config.etag(), html: config.inject(built) };
   const lang = /^\s*de\b/i.test(req.headers['accept-language'] ?? '') ? 'de' : 'en';
   const page = pages.render(template.html, pathname, lang);
+  res.setHeader('content-security-policy', PAGE_CSP);
   const headers = { 'content-type': MIME['.html'], 'cache-control': 'no-cache', vary: 'accept-language' };
   send(req, res, page.status, headers, Buffer.from(page.html), '.html');
 }

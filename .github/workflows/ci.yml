@@ -63,6 +63,22 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' $base/no-such-tool)" = 404
           curl -s $base/no-such-tool | grep -q '<div id="app">'
           curl -sf -H 'accept-language: de-DE' $base/percent-and-vat | grep -q '<title>Prozent &amp; MwSt. · Fundus</title>'
+          # The pre-paint script (theme, palette, motion, splash) is written into the page, so no
+          # network round trip stands in front of the first pixel, and the page's own CSP carries its
+          # hash instead of 'unsafe-inline' (learnings/offline-and-service-workers.md).
+          node --input-type=module -e "
+            import { createHash } from 'node:crypto';
+            const response = await fetch('$base/');
+            const html = await response.text();
+            const scripts = [...html.matchAll(/<script(?![^>]*\s(?:src|type)=)[^>]*>([\s\S]*?)<\/script>/gi)];
+            if (scripts.length !== 1) throw new Error('inline scripts in the page: ' + scripts.length);
+            if (!scripts[0][1].includes(\"classList.add('splash')\")) throw new Error('the inline script is not the pre-paint one');
+            const hash = createHash('sha256').update(scripts[0][1], 'utf8').digest('base64');
+            const csp = response.headers.get('content-security-policy');
+            if (!csp.includes(\"'sha256-\" + hash + \"'\")) throw new Error('the page CSP does not allow its own inline script');
+            if (html.includes('<script src=\"/boot.js\">')) throw new Error('boot.js is still loaded as a file');
+            console.log('the pre-paint script is in the page and allowed by its hash');
+          "
           # Nothing leaves the page: the CSP allows our own origin only.
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"

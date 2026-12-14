@@ -120,8 +120,33 @@ function noRevalidation(): Plugin {
   };
 }
 
+// public/boot.js runs before the first paint: the theme, the palette, the motion setting and the
+// splash. As a <script src> it put a whole network round trip in front of the first pixel, and the
+// service worker fetches it network-first with `cache: 'no-store'`, so the installed app paid it on
+// every launch — iOS, which swaps its launch image for the web view around the end of parsing, filled
+// that wait with a blank white web view. The build writes the script into the page instead; the
+// production server adds its sha256 to script-src (server/server.mjs), so the CSP still needs no
+// 'unsafe-inline'. The file stays in public/, which keeps shells cached by an older worker working.
+function inlineBoot(): Plugin {
+  return {
+    name: 'fundus-inline-boot',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      async handler(html) {
+        const tag = '<script src="/boot.js"></script>';
+        if (!html.includes(tag)) throw new Error('index.html no longer loads /boot.js the same way');
+        const code = await readFile(path.resolve('public/boot.js'), 'utf8');
+        // A closing tag inside the code would end the element early; nothing in boot.js needs one.
+        if (/<\/script/i.test(code)) throw new Error('boot.js holds a </script and cannot be inlined');
+        return html.replace(tag, `<script>\n${code.trimEnd()}\n    </script>`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [noRevalidation(), svelte(), censusRoute(), pdfjsFiles(), modelFiles()],
+  plugins: [noRevalidation(), svelte(), censusRoute(), pdfjsFiles(), modelFiles(), inlineBoot()],
   resolve: {
     // ONNX Runtime's build that loads its WebAssembly glue from /models/ (the default bundle embeds
     // it and would start its threads from our own chunk).
