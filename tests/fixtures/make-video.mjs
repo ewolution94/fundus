@@ -7,6 +7,8 @@
 //   video-portrait.mov  4 s, coded 1280 × 720 and turned 90° by its metadata (shows 720 × 1280),
 //                       H.264 + AAC, as a phone records upright
 //   video-vp9.webm      6 s, 640 × 360, 25 fps, VP9 + Opus, a key frame every 2 s
+//   video-60.mp4        6 s, 640 × 360, 60 fps, H.264 + AAC stereo, a key frame every 2 s: the rate
+//                       a phone films at, for F-204 Change the frame rate (60 → 30, 24, half)
 //   video-silent.mp4    5 s, 640 × 480, 30 fps, H.264, no sound at all
 //   video-long.mp4      40 s, 320 × 180, 10 fps, H.264 + AAC: longer than a GIF may run
 //   video-big.mov       24 s, 1280 × 720, 30 fps, about 90 MB (noise, so the bitrate stays high),
@@ -29,6 +31,8 @@ export default async ({ p, ffmpeg }) => {
   await rm(p('video-portrait-flat.mov'));
 
   ffmpeg(...pattern('640x360', 25, 6), ...tone(6, 550), '-c:v', 'libvpx-vp9', '-b:v', '800k', '-deadline', 'realtime', '-cpu-used', '8', ...keys(25), '-c:a', 'libopus', '-b:a', '96k', '-shortest', p('video-vp9.webm'));
+
+  ffmpeg(...pattern('640x360', 60, 6), ...tone(6, 500), '-filter_complex', '[1]aformat=channel_layouts=stereo[a]', '-map', '0:v', '-map', '[a]', ...h264(60), '-b:v', '1500k', '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart', p('video-60.mp4'));
 
   ffmpeg(...pattern('640x480', 30, 5), ...h264(30), '-b:v', '1200k', '-an', '-movflags', '+faststart', p('video-silent.mp4'));
 

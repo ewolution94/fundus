@@ -3,7 +3,7 @@
 Everyday tools that run on your device: photos, PDFs, text, numbers, time, audio and video. Nothing you put in
 leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 
-- **A parts index.** Sixty-two tools in eight shelves, each with an article number whose hundreds are
+- **A parts index.** Sixty-three tools in eight shelves, each with an article number whose hundreds are
   its shelf (F-102 Shrink a photo, F-602 Percent & VAT), what it takes and what it gives. A developer
   shelf of eighteen more (900) waits behind a switch in Settings. Each shelf has its own colour, like
   the labels on a parts store's bins: on the article numbers, the figures, the shelf's rule and the
@@ -39,7 +39,7 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 | No. | Tool | Shelf |
 |---|---|---|
 | F-101–113 | Convert photos, Shrink a photo, Resize & crop, Remove location, Blur parts, Photos to PDF, Make icons, Meme maker, Screenshot frame, Carousel slicer, Remove background, Text from a photo, Upscale a photo | Photo |
-| F-201–203 | Trim a video, Shrink a video, Video to GIF | Video |
+| F-201–204 | Trim a video, Shrink a video, Video to GIF, Change the frame rate | Video |
 | F-301–307 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise, Tap tempo | Audio |
 | F-401–407 | Arrange a PDF, Sign a PDF, PDF to photos, Redact a PDF, Stamp a PDF, Booklet, Shrink a PDF | PDF |
 | F-501–511 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker, Clean before a chatbot, Markdown | Text |
@@ -88,7 +88,10 @@ contract for writing one.
   in a worker on WebAssembly with up to four threads, which needs the page cross-origin isolated
   (COOP and COEP `require-corp`); tesseract.js (text) runs in its own worker.
 - **Video:** Mediabunny on the browser's WebCodecs demuxes, cuts and encodes (H.264 and AAC in MP4);
-  a trim copies packets without re-encoding; GIFs are written by gifenc. A phone video can be a GB,
+  a trim copies packets without re-encoding; GIFs are written by gifenc. A frame rate is changed
+  either by lining the frames up on the new rate (Mediabunny's `frameRate`, the length kept) or by
+  multiplying every frame's time (`process`, every frame kept), with the sound read between its own
+  frames to match (`tools/fps/fps.ts`). A phone video can be a GB,
   more than Safari lets a page hold: the file is read where it is, nothing is made from a video
   until something is cut, a result over 64 MB streams to the device's disk (`lib/scratch.ts`;
   without one, as in a private window, a result over 600 MB is refused up front), one conversion

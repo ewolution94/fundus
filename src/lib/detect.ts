@@ -78,11 +78,15 @@ async function forFile(file: File): Promise<Suggestion[]> {
   }
   if (isVideo(file)) {
     const size = formatBytes(file.size, mark);
-    // The sound tools only for a video with sound (or one whose sound can't be told).
-    const sound = (await hasSound(file)) !== false;
+    // The sound tools only for a video with sound (or one whose sound can't be told); the frame
+    // rate only for a video filmed faster than films are shown.
+    const facts = await videoFacts(file);
+    const sound = facts.sound !== false;
+    const fast = facts.fps !== null && facts.fps >= 48;
     return [
       ...(file.size > 25e6 ? [s('vshrink', `${size}: make it fit an e-mail`, `${size}: passend für eine E-Mail`)] : []),
       s('trim', 'Cut its start and end', 'Anfang und Ende abschneiden'),
+      ...(fast ? [s('fps', `${Math.round(facts.fps!)} fps: make it 30`, `${Math.round(facts.fps!)} fps: auf 30 bringen`)] : []),
       s('gif', 'A stretch of it as a GIF', 'Ein Stück davon als GIF'),
       ...(file.size > 25e6 ? [] : [s('vshrink', `${size}: smaller still`, `${size}: noch kleiner`)]),
       ...(sound ? [s('audio', 'Keep its sound as an MP3', 'Den Ton als MP3 behalten'), s('loudness', 'How loud is its sound?', 'Wie laut ist sein Ton?')] : []),
@@ -108,26 +112,35 @@ async function forFile(file: File): Promise<Suggestion[]> {
   return [s('hash', 'Its checksum, to compare with the download page', 'Die Prüfsumme, zum Vergleich mit der Download-Seite'), s('base64', 'As Base64', 'Als Base64')];
 }
 
-/** Whether a video has a sound track, read from its head with Mediabunny (the Video shelf's reader,
- *  loaded only when a video comes in). Null when it can't tell (a container it doesn't read, a slow
- *  file): then the sound tools are offered. Asked once per file. */
-const sounds = new WeakMap<File, Promise<boolean | null>>();
-export function hasSound(file: File): Promise<boolean | null> {
-  let known = sounds.get(file);
+/** What a video's head says, read with Mediabunny (the Video shelf's reader, loaded only when a
+ *  video comes in): whether it has a sound track, and how many frames a second it was filmed at.
+ *  Either is null when it can't be told (a container it doesn't read, a slow file): then the sound
+ *  tools are offered and the frame rate isn't spoken of. Asked once per file. */
+export interface VideoFacts {
+  sound: boolean | null;
+  fps: number | null;
+}
+const facts = new WeakMap<File, Promise<VideoFacts>>();
+export function videoFacts(file: File): Promise<VideoFacts> {
+  let known = facts.get(file);
   if (!known) {
-    known = (async () => {
+    known = (async (): Promise<VideoFacts> => {
       const { Input, BlobSource, ALL_FORMATS } = await import('mediabunny');
       const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
       try {
-        if (!(await input.canRead())) return null;
-        return (await input.getPrimaryAudioTrack()) !== null;
+        if (!(await input.canRead())) return { sound: null, fps: null };
+        const sound = (await input.getPrimaryAudioTrack()) !== null;
+        const video = await input.getPrimaryVideoTrack();
+        const rate = video ? await video.computeFrameRateMetrics().catch(() => null) : null;
+        const guess = rate?.bestGuessFrameRate;
+        return { sound, fps: typeof guess === 'number' && Number.isFinite(guess) && guess > 0 ? guess : null };
       } finally {
         input.dispose();
       }
     })();
-    const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000));
-    known = Promise.race([known.catch(() => null), late]);
-    sounds.set(file, known);
+    const late = new Promise<VideoFacts>((resolve) => setTimeout(() => resolve({ sound: null, fps: null }), 3000));
+    known = Promise.race([known.catch((): VideoFacts => ({ sound: null, fps: null })), late]);
+    facts.set(file, known);
   }
   return known;
 }
@@ -241,7 +254,7 @@ export async function accepts(t: Tool, item: Item): Promise<boolean> {
   }
   const kind = await kindOf(item.file);
   // A tool that takes sound takes a video for its sound: not one without.
-  if (t.accepts.includes('audio/*') && isVideo(item.file) && !isAudio(item.file) && (await hasSound(item.file)) === false) return false;
+  if (t.accepts.includes('audio/*') && isVideo(item.file) && !isAudio(item.file) && (await videoFacts(item.file)).sound === false) return false;
   return t.accepts.some((a) => {
     if (a === '*') return true;
     if (a === 'image/*') return PHOTO.includes(kind);

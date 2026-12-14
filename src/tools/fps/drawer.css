@@ -1,0 +1,8 @@
+/* F-204 Change the frame rate: every other frame of the strip fades away, and comes back. */
+.drawers .t:has(.fps-a) { --d: 1.5s; }
+.drawers .play .fps-a { animation-name: drawer-fps-a; }
+@keyframes drawer-fps-a {
+  0% { opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  35%, 72% { opacity: 0; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  100% { opacity: 1; }
+}

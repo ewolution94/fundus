@@ -204,6 +204,16 @@ export const TOOLS = [
     accepts: ['video/*'],
     shared: ['names'],
   },
+  {
+    id: 'fps', chip: 'video', no: 204, path: 'change-the-frame-rate',
+    name: { en: 'Change the frame rate', de: 'Bildrate ändern' },
+    desc: { en: '60 fps down to 30 or 24, as long as it was — or every frame kept, as slow motion.', de: '60 fps auf 30 oder 24, so lang wie vorher — oder jedes Bild behalten, als Zeitlupe.' },
+    takes: { en: 'MP4 · MOV · WebM', de: 'MP4 · MOV · WebM' },
+    gives: { en: 'MP4 · WebM', de: 'MP4 · WebM' },
+    words: ['bildrate', 'frame rate', 'framerate', 'fps', 'hz', 'bilder pro sekunde', 'frames per second', '60 fps', '30 fps', '24 fps', 'zeitlupe', 'slow motion', 'slowmo', 'zeitraffer', 'timelapse', 'langsamer', 'slower', 'schneller', 'faster', 'ruckelt', 'kino', 'cinematic', 'mp4', 'mov'],
+    accepts: ['video/*'],
+    shared: ['names'],
+  },
   // 300 Audio
   {
     id: 'audio', chip: 'audio', no: 301, path: 'convert-audio',

@@ -86,6 +86,9 @@ import {
   MonitorCog,
   Users,
   Film,
+  Columns3,
+  Drum,
+  Smile,
   Smartphone,
 } from '@lucide/svelte';
 
@@ -111,6 +114,7 @@ export const TOOL_ICONS = {
   fancy: WandSparkles,
   invisible: ScanEye,
   prompter: ScrollText,
+  emoji: Smile,
   qr: QrCode,
   password: KeyRound,
   colours: Palette,
@@ -126,6 +130,8 @@ export const TOOL_ICONS = {
   clock: Clock3,
   audio: AudioLines,
   hearing: Ear,
+  // The sharp sign, which is what MIDI tracks had from the fallback before it was written down.
+  midi: Hash,
   json: Braces,
   base64: Binary,
   url: Link,
@@ -153,9 +159,11 @@ export const TOOL_ICONS = {
   loudness: Gauge,
   tuner: Guitar,
   noise: AudioWaveform,
+  taptempo: Drum,
   trim: ScissorsLineDashed,
   vshrink: Shrink,
   gif: ImagePlay,
+  fps: Columns3,
   devicetest: MonitorSmartphone,
   ruler: RulerDimensionLine,
   level: Crosshair,

@@ -36,6 +36,14 @@ test("every tool has a plate, in both languages, drawn with the family's parts",
   }
 });
 
+test('every tool has a figure of its own in the index, not the fallback', async () => {
+  // iconFor() falls back to Hash, so a tool left out of TOOL_ICONS looks like "#" on the wall
+  // (F-204 did, 2026-12-14): the file is read as text, since the icons are Svelte components.
+  const icons = await readFile(new URL('../src/lib/icons.ts', import.meta.url), 'utf8');
+  const list = icons.slice(icons.indexOf('TOOL_ICONS'));
+  for (const tool of TOOLS) assert.match(list, new RegExp(`\\n  ${tool.id}: \\w`), `${tool.id} has no figure`);
+});
+
 test("a plate's notes are capitals, as on a drawing", async () => {
   for (const tool of TOOLS) {
     const figure = (await import(`../src/tools/${tool.id}/plate.ts`)).default;
