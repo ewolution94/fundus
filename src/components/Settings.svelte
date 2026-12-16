@@ -73,7 +73,7 @@
 </script>
 
 {#snippet privacy()}
-  {t('settings.privacy')} <a href="/licences" onclick={(e) => ((ui.settings = false), nav(e))}>{t('settings.licences')}</a>
+  {t('settings.privacy')} <a href="/about" onclick={(e) => ((ui.settings = false), nav(e))}>{t('about.title')}</a> · <a href="/licences" onclick={(e) => ((ui.settings = false), nav(e))}>{t('settings.licences')}</a>
 {/snippet}
 
 <ewo-sheet class="settings" wide open={ui.settings} label={t('settings.title')} oncancel={() => (ui.settings = false)} onclose={closed}>

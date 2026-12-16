@@ -200,6 +200,7 @@
       <p class="note pad">{t('home.devOff')}</p>
     {/if}
     <p class="foot">{t('home.local')}</p>
+    <a class="btn about" href="/about" onclick={nav}>{t('about.title')}<ArrowRight aria-hidden="true" /></a>
   </main>
 </div>
 
@@ -530,6 +531,16 @@
 
   .foot {
     padding: 28px var(--gutter) 0;
+  }
+
+  /* The way to the page that explains it all, for whoever scrolled this far looking (the user,
+     2026-12-16: findable, not prominent). */
+  .about {
+    justify-self: center;
+    min-height: 44px;
+    margin-top: 16px;
+    padding-inline: 16px;
+    text-decoration: none;
   }
 
   @media (min-width: 760px) {

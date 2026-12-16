@@ -1,6 +1,6 @@
 /**
- * Addresses: `/` is the home, `/<tool's path>` a tool (shared/catalog.mjs), `/licences` the
- * libraries' licences. One document serves them all (the server writes each one's title and link
+ * Addresses: `/` is the home, `/<tool's path>` a tool (shared/catalog.mjs), `/about` the app
+ * explained, `/licences` the libraries' licences. One document serves them all (the server writes each one's title and link
  * preview into it); moving between them is the History API.
  */
 

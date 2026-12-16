@@ -3,6 +3,7 @@
   import Home from './components/Home.svelte';
   import ToolPage from './components/ToolPage.svelte';
   import Settings from './components/Settings.svelte';
+  import About from './components/About.svelte';
   import Licences from './components/Licences.svelte';
   import LeaveDialog from './components/LeaveDialog.svelte';
   import Lightbox from './components/Lightbox.svelte';
@@ -13,7 +14,7 @@
   import { t } from './lib/i18n.svelte.ts';
 
   const tool = $derived(toolByPath(route.path));
-  const page = $derived(route.path === '/' || route.path === '' ? 'home' : route.path.replace(/\/+$/, '') === '/licences' ? 'licences' : tool ? 'tool' : 'missing');
+  const page = $derived(route.path === '/' || route.path === '' ? 'home' : route.path.replace(/\/+$/, '') === '/licences' ? 'licences' : route.path.replace(/\/+$/, '') === '/about' ? 'about' : tool ? 'tool' : 'missing');
 
   $effect(() => {
     if (page === 'home') document.title = 'Fundus';
@@ -58,6 +59,8 @@
     <Home />
   {:else if page === 'tool' && tool}
     <ToolPage {tool} />
+  {:else if page === 'about'}
+    <About />
   {:else if page === 'licences'}
     <Licences />
   {:else}

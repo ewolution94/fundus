@@ -156,7 +156,7 @@ function send(req, res, status, headers, raw, ext) {
   res.end(req.method === 'HEAD' ? undefined : raw);
 }
 
-/** The page for an address: a tool's, the licences', the home's, or the home's with a 404. */
+/** The page for an address: a tool's, the explanation's, the licences', the home's, or the home's with a 404. */
 async function servePage(req, res, pathname) {
   if (template.etag !== config.etag()) template = { etag: config.etag(), html: config.inject(built) };
   const lang = /^\s*de\b/i.test(req.headers['accept-language'] ?? '') ? 'de' : 'en';

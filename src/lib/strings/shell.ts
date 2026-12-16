@@ -179,6 +179,8 @@ const en = {
   'keys.paste': 'Paste into the home',
   'keys.home': 'All tools',
 
+  'about.title': 'What is Fundus?',
+
   'licences.title': 'Licences',
   'licences.intro': 'Fundus is built on these libraries. Each one runs on your device, as part of the tool that needs it.',
 } as const;
@@ -361,6 +363,8 @@ const de: Partial<Record<keyof typeof en, string>> = {
   'keys.settings': 'Einstellungen',
   'keys.paste': 'In die Startseite einfügen',
   'keys.home': 'Alle Werkzeuge',
+
+  'about.title': 'Was ist Fundus?',
 
   'licences.title': 'Lizenzen',
   'licences.intro': 'Fundus baut auf diesen Bibliotheken auf. Jede läuft auf deinem Gerät, als Teil des Werkzeugs, das sie braucht.',

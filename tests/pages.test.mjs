@@ -24,7 +24,18 @@ test('German heads in German, a trailing slash is the same page, unknown is a 40
   assert.equal(pages.describe('/licences', 'en').status, 200);
 });
 
-test('the sitemap lists the home and every tool', () => {
+test('the page that explains Fundus has a head of its own, in both languages', async () => {
+  const template = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const { status, html } = pages.render(template, '/about', 'en');
+  assert.equal(status, 200);
+  assert.ok(html.includes('<title>What is Fundus?</title>'));
+  assert.ok(html.includes('<meta property="og:title" content="What is Fundus?"'));
+  assert.ok(html.includes('<link rel="canonical" href="https://fundus.ewolution.cloud/about"'));
+  assert.equal(pages.describe('/about/', 'de').title, 'Was ist Fundus?');
+});
+
+test('the sitemap lists the home, the page that explains it and every tool', () => {
   const xml = pages.sitemap();
-  assert.equal((xml.match(/<url>/g) ?? []).length, TOOLS.length + 1);
+  assert.equal((xml.match(/<url>/g) ?? []).length, TOOLS.length + 2);
+  assert.ok(xml.includes('<loc>https://fundus.ewolution.cloud/about</loc>'));
 });

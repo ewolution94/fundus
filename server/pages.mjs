@@ -8,6 +8,11 @@ const SITE = {
   en: { title: 'Fundus', desc: 'Everyday tools that run on your device: photos, PDFs, text, numbers, time, audio and video. Nothing you put in leaves it.' },
   de: { title: 'Fundus', desc: 'Werkzeuge für jeden Tag, die auf deinem Gerät laufen: Fotos, PDFs, Text, Zahlen, Zeit, Audio und Video. Nichts, was du hineingibst, verlässt es.' },
 };
+/** The page that explains Fundus, made to be sent: its preview says what's behind the link. */
+const ABOUT = {
+  en: { title: 'What is Fundus?', desc: 'A website full of small tools for photos, documents and everyday questions. What it’s good for, how it works, and why your photos stay with you.' },
+  de: { title: 'Was ist Fundus?', desc: 'Eine Website voller kleiner Werkzeuge für Fotos, Dokumente und Fragen des Alltags. Wofür sie gut ist, wie sie funktioniert und warum deine Fotos bei dir bleiben.' },
+};
 const LICENCES = { en: 'Licences', de: 'Lizenzen' };
 const LOCAL = { en: 'Runs on your device.', de: 'Läuft auf deinem Gerät.' };
 
@@ -19,6 +24,7 @@ export function createPages({ origin }) {
   function describe(pathname, lang) {
     const p = pathname.replace(/\/+$/, '') || '/';
     if (p === '/') return { status: 200, title: SITE[lang].title, desc: SITE[lang].desc, url: `${origin}/` };
+    if (p === '/about') return { status: 200, title: ABOUT[lang].title, desc: ABOUT[lang].desc, url: `${origin}/about` };
     if (p === '/licences') return { status: 200, title: `${LICENCES[lang]} · Fundus`, desc: SITE[lang].desc, url: `${origin}/licences` };
     const tool = toolByPath(p);
     if (tool) {
@@ -51,7 +57,7 @@ export function createPages({ origin }) {
     /** Every page a search engine should know. The developer shelf is listed too: it's public, only
      *  tucked away in the app. */
     sitemap() {
-      const urls = ['/', ...TOOLS.map((t) => `/${t.path}`)];
+      const urls = ['/', '/about', ...TOOLS.map((t) => `/${t.path}`)];
       return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${origin}${u === '/' ? '/' : u}</loc></url>`).join('\n')}\n</urlset>\n`;
     },
   };

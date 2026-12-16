@@ -140,7 +140,7 @@ server/              server.mjs (static, /models/, page heads, sitemap, headers,
 src/tools/<id>/      one folder per tool: Tool.svelte and its logic (README.md: the contract)
 src/lib/             files, images, exif, pdf, save, jobs, numbers, search, shapes, detect, inbox,
                      settings (shared), memory (options, pins, recents), i18n, router, theme, palette
-src/components/      the shell (Header, Home, Search, ToolPage, ToolHead, Settings, Licences) and kit/
+src/components/      the shell (Header, Home, Search, ToolPage, ToolHead, Settings, About, Licences) and kit/
 vendor/ewo/          Folio's tokens and elements (npm run vendor -- fundus, in Folio)
 tests/               node --test; e2e/ (Playwright, local), fixtures/ (npm run fixtures)
 ```
