@@ -53,7 +53,7 @@
 
 <svelte:window onkeydown={keys} />
 
-<Header />
+<Header {page} />
 {#key route.path}
   {#if page === 'home'}
     <Home />

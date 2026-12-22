@@ -11,10 +11,13 @@
   import { t } from '../lib/i18n.svelte.ts';
   import { nav } from '../lib/router.svelte.ts';
 
+  /** Which page is under the bar: its content column is the one the bar's controls line up with. */
+  let { page }: { page: string } = $props();
+
   const count = $derived(listed().length);
 </script>
 
-<header class="top" class:searching={ui.search}>
+<header class="top" class:searching={ui.search} data-page={page}>
   <a class="brand" href="/" onclick={nav}>
     <b>Fundus</b>
     <span>{t('brand.line', { n: count })}</span>
@@ -43,10 +46,21 @@
     gap: 8px;
     padding: 12px var(--gutter);
     padding-top: max(12px, env(safe-area-inset-top));
-    /* The bar and its rule run the screen's width; what's on it keeps to the group. */
-    padding-inline: max(var(--gutter), (100% - var(--group)) / 2);
+    /* The bar and its rule run the screen's width; what's on it ends where the page's content does
+       (--col below; the user, 2026-12-22, after 2026-11-04's 1920 px group sat 272 px wider). */
+    padding-inline: max(var(--gutter), (100% - var(--col)) / 2);
+    /* A tool page, Licences and Not found: .sheet's 1280 px with the gutter inside. */
+    --col: calc(1280px - 2 * var(--gutter));
     background: var(--bg);
     border-bottom: 2px solid var(--ink);
+  }
+  /* The home's .body: 1440 px with the gutter inside. */
+  .top[data-page='home'] {
+    --col: calc(1440px - 2 * var(--gutter));
+  }
+  /* About's column. */
+  .top[data-page='about'] {
+    --col: 1056px;
   }
 
   .brand {
