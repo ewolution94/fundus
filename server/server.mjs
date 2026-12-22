@@ -98,7 +98,7 @@ const SECURITY_HEADERS = {
 };
 
 const census = createCensus({ target: process.env.FUNDUS_CENSUS ?? '', site: 'fundus' });
-// The Feedback button's script (/_f.js) and the reports sent from it (/_f), relayed to Dashboard.
+// The Feedback button's script (GET /_f) and the reports sent from it (POST /_f), relayed to Dashboard.
 const feedback = createFeedback({ target: process.env.DASHBOARD_URL ?? '', site: 'fundus' });
 const pages = createPages({ origin: ORIGIN });
 const compressed = new Map();

@@ -105,6 +105,7 @@ jobs:
           # The feedback forwarder is wired in; without DASHBOARD_URL the button's script is empty and a
           # report is turned away.
           test "$(curl -s -o /dev/null -w '%{http_code}' $base/_f.js)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' $base/_f)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data '{}' $base/_f)" = 503
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST --data 'x' $base/_f)" = 415
           # Without Dashboard: its values block in every page with the built-in ones, and the manifest.

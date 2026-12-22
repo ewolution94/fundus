@@ -1,6 +1,6 @@
-// The Feedback button in Settings (<ewo-feedback>, Dashboard's script relayed as /_f.js). Without
+// The Feedback button in Settings (<ewo-feedback>, Dashboard's script relayed as /_f). Without
 // Dashboard, as in these runs, the script is empty and Settings shows no Feedback row. With the real
-// widget (Dashboard's own build, dist/widget/feedback.js beside this repo, put in for /_f.js), the row
+// widget (Dashboard's own build, dist/widget/feedback.js beside this repo, put in for /_f), the row
 // is under the list on a phone and in the footer on a computer, writing and cancelling sends nothing,
 // and Send sends one report, with the words written. The runner fails a test on any POST to /_f
 // before t.sending(), so "nothing until Send" is checked request by request.
@@ -24,7 +24,7 @@ const openSettings = async (t, width) => {
   await t.page.waitForTimeout(400);
 };
 
-/** The page with the real widget as /_f.js and a stand-in for Dashboard's intake; the reports it got. */
+/** The page with the real widget as /_f and a stand-in for Dashboard's intake; the reports it got. */
 async function withWidget(t) {
   let widget;
   try {
@@ -34,18 +34,18 @@ async function withWidget(t) {
   }
   const reports = [];
   // No service worker here: Playwright's routes don't see what a page under one sends in WebKit (the
-  // report went past the stand-in to the real server). Its bypass of /_f.js and /_f is its own matter.
+  // report went past the stand-in to the real server). Its bypass of /_f is its own matter.
   await t.page.addInitScript(() => {
     navigator.serviceWorker.register = () => new Promise(() => {});
   });
-  await t.page.route('**/_f.js', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: widget }));
   await t.page.route('**/_f', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: widget });
     reports.push(JSON.parse(route.request().postData() ?? '{}'));
     return route.fulfill({ status: 201, contentType: 'application/json', body: '{"ok":true}' });
   });
   await t.open('/');
-  // The production page loads /_f.js itself (lib/feedback.ts); Vite's dev server doesn't.
-  if (!t.prod) await t.page.addScriptTag({ url: '/_f.js' });
+  // The production page loads /_f itself (lib/feedback.ts); Vite's dev server doesn't.
+  if (!t.prod) await t.page.addScriptTag({ url: '/_f' });
   await t.page.waitForFunction(() => customElements.get('ewo-feedback'));
   return reports;
 }
