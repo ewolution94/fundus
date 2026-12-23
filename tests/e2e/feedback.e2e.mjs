@@ -1,7 +1,8 @@
 // The Feedback button in Settings (<ewo-feedback>, Dashboard's script relayed as /_f). Without
-// Dashboard, as in these runs, the script is empty and Settings shows no Feedback row. With the real
+// Dashboard, as in these runs, the script is empty and Settings shows its privacy words but no button. With the real
 // widget (Dashboard's own build, dist/widget/feedback.js beside this repo, put in for /_f), the row
-// is under the list on a phone and in the footer on a computer, writing and cancelling sends nothing,
+// is under the list on a phone and in the footer on a computer, the round i tells what happens with
+// your data, writing and cancelling sends nothing,
 // and Send sends one report, with the words written. The runner fails a test on any POST to /_f
 // before t.sending(), so "nothing until Send" is checked request by request.
 
@@ -51,17 +52,19 @@ async function withWidget(t) {
 }
 
 export default {
-  'without Dashboard: no Feedback row, on a phone or a computer': async (t) => {
+  'without Dashboard: no Feedback button, and the privacy words as plain text, on a phone or a computer': async (t) => {
     const { page, assert } = t;
     await t.open('/');
     await openSettings(t, 390);
-    assert.equal(await sheet(page).locator('.feedback.row').isVisible(), false);
+    const words = sheet(page).getByText('Nothing you put into a tool leaves this device.');
+    const button = sheet(page).getByRole('button', { name: 'Send feedback' });
+    await words.waitFor();
+    assert.equal(await button.count(), 0);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     await openSettings(t, 1280);
-    assert.equal(await sheet(page).locator('[slot=footer] .feedback').isVisible(), false);
-    // The privacy line says when feedback goes out.
-    await sheet(page).locator('[slot=footer]', { hasText: 'Feedback is sent only when you press Send.' }).waitFor();
+    await words.waitFor();
+    assert.equal(await button.count(), 0);
   },
 
   'a phone: the row under the list; written and cancelled sends nothing, Send sends one report': async (t) => {
@@ -69,10 +72,10 @@ export default {
     const reports = await withWidget(t);
     await openSettings(t, 390);
     const row = sheet(page).locator('.feedback.row');
-    await row.getByText('Found a bug, or have an idea?').waitFor();
-    // Under the last section, above the privacy line.
-    const [list, feedback, privacy] = await Promise.all(['ewo-settings-sections [part=rows]', '.feedback.row', '[slot=below] .privacy'].map((s) => sheet(page).locator(s).boundingBox()));
-    assert.ok(feedback.y >= list.y + list.height - 1 && privacy.y >= feedback.y + feedback.height - 1, 'list, feedback, privacy line');
+    await row.getByText('A bug or an idea?').waitFor();
+    // Under the last section, above the links.
+    const [list, feedback, links] = await Promise.all(['ewo-settings-sections [part=rows]', '.feedback.row', '[slot=below] .links'].map((s) => sheet(page).locator(s).boundingBox()));
+    assert.ok(feedback.y >= list.y + list.height - 1 && links.y >= feedback.y + feedback.height - 1, 'list, feedback, links');
     assert.deepEqual(await t.audit(), [], 'fits at 390 px');
 
     await row.getByRole('button', { name: 'Send feedback' }).click();
@@ -107,15 +110,46 @@ export default {
     assert.equal(await settingsOpen(page), false, 'Esc closes Settings as before');
   },
 
-  'a computer: the button in the footer beside the privacy line; Esc in it leaves Settings open': async (t) => {
+  'the round i: what happens with your data; the i again, a tap beside it or Esc closes it, and Settings stays open': async (t) => {
+    const { page, assert } = t;
+    await withWidget(t);
+    for (const width of [390, 1280]) {
+      await openSettings(t, width);
+      const info = sheet(page).getByRole('button', { name: 'What happens with your data' });
+      const words = [page.getByText('Feedback is sent only when you press Send.'), page.getByText('Nothing you put into a tool leaves this device.')];
+      const shown = () => Promise.all(words.map((w) => w.isVisible()));
+      const closes = {
+        'the i again': () => info.click(),
+        'a tap beside it': () => sheet(page).locator('[slot=heading]').first().click({ position: { x: 5, y: 5 } }),
+        Esc: () => page.keyboard.press('Escape'),
+      };
+      assert.deepEqual(await shown(), [false, false], `${width}: folded at first`);
+      for (const [how, close] of Object.entries(closes)) {
+        await info.click();
+        await page.waitForTimeout(150);
+        assert.deepEqual(await shown(), [true, true], `${width}, ${how}: open`);
+        const tip = await page.locator('ewo-feedback .tip').boundingBox();
+        assert.ok(tip.x >= 0 && tip.y >= 0 && tip.x + tip.width <= width, `${width}: inside the window`);
+        await page.screenshot({ path: `test-results/feedback-info-${width}${t.engine === 'webkit' ? '-webkit' : ''}.png` });
+        await close();
+        await page.waitForTimeout(150);
+        assert.deepEqual(await shown(), [false, false], `${width}, ${how}: closed`);
+        assert.equal(await settingsOpen(page), true, `${width}, ${how}: Settings stays open`);
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
+    }
+  },
+
+  'a computer: the button in the footer beside the links; Esc in it leaves Settings open': async (t) => {
     const { page, assert } = t;
     const reports = await withWidget(t);
     await openSettings(t, 1280);
     const foot = sheet(page).locator('[slot=footer]');
     const button = foot.getByRole('button', { name: 'Send feedback' });
     await button.waitFor();
-    const [line, box] = await Promise.all([foot.locator('.privacy').boundingBox(), button.boundingBox()]);
-    assert.ok(box.x > line.x + line.width - 1, 'the button right of the privacy line');
+    const [line, box] = await Promise.all([foot.locator('.links').boundingBox(), button.boundingBox()]);
+    assert.ok(box.x > line.x + line.width - 1, 'the button right of the links');
     assert.ok(Math.abs(box.y + box.height / 2 - (line.y + line.height / 2)) < 12, 'on one line');
     await page.screenshot({ path: `test-results/feedback-computer${t.engine === 'webkit' ? '-webkit' : ''}.png` });
 

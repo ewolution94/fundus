@@ -13,8 +13,9 @@
   Each page folds its settings' tools into one line ("Used by 9 tools", sections/Used.svelte).
 
   The Feedback button (<ewo-feedback>, Dashboard's, loaded by lib/feedback.ts) sits where it's seen from
-  any section: under the list on a phone, in the footer beside the privacy line on a computer. Until
-  its script has defined it (Dashboard off or down) it takes no room.
+  any section: under the list on a phone, in the footer beside the links on a computer. What Fundus does
+  with your data goes behind its round i (its `info` slot); until its script has defined it (Dashboard
+  off or down) those words show as plain text.
 -->
 <script lang="ts">
   import { untrack, type Component } from 'svelte';
@@ -72,8 +73,12 @@
   }
 </script>
 
-{#snippet privacy()}
-  {t('settings.privacy')} <a href="/about" onclick={(e) => ((ui.settings = false), nav(e))}>{t('about.title')}</a> · <a href="/licences" onclick={(e) => ((ui.settings = false), nav(e))}>{t('settings.licences')}</a>
+{#snippet feedback(variant?: 'button')}
+  <ewo-feedback {variant}><p slot="info">{t('settings.privacy')}</p></ewo-feedback>
+{/snippet}
+
+{#snippet links()}
+  <a href="/about" onclick={(e) => ((ui.settings = false), nav(e))}>{t('about.title')}</a> · <a href="/licences" onclick={(e) => ((ui.settings = false), nav(e))}>{t('settings.licences')}</a>
 {/snippet}
 
 <ewo-sheet class="settings" wide open={ui.settings} label={t('settings.title')} oncancel={() => (ui.settings = false)} onclose={closed}>
@@ -91,8 +96,8 @@
       <!-- One Feedback button in the page at a time: this one on a phone, the footer's on a computer. -->
       {#if !twoPanes}
         <div slot="below">
-          <div class="feedback row"><ewo-feedback></ewo-feedback></div>
-          <p class="privacy">{@render privacy()}</p>
+          <div class="feedback row">{@render feedback()}</div>
+          <p class="links">{@render links()}</p>
         </div>
       {/if}
     </ewo-settings-sections>
@@ -100,8 +105,8 @@
 
   {#if shown && twoPanes}
     <div slot="footer" class="footer">
-      <p class="privacy foot-line">{@render privacy()}</p>
-      <span class="feedback"><ewo-feedback variant="button"></ewo-feedback></span>
+      <p class="links foot-line">{@render links()}</p>
+      <div class="feedback">{@render feedback('button')}</div>
     </div>
   {/if}
 </ewo-sheet>
@@ -154,13 +159,17 @@
 
   /* ── Both ─────────────────────────────────────────────────────────────────────────── */
 
-  .privacy {
+  .links,
+  .feedback:has(ewo-feedback:not(:defined)) {
     font-size: 13px;
     color: var(--ink-2);
+  }
+
+  .links {
     padding: 16px 0 12px;
   }
 
-  .privacy a {
+  .links a {
     color: var(--ink);
     text-underline-offset: 3px;
   }
@@ -170,10 +179,6 @@
   }
 
   /* The Feedback button: a row under the list on a phone, the footer's end on a computer. */
-  .feedback:has(ewo-feedback:not(:defined)) {
-    display: none;
-  }
-
   .feedback.row {
     padding: 12px 0;
     border-bottom: 1px solid var(--rule);

@@ -62,7 +62,7 @@ export default {
     assert.equal(await tab(page, 'General').getAttribute('aria-selected'), 'true');
     await shown(page).locator('ewo-settings-basics').waitFor();
     assert.equal(await page.getByRole('tabpanel').getAttribute('aria-labelledby'), 'sections-tab-0', 'the tabpanel named by the General tab');
-    // The privacy line and the licences under both panes.
+    // The links under both panes.
     await sheet(page).locator('[slot=footer]', { hasText: 'Nothing you put into a tool leaves this device.' }).waitFor();
     assert.equal(await sheet(page).getByRole('link', { name: 'Licences' }).getAttribute('href'), '/licences');
     await snap(t, 'computer-general');
@@ -132,7 +132,7 @@ export default {
     assert.equal(await row(page, 'Photos').getAttribute('aria-label'), 'Photos');
     const described = await row(page, 'Photos').getAttribute('aria-describedby');
     assert.equal(await sections(page).locator(`#${described}`).innerText(), 'Same · Good · 2 MB');
-    await sheet(page).locator('.privacy', { hasText: 'Nothing you put into a tool leaves this device.' }).getByRole('link', { name: 'Licences' }).waitFor();
+    await sheet(page).locator('.links').getByRole('link', { name: 'Licences' }).waitFor();
     const listHeight = (await dialogBox(page)).height;
     await snap(t, 'phone-list');
 
