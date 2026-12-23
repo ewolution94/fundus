@@ -72,7 +72,7 @@ export default {
     const reports = await withWidget(t);
     await openSettings(t, 390);
     const row = sheet(page).locator('.feedback.row');
-    await row.getByText('A bug or an idea?').waitFor();
+    await row.getByText('Found a bug, or have an idea').waitFor();
     // Under the last section, above the links.
     const [list, feedback, links] = await Promise.all(['ewo-settings-sections [part=rows]', '.feedback.row', '[slot=below] .links'].map((s) => sheet(page).locator(s).boundingBox()));
     assert.ok(feedback.y >= list.y + list.height - 1 && links.y >= feedback.y + feedback.height - 1, 'list, feedback, links');
