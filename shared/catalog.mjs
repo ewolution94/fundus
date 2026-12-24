@@ -894,6 +894,11 @@ export const toolByPath = (/** @type {string} */ pathname) => {
   return TOOLS.find((t) => t.path === p);
 };
 
+/** What a picker for sound, or for videos, lists. The iPhone's Files picker needs the endings: with
+ *  `audio/*` alone it greys out every file, MP3s too (2026-12-24). */
+export const AUDIO_FILES = 'audio/*,.mp3,.m4a,.aac,.wav,.wave,.flac,.ogg,.oga,.opus,.aif,.aiff,.caf,.weba,.amr';
+export const VIDEO_FILES = 'video/*,.mov,.mp4,.m4v,.webm,.mkv';
+
 /**
  * What a file picker that takes "anything" offers, for the given tools: every file type they accept
  * (the `.ext` and `type/subtype` entries; the others are text shapes), or '' for any file when one of
@@ -905,7 +910,8 @@ export const pickerAccept = (/** @type {Tool[]} */ tools) => {
   for (const tool of tools) {
     for (const a of tool.accepts) {
       if (a === '*') return '';
-      if (a.startsWith('.') || a.includes('/')) types.add(a);
+      if (a === 'audio/*' || a === 'video/*') for (const type of (a === 'audio/*' ? AUDIO_FILES : VIDEO_FILES).split(',')) types.add(type);
+      else if (a.startsWith('.') || a.includes('/')) types.add(a);
     }
   }
   return [...types].join(',');

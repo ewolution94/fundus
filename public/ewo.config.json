@@ -7,6 +7,12 @@
   },
   "notices": [
     {
+      "note": "On the iPhone, Trim a song and the other sound tools let you pick MP3s and other sound files.",
+      "title": { "en": "Pick songs on the iPhone", "de": "Songs auf dem iPhone auswählen" },
+      "body": { "de": "In „Song schneiden“ und den anderen Ton-Werkzeugen lassen sich MP3s und andere Tondateien jetzt auch auf dem iPhone auswählen." },
+      "href": "/trim-a-song"
+    },
+    {
       "note": "Two new tools for music: Trim a song cuts on the second, the beat or the bar, and Song to video turns a song and a picture into a video to post.",
       "title": { "en": "Cut a song, or make it a video", "de": "Song schneiden oder als Video" },
       "body": { "de": "Zwei neue Werkzeuge für Musik: Schneide einen Song auf die Sekunde, den Schlag oder den Takt, und mach aus Song und Bild ein Video zum Posten." },

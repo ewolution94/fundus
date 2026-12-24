@@ -26,7 +26,7 @@
   import { formatBytes, outName, isAudio, isVideo } from '../../lib/files.ts';
   import { formatNumber, parseNumber } from '../../lib/numbers.ts';
   import type { Output } from '../../lib/save.ts';
-  import type { Tool } from '../../lib/catalog.ts';
+  import { AUDIO_FILES, VIDEO_FILES, type Tool } from '../../lib/catalog.ts';
   import { formatLength, formatName } from '../audio/audio.ts';
   import Graph from './Graph.svelte';
   import {
@@ -418,9 +418,9 @@
     {/if}
 
     {#if entries.length}
-      <DropWell accept="audio/*,video/*" multiple compact title={w('add')} onfiles={add} />
+      <DropWell accept="{AUDIO_FILES},{VIDEO_FILES}" multiple compact title={w('add')} onfiles={add} />
     {:else}
-      <DropWell accept="audio/*,video/*" multiple title={w('drop')} hint={w('dropHint')} onfiles={add} />
+      <DropWell accept="{AUDIO_FILES},{VIDEO_FILES}" multiple title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
     {#if adding}<p class="note" aria-live="polite">{w('reading')}</p>{/if}
     {#each errors as err (err)}<p class="note bad" role="alert">{err}</p>{/each}

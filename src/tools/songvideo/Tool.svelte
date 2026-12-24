@@ -27,7 +27,7 @@
   import { Awake } from '../../lib/awake.svelte.ts';
   import { formatBytes, isAudio, isVideo, outName } from '../../lib/files.ts';
   import { decode, isPhoto } from '../../lib/images.ts';
-  import { href, toolById, type Tool } from '../../lib/catalog.ts';
+  import { AUDIO_FILES, href, toolById, type Tool } from '../../lib/catalog.ts';
   import type { Output } from '../../lib/save.ts';
   import { codecName } from '../trim/trim.ts';
   import { Problem, Stale } from '../trim/media.ts';
@@ -496,9 +496,9 @@
     {#if song}
       <Cutter {desk} step={o.step} onstep={(s) => (o.step = s)} {fades} oncut={() => desk.playCut(fades)} />
       <FileRow name={song.file.name} meta={`${formatLength(song.duration, mark)} · ${formatBytes(song.file.size, mark)}`} icon={Music} onremove={() => (desk.remove(), picture?.own && dropPicture())} />
-      <DropWell accept="audio/*" compact title={w('another')} onfiles={(f) => add(f)} />
+      <DropWell accept={AUDIO_FILES} compact title={w('another')} onfiles={(f) => add(f)} />
     {:else}
-      <DropWell accept="audio/*,image/*,.heic,.heif" multiple title={w('drop')} hint={w('dropHint')} onfiles={(f) => add(f)} />
+      <DropWell accept="{AUDIO_FILES},image/*,.heic,.heif" multiple title={w('drop')} hint={w('dropHint')} onfiles={(f) => add(f)} />
       {#if picture}<FileRow name={picture.file.name} meta={formatBytes(picture.file.size, mark)} thumb={picture.url} onremove={dropPicture} />{/if}
     {/if}
     {#if desk.reading}

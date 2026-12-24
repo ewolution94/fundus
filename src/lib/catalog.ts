@@ -1,10 +1,10 @@
 // The catalogue (shared/catalog.mjs) for the page: typed, with the chips' counts and the developer
 // shelf's switch applied.
 
-import { CHIPS, TOOLS, articleNo, pickerAccept, toolById, toolByPath } from '../../shared/catalog.mjs';
+import { AUDIO_FILES, CHIPS, TOOLS, VIDEO_FILES, articleNo, pickerAccept, toolById, toolByPath } from '../../shared/catalog.mjs';
 import { shared } from './settings.svelte.ts';
 
-export { CHIPS, TOOLS, articleNo, toolById, toolByPath };
+export { AUDIO_FILES, CHIPS, TOOLS, VIDEO_FILES, articleNo, toolById, toolByPath };
 
 export type Tool = (typeof TOOLS)[number];
 export type ChipId = Tool['chip'];

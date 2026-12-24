@@ -21,7 +21,7 @@
   import { perFile } from '../../lib/jobs.svelte.ts';
   import { formatBytes, outName } from '../../lib/files.ts';
   import type { Output } from '../../lib/save.ts';
-  import type { Tool } from '../../lib/catalog.ts';
+  import { AUDIO_FILES, type Tool } from '../../lib/catalog.ts';
   import { BITRATES, RATE, type Format, type Kbps } from '../audio/audio.ts';
   import { Stale, channelsOf, toMp3, toWav } from '../audio/media.ts';
   import Cutter from './Cutter.svelte';
@@ -131,9 +131,9 @@
     {#if song}
       <Cutter {desk} step={o.step} onstep={(s) => (o.step = s)} {fades} oncut={() => desk.playCut(fades)} />
       <FileRow name={song.file.name} meta={`${formatLength(song.duration, mark)} · ${formatBytes(song.file.size, mark)}`} icon={Music} onremove={() => desk.remove()} />
-      <DropWell accept="audio/*" compact title={w('another')} onfiles={add} />
+      <DropWell accept={AUDIO_FILES} compact title={w('another')} onfiles={add} />
     {:else}
-      <DropWell accept="audio/*" title={w('drop')} hint={w('dropHint')} onfiles={add} />
+      <DropWell accept={AUDIO_FILES} title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
     {#if desk.reading}
       <p class="note reading" aria-live="polite">

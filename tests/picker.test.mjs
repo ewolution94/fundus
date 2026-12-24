@@ -4,7 +4,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOOLS, pickerAccept } from '../shared/catalog.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { AUDIO_FILES, TOOLS, pickerAccept } from '../shared/catalog.mjs';
 
 const everyday = TOOLS.filter((t) => t.chip !== 'dev');
 
@@ -15,7 +16,7 @@ test('the home takes every file type an everyday tool takes, and only file types
       if (a.startsWith('.') || a.includes('/')) assert.ok(list.includes(a), `${tool.id}: ${a}`);
     }
   }
-  for (const want of ['.mid', 'audio/midi', 'audio/*', 'video/*', 'image/*', '.heic', '.pdf', '.csv', '.xlsx', '.md'])
+  for (const want of ['.mid', 'audio/midi', 'audio/*', '.mp3', '.m4a', '.wav', 'video/*', '.mov', 'image/*', '.heic', '.pdf', '.csv', '.xlsx', '.md'])
     assert.ok(list.includes(want), want);
   // JSON leads only to developer tools: with them off, no JSON (with them on, any file).
   assert.ok(!list.includes('.json'));
@@ -26,4 +27,15 @@ test('the home takes every file type an everyday tool takes, and only file types
 
 test('with the developer shelf on, any file (Hash takes anything)', () => {
   assert.equal(pickerAccept(TOOLS), '');
+});
+
+test('no tool offers sound by audio/* alone: the iPhone then greys out every file, MP3s too', () => {
+  // The picker offers exactly the endings isAudio() (src/lib/files.ts) opens.
+  const opens = readFileSync(new URL('../src/lib/files.ts', import.meta.url), 'utf8').match(/AUDIO_EXT = \/\\\.\(([^)]+)\)/)[1].split('|');
+  assert.deepEqual(AUDIO_FILES.split(',').slice(1).sort(), opens.map((ending) => `.${ending}`).sort());
+  const tools = new URL('../src/tools/', import.meta.url);
+  for (const dir of readdirSync(tools, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+    for (const file of readdirSync(new URL(`${dir.name}/`, tools)).filter((f) => f.endsWith('.svelte')))
+      assert.doesNotMatch(readFileSync(new URL(`${dir.name}/${file}`, tools), 'utf8'), /accept="[^"]*audio\/\*/, `${dir.name}/${file}: use AUDIO_FILES`);
+  }
 });
