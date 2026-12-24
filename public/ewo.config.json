@@ -7,6 +7,12 @@
   },
   "notices": [
     {
+      "note": "Two new tools for music: Trim a song cuts on the second, the beat or the bar, and Song to video turns a song and a picture into a video to post.",
+      "title": { "en": "Cut a song, or make it a video", "de": "Song schneiden oder als Video" },
+      "body": { "de": "Zwei neue Werkzeuge für Musik: Schneide einen Song auf die Sekunde, den Schlag oder den Takt, und mach aus Song und Bild ein Video zum Posten." },
+      "href": "/trim-a-song"
+    },
+    {
       "note": "Settings says what happens with your data behind a small i beside Feedback.",
       "title": { "en": "Your data, one tap away", "de": "Deine Daten, ein Tipp entfernt" },
       "body": { "de": "In den Einstellungen steht jetzt hinter dem kleinen i neben Feedback, was mit deinen Daten passiert." },

@@ -285,6 +285,26 @@ export const TOOLS = [
     accepts: [],
     shared: [],
   },
+  {
+    id: 'songcut', chip: 'audio', no: 308, path: 'trim-a-song',
+    name: { en: 'Trim a song', de: 'Song schneiden' },
+    desc: { en: 'Keep a part of it, cut on the second, the beat or the bar, with a fade if you like.', de: 'Behalte einen Teil davon, geschnitten auf die Sekunde, den Schlag oder den Takt, auf Wunsch mit Blende.' },
+    takes: { en: 'MP3 · M4A · WAV · FLAC · OGG', de: 'MP3 · M4A · WAV · FLAC · OGG' },
+    gives: { en: 'MP3 · WAV', de: 'MP3 · WAV' },
+    words: ['song schneiden', 'lied schneiden', 'song kürzen', 'musik schneiden', 'mp3 schneiden', 'trim a song', 'trim song', 'cut a song', 'cut song', 'mp3 cutter', 'song', 'lied', 'music', 'musik', 'klingelton', 'ringtone', 'takt', 'takte', 'bar', 'bars', 'beat', 'loop', 'sample', 'ausschnitt', 'snippet', 'fade', 'fade in', 'fade out', 'einblenden', 'ausblenden', 'intro', 'outro', 'zuschneiden'],
+    accepts: ['audio/*'],
+    shared: ['names'],
+  },
+  {
+    id: 'songvideo', chip: 'audio', no: 309, path: 'song-to-video',
+    name: { en: 'Song to video', de: 'Song als Video' },
+    desc: { en: 'A song and a picture as a video to post: bars that move with it, a turning record, or just the cover.', de: 'Ein Song und ein Bild als Video zum Posten: Balken, die mitgehen, eine Platte, die sich dreht, oder nur das Cover.' },
+    takes: { en: 'A song · a picture', de: 'Ein Song · ein Bild' },
+    gives: { en: 'MP4', de: 'MP4' },
+    words: ['song als video', 'song to video', 'musikvideo', 'music video', 'mp3 zu mp4', 'mp3 to mp4', 'audio to video', 'audio zu video', 'musik als video', 'visualizer', 'visualiser', 'audiogramm', 'audiogram', 'waveform', 'wellenform', 'spektrum', 'spectrum', 'equalizer', 'cover', 'albumcover', 'artwork', 'schallplatte', 'vinyl', 'record', 'youtube', 'instagram', 'reel', 'reels', 'story', 'tiktok', 'bootleg', 'remix', 'mp4'],
+    accepts: ['audio/*', 'image/*', '.heic', '.heif'],
+    shared: ['names'],
+  },
   // 400 PDF
   {
     id: 'arrange', chip: 'pdf', no: 401, path: 'arrange-a-pdf',

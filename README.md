@@ -40,7 +40,7 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 |---|---|---|
 | F-101–113 | Convert photos, Shrink a photo, Resize & crop, Remove location, Blur parts, Photos to PDF, Make icons, Meme maker, Screenshot frame, Carousel slicer, Remove background, Text from a photo, Upscale a photo | Photo |
 | F-201–204 | Trim a video, Shrink a video, Video to GIF, Change the frame rate | Video |
-| F-301–307 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise, Tap tempo | Audio |
+| F-301–309 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise, Tap tempo, Trim a song, Song to video | Audio |
 | F-401–407 | Arrange a PDF, Sign a PDF, PDF to photos, Redact a PDF, Stamp a PDF, Booklet, Shrink a PDF | PDF |
 | F-501–511 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker, Clean before a chatbot, Markdown | Text |
 | F-601–611 | Dates & weeks, Percent & VAT, Convert units, Time zones, Split a bill, Timers, Amount in words, Life in numbers, Flip clock, Bridge days, Sun & moon | Numbers & time |
@@ -70,6 +70,13 @@ contract for writing one.
   WAV is written by hand, MP3 by LAME in a worker, shipped as its own unchanged file because its
   licence (LGPL) asks for that. A decoded minute of stereo is about 21 MB, so a file may run 20
   minutes on a phone and 60 on a computer.
+- **Songs:** Trim a song and Song to video share one desk (`tools/songcut/`): the decoded samples are
+  what's played and cut, so an edge is exact to the sample; the tempo and the bar lines are found in
+  a worker by Pitcher's detection (`tempo.ts`), and edges sit on them when asked. An MP3 keeps the
+  song's title, artist and cover. Song to video draws the preview and every frame with the same code
+  (`tools/songvideo/scene.ts`), what stands still once and only the moving part each time, and writes
+  H.264 and AAC with Mediabunny. Its picture can go through a photo tool first: the song waits in
+  memory (`src/lib/parked.svelte.ts`) and that tool's "Go on with the result" leads back.
 - **MIDI** is read and written byte for byte by our own reader (`src/tools/midi/midi.ts`): every
   event nobody changes goes out as it came in. A track holding several channels (all of format 0)
   splits into one lane per channel; saved files are format 1, the tempo track first. The key is found

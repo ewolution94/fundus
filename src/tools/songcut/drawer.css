@@ -1,0 +1,20 @@
+/* F-308 Trim a song: the two edges close in on the part kept, which gives a little, and open again. */
+.drawers .t:has(.songcut-a) { --d: 1.2s; }
+.drawers .play .songcut-a { animation-name: drawer-songcut-a; }
+.drawers .play .songcut-b { animation-name: drawer-songcut-b; }
+.drawers .play .songcut-w { animation-name: drawer-songcut-w; transform-box: fill-box; transform-origin: center; }
+@keyframes drawer-songcut-a {
+  0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  28%, 40% { transform: translateX(-10px); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  80%, 100% { transform: translateX(0); }
+}
+@keyframes drawer-songcut-b {
+  0% { transform: translateX(0); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  28%, 40% { transform: translateX(10px); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  80%, 100% { transform: translateX(0); }
+}
+@keyframes drawer-songcut-w {
+  0%, 70% { transform: scaleY(1); animation-timing-function: ease-out; }
+  84% { transform: scaleY(1.28); animation-timing-function: ease-in-out; }
+  100% { transform: scaleY(1); }
+}

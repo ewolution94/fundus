@@ -53,6 +53,7 @@ async function forFile(file: File): Promise<Suggestion[]> {
     out.push(s('meme', 'Put a caption on it', 'Text draufschreiben'));
     if (kind !== 'png') out.push(s('frame', 'Put it on a ground, in a frame', 'Auf einen Grund, in einen Rahmen'));
     if (!dims || Math.max(dims.width, dims.height) >= 1600) out.push(s('upscale', 'Make it bigger, sharpened', 'Größer machen, geschärft'));
+    out.push(s('songvideo', 'Put a song to it: a video', 'Mit einem Song ein Video daraus machen'));
     return out;
   }
   if (kind === 'pdf') {
@@ -74,7 +75,10 @@ async function forFile(file: File): Promise<Suggestion[]> {
   if (isMidi(file)) return [await forMidi(file)];
   if (isAudio(file)) {
     const ext = (file.name.match(/\.(\w+)$/)?.[1] ?? 'audio').toUpperCase();
-    return [ext === 'MP3' ? s('audio', 'An MP3: trim it, or make it a WAV', 'Ein MP3: kürzen, oder ein WAV daraus machen') : s('audio', `${ext}: make it an MP3`, `${ext}: mach ein MP3 daraus`), s('loudness', 'How loud is it? LUFS, and as loud as Spotify wants', 'Wie laut ist es? LUFS, und so laut, wie Spotify es will')];
+    const louder = s('loudness', 'How loud is it? LUFS, and as loud as Spotify wants', 'Wie laut ist es? LUFS, und so laut, wie Spotify es will');
+    const cut = s('songcut', 'Keep a part of it, cut on the second or the bar', 'Einen Teil behalten, geschnitten auf die Sekunde oder den Takt');
+    const film = s('songvideo', 'Make it a video with a picture', 'Mit einem Bild ein Video daraus machen');
+    return ext === 'MP3' ? [cut, film, s('audio', 'An MP3: make it a WAV', 'Ein MP3: ein WAV daraus machen'), louder] : [s('audio', `${ext}: make it an MP3`, `${ext}: mach ein MP3 daraus`), cut, film, louder];
   }
   if (isVideo(file)) {
     const size = formatBytes(file.size, mark);

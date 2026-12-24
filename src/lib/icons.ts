@@ -2,6 +2,8 @@
 
 import {
   RefreshCw,
+  Clapperboard,
+  ListMusic,
   Minimize2,
   Crop,
   MapPinOff,
@@ -160,6 +162,8 @@ export const TOOL_ICONS = {
   tuner: Guitar,
   noise: AudioWaveform,
   taptempo: Drum,
+  songcut: ListMusic,
+  songvideo: Clapperboard,
   trim: ScissorsLineDashed,
   vshrink: Shrink,
   gif: ImagePlay,

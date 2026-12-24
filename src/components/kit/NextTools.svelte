@@ -1,6 +1,7 @@
 <!--
   Chaining: a result goes on into the next tool with the file already in ("Go on with the result:
-  Resize & crop, Blur parts, Photos to PDF"). Only the tools that take it are offered.
+  Resize & crop, Blur parts, Photos to PDF"). Only the tools that take it are offered; one whose work
+  waits for this result (lib/parked.svelte.ts) comes first.
 -->
 <script lang="ts">
   import { ArrowRight } from '@lucide/svelte';
@@ -10,6 +11,7 @@
   import { go } from '../../lib/router.svelte.ts';
   import { pick, t } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
+  import { parked } from '../../lib/parked.svelte.ts';
 
   interface Props {
     /** What the next tool gets: usually the result as a File. */
@@ -28,6 +30,7 @@
   $effect(() => {
     const list = items;
     const dev = shared.dev;
+    const waiting = parked.tool;
     if (!list?.length) {
       next = [];
       return;
@@ -56,7 +59,7 @@
         if (!answer) asked.set(key, (answer = accepts(tool, list[0])));
         if (await answer) out.push(tool);
       }
-      const rank = (t: Tool) => (prefer.includes(t.id) ? prefer.indexOf(t.id) : 100 + t.no / 1000);
+      const rank = (t: Tool) => (t.id === waiting ? -1 : prefer.includes(t.id) ? prefer.indexOf(t.id) : 100 + t.no / 1000);
       out.sort((a, b) => rank(a) - rank(b));
       if (live) next = out.slice(0, max);
       // A file that can't be read any more (the page is leaving) offers nothing next.

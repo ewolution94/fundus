@@ -41,6 +41,9 @@ tests/e2e/<id>.e2e.mjs         the tool end to end in a browser with real files
 - `tool` is the catalog entry. `items` is what waited in the inbox (dropped or pasted on the home,
   or a result from another tool): `files(items)` and `texts(items)` from `lib/inbox.svelte.ts`.
   Read them once, at setup, inside `untrack(() => …)`.
+- A tool that sends a part of its work to another tool and wants it back (Song to video's picture)
+  sets the rest aside with `parked.park(tool.id, work)` (`lib/parked.svelte.ts`) before `go()`, and
+  takes it up with `parked.take(tool.id)` at setup; `NextTools` offers the waiting tool first.
 - The page around the tool (crumbs, the h1, the description, Pin, "Worked on this device") is the
   shell's. The tool renders only its own body.
 - **Words:** every visible string through `words({ en, de })` from `lib/i18n.svelte.ts`, with

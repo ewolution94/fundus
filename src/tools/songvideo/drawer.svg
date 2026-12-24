@@ -1,0 +1,5 @@
+<svg class="i" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <rect class="o" x="4" y="8" width="40" height="32" rx="2"/>
+  <circle cx="24" cy="20" r="7"/><path class="songvideo-r" d="M24 13v3M24 24v3"/><circle class="f" cx="24" cy="20" r="1.4"/>
+  <path class="ns songvideo-b" style="--i:0" d="M13 36v-3"/><path class="ns songvideo-b" style="--i:1" d="M18.5 36v-5"/><path class="ns songvideo-b" style="--i:2" d="M24 36v-4"/><path class="ns songvideo-b" style="--i:3" d="M29.5 36v-5"/><path class="ns songvideo-b" style="--i:4" d="M35 36v-3"/>
+</svg>

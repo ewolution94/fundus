@@ -1,0 +1,11 @@
+/* F-309 Song to video: the record turns half round while the bars under it jump. */
+.drawers .t:has(.songvideo-r) { --d: 1.3s; }
+.drawers .play .songvideo-r { animation-name: drawer-songvideo-r; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); transform-origin: 24px 20px; }
+.drawers .play .songvideo-b { animation-name: drawer-songvideo-b; animation-duration: 0.9s; animation-delay: calc(var(--wait) + var(--i) * 80ms); transform-box: fill-box; transform-origin: bottom; }
+@keyframes drawer-songvideo-r { 0% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+@keyframes drawer-songvideo-b {
+  0% { transform: scaleY(1); animation-timing-function: ease-out; }
+  30% { transform: scaleY(1.5); animation-timing-function: ease-in-out; }
+  60% { transform: scaleY(0.5); animation-timing-function: ease-in-out; }
+  100% { transform: scaleY(1); }
+}
