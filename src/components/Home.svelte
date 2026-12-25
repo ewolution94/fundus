@@ -40,7 +40,10 @@
 
   let Drawers = $state(loaded);
   $effect(() => {
-    if (ui.view === 'wall' && !Drawers) import('./Drawers.svelte').then((m) => (Drawers = loaded = m.default));
+    if (ui.view === 'wall' && !Drawers) {
+      // Without its files (no signal yet to fetch them) the list is there.
+      import('./Drawers.svelte').then((m) => (Drawers = loaded = m.default)).catch(() => (ui.view = 'list'));
+    }
   });
   const shown = $derived(groups.reduce((n, g) => n + g.tools.length, 0));
 

@@ -17,7 +17,11 @@ const DEFAULTS: Prefs = { language: 'system', view: 'list' };
 
 function load(): Prefs {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
+    return {
+      language: ['system', 'en', 'de'].includes(kept.language) ? kept.language : DEFAULTS.language,
+      view: ['list', 'wall'].includes(kept.view) ? kept.view : DEFAULTS.view,
+    };
   } catch {
     return { ...DEFAULTS };
   }

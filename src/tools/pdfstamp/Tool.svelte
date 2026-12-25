@@ -28,7 +28,7 @@
   import { readPdf, problemOf, closePdf, pageInfos, drawPage, canvasBlob, release, type Opened, type PageInfo } from '../../lib/pdfpages.ts';
   import { formatDate } from '../sign/sign.ts';
   import { pagePieces, resultPieces } from '../pdfimg/large.ts';
-  import { layoutPage, numberFor, writable, numberText, INKS, STAMPS, OPACITIES, type Spot, type NumberFormat, type StampKind, type StampPlace, type Ink, type Measure } from './pdfstamp.ts';
+  import { layoutPage, numberFor, writable, numberText, INKS, SPOTS, STAMPS, OPACITIES, type Spot, type NumberFormat, type StampKind, type StampPlace, type Ink, type Measure } from './pdfstamp.ts';
   import { stampPdf, helvetica, type Plan } from './write.ts';
   import Spots from './Spots.svelte';
 
@@ -162,7 +162,7 @@
     line: false,
     lineSpot: 'tl' as Spot,
     date: true,
-  });
+  }, { spot: SPOTS, lineSpot: SPOTS, format: ['n', 'of', 'page'], kind: ['copy', 'draft', 'confidential', 'own'], place: ['across', 'corner'], ink: ['black', 'grey', 'red'] });
 
   // ── The PDF ─────────────────────────────────────────────────────────────────────────────────
 

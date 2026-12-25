@@ -7,6 +7,12 @@
   },
   "notices": [
     {
+      "note": "The home's wall of drawers opens without a connection too, right after your first visit.",
+      "title": { "en": "The wall works offline", "de": "Die Schubladenwand geht offline" },
+      "body": { "de": "Die Startseite als Schubladenwand öffnet jetzt auch ohne Verbindung, gleich nach dem ersten Besuch." },
+      "href": "/"
+    },
+    {
       "note": "On the iPhone, Trim a song and the other sound tools let you pick MP3s and other sound files.",
       "title": { "en": "Pick songs on the iPhone", "de": "Songs auf dem iPhone auswählen" },
       "body": { "de": "In „Song schneiden“ und den anderen Ton-Werkzeugen lassen sich MP3s und andere Tondateien jetzt auch auf dem iPhone auswählen." },

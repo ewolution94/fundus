@@ -9,10 +9,14 @@ const PINS = 'fundus:pins';
 const RECENTS = 'fundus:recents';
 const MAX_RECENTS = 8;
 
+/** What sort of value it is: `typeof` calls a list and null objects too. */
+const kind = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'list' : typeof v);
+
 function read<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    const kept: unknown = raw ? JSON.parse(raw) : fallback;
+    return kind(kept) === kind(fallback) ? (kept as T) : fallback;
   } catch {
     return fallback;
   }
@@ -27,14 +31,15 @@ function write(key: string, value: unknown) {
 /**
  * A tool's own options, kept between visits: `const o = remember('shrink', { keepPixels: false })`.
  * Values missing from what was stored (a new option) take the default; stored keys the defaults no
- * longer have are dropped. Call it once, at the top of the tool's component.
+ * longer have are dropped, and so is a choice that isn't among `choices` (any more). Call it once, at the top of the tool's component.
  */
-export function remember<T extends Record<string, unknown>>(id: string, defaults: T): T {
+export function remember<T extends Record<string, unknown>>(id: string, defaults: T, choices: { [K in keyof T]?: readonly T[K][] } = {}): T {
   const key = `fundus:tool:${id}`;
   const stored = read<Record<string, unknown>>(key, {});
   const start = { ...defaults };
   for (const k of Object.keys(defaults)) {
-    if (k in stored && typeof stored[k] === typeof defaults[k]) (start as Record<string, unknown>)[k] = stored[k];
+    const among = (choices as Record<string, readonly unknown[] | undefined>)[k];
+    if (k in stored && kind(stored[k]) === kind(defaults[k]) && (!among || among.includes(stored[k]))) (start as Record<string, unknown>)[k] = stored[k];
   }
   const state = $state(start);
   $effect(() => {

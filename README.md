@@ -118,6 +118,7 @@ npm test            # unit tests: the libraries, each tool's logic, the page hea
 npm run fixtures    # sample files for the end-to-end tests (macOS: sips, ffmpeg; Playwright's Chromium)
 npm run models      # the model tools' files into models/ (about 100 MB, from Hugging Face; once)
 npm run test:e2e    # every tool in a real browser with real files; ids to pick, --prod, --webkit, --dark
+node ../folio/e2e/run.mjs fundus   # the checks every app shares (damaged options, offline, widths …); build first, local only
 npm run build && npm start   # the production server on :8080 (PORT to change it)
 ```
 

@@ -110,7 +110,7 @@
   const ICONS = { recent: Clock, g0: Smile, g1: Hand, g3: PawPrint, g4: Utensils, g5: Plane, g6: Trophy, g7: Lightbulb, g8: Shapes, g9: Flag };
   type SectionId = keyof typeof ICONS | 'found';
 
-  const o = remember('emoji', { tone: 0, recent: [] as string[] });
+  const o = remember('emoji', { tone: 0, recent: [] as string[] }, { tone: [0, 1, 2, 3, 4, 5] });
 
   // Only what this device can draw: an emoji newer than its fonts would show as a box or in parts.
   const every = entries();
@@ -121,7 +121,7 @@
 
   // The last ones picked as they were when the page opened: a list that changed under the finger
   // would move the whole grid (Safari doesn't hold the scroll on what's in view).
-  const recent = untrack(() => o.recent)
+  const recent = untrack(() => (o.recent = o.recent.filter((s) => typeof s === 'string')))
     .map((s) => find(list, s))
     .filter((e): e is Emoji => !!e);
 

@@ -97,7 +97,7 @@
   });
 
   // The mode and the switch are kept between visits; the text never is.
-  const o = remember('umlauts', { mode: 'repair' as 'repair' | 'spell', safe: false });
+  const o = remember('umlauts', { mode: 'repair' as 'repair' | 'spell', safe: false }, { mode: ['repair', 'spell'] });
 
   let text = $state('');
   /** The file the text came from, and how it was read. */

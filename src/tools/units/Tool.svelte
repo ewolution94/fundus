@@ -16,7 +16,7 @@
   import { texts, type Item } from '../../lib/inbox.svelte.ts';
   import { parseNumber, formatNumber } from '../../lib/numbers.ts';
   import type { Tool } from '../../lib/catalog.ts';
-  import { INGREDIENTS, DEFAULT_FROM, unitById, ordered, convert, decimals, parseQuantity, belowZero, shortOf, type Kind, type Unit } from './units.ts';
+  import { INGREDIENTS, KINDS, DEFAULT_FROM, unitById, ordered, convert, decimals, parseQuantity, belowZero, shortOf, type Kind, type Unit } from './units.ts';
 
   let { items }: { tool: Tool; items: Item[] } = $props();
 
@@ -76,7 +76,7 @@
     kind: 'length' as Kind,
     from: { length: '', weight: '', temperature: '', volume: '', kitchen: '' } as Record<Kind, string>,
     ingredient: 'flour',
-  });
+  }, { kind: KINDS });
 
   let text = $state('');
 

@@ -145,8 +145,26 @@ function inlineBoot(): Plugin {
   };
 }
 
+// The home's wall is a chunk of its own, asked for before the service worker is there to see it: the page
+// names its files, and the worker keeps what the page names (public/sw.js), so the wall opens offline.
+function keepWall(): Plugin {
+  return {
+    name: 'fundus-keep-wall',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        const wall = Object.values(bundle ?? {}).find((f) => f.type === 'chunk' && f.facadeModuleId?.endsWith('/Drawers.svelte'));
+        if (wall?.type !== 'chunk') throw new Error('The wall is no longer a chunk of its own');
+        const files = [wall.fileName, ...wall.imports, ...(wall.viteMetadata?.importedCss ?? [])];
+        return files.map((file) => ({ tag: 'meta', attrs: { name: 'keep', content: `/${file}` }, injectTo: 'head' as const }));
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [noRevalidation(), svelte(), censusRoute(), pdfjsFiles(), modelFiles(), inlineBoot()],
+  plugins: [noRevalidation(), svelte(), censusRoute(), pdfjsFiles(), modelFiles(), inlineBoot(), keepWall()],
   resolve: {
     // ONNX Runtime's build that loads its WebAssembly glue from /models/ (the default bundle embeds
     // it and would start its threads from our own chunk).

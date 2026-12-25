@@ -88,8 +88,8 @@
   const o = remember('zones', { mode: 'now' as 'now' | 'pick', places: [] as string[] });
   // A place kept under an old id ("new-delhi") is kept under its own from now on.
   untrack(() => {
-    const ids = o.places.map((id) => placeById(id)?.id ?? id);
-    if (ids.some((id, i) => id !== o.places[i])) o.places = ids;
+    const ids = o.places.filter((id) => typeof id === 'string').map((id) => placeById(id)?.id ?? id);
+    if (ids.length !== o.places.length || ids.some((id, i) => id !== o.places[i])) o.places = ids;
   });
 
   const lang = $derived(locale());
