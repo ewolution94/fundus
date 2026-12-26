@@ -54,7 +54,7 @@ export default {
     assert.ok(worst < 2 / 32768, `off by ${worst}`);
   },
 
-  async 'on bars: the tempo is found, “from bar 3 to bar 6” is four bars starting on the kick'({ open, drop, page, save, choose, assert, sees, bytes }) {
+  async 'on bars: the tempo is found, “from bar 3 to bar 7” is four bars starting on the kick, five with bar 7'({ open, drop, page, save, choose, assert, sees, bytes }) {
     await open('/trim-a-song');
     await drop('bare.wav');
     await strip(page);
@@ -63,13 +63,34 @@ export default {
     near(assert, Number(await page.getByRole('textbox', { name: 'Tempo' }).inputValue()), 125, 0.1, 'the tempo');
     await choose('Format', 'WAV');
     await type(page, 'From bar', '3');
-    await type(page, 'To bar', '6');
+    await type(page, 'To bar', '7');
     await sees('4 bars');
     const cut = left((await save()).bytes);
     near(assert, cut.length / 44100, 4 * BAR, 0.01, 'the length');
     // Where the cut lies in the song: on bar 3's kick, give or take what a detected beat may be off.
     near(assert, await value(page, 'Start of the part kept'), FIRST + 2 * BAR, 0.03, 'the start');
     assert.ok((await bytes('bare.wav')).length > cut.length * 4);
+    // With the end bar: the number stays, the cut grows by a bar. Undo takes both back.
+    const to = page.getByLabel('To bar', { exact: true });
+    const include = page.getByRole('switch', { name: 'Include the end bar' });
+    assert.equal(await include.getAttribute('aria-checked'), 'false');
+    await include.click();
+    await sees('5 bars');
+    assert.equal(await to.inputValue(), '7');
+    near(assert, left((await save()).bytes).length / 44100, 5 * BAR, 0.01, 'the length with bar 7');
+    await page.getByRole('button', { name: 'Undo' }).last().click();
+    await sees('4 bars');
+    assert.equal(await to.inputValue(), '7');
+    // Beats count the same way.
+    await choose('Cut on', 'Beats');
+    assert.equal(await page.getByLabel('To beat', { exact: true }).inputValue(), '7.1');
+    await sees('16 beats');
+    await page.getByRole('switch', { name: 'Include the end beat' }).click();
+    await sees('17 beats');
+    // The whole song stays whole, whichever way it's counted.
+    await page.getByRole('button', { name: 'Whole song' }).click();
+    await page.getByRole('switch', { name: 'Include the end beat' }).click();
+    assert.equal(await page.getByRole('button', { name: 'Whole song' }).isDisabled(), true);
   },
 
   async 'an MP3 stays one, with its title, artist and cover; a fade alone counts as a change'({ open, drop, page, save, choose, assert }) {
@@ -143,7 +164,7 @@ export default {
     await tempo.fill('100');
     await page.waitForTimeout(900);
     await type(page, 'From bar', '2');
-    await type(page, 'To bar', '3');
+    await type(page, 'To bar', '4');
     await sees('0:04.80');
     await page.getByRole('button', { name: 'Twice the tempo' }).click();
     assert.equal(await tempo.inputValue(), '200');

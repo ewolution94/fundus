@@ -69,7 +69,7 @@ tests/e2e/<id>.e2e.mjs         the tool end to end in a browser with real files
   of the script; `o.mode = 'b'` saves it. Only choices, never content.
 - **Shared settings:** read `shared.photoFormat`, `shared.quality` (0–100), `shared.stripLocation`,
   `shared.pageSize` ('a4' | 'letter'), `shared.units` ('metric' | 'imperial'), `shared.decimal`
-  ('comma' | 'point'), `shared.week` ('iso' | 'us'), `shared.homeZone`, `shared.names`
+  ('comma' | 'point'), `shared.week` ('iso' | 'us'), `shared.homeZone`, `shared.endBar`, `shared.names`
   ('suffix' | 'same'), `shared.passwordWords` ('en' | 'de'), from `lib/settings.svelte.ts`. Change
   one from inside the tool only with `setShared(key, value, message)`, whose toast says what changed
   for every tool ("Every photo tool now saves WebP", with Undo), and put `<SharedNote chip="photo" />`

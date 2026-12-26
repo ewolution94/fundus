@@ -40,19 +40,24 @@ test('an edge set at a playhead beyond the other takes that one along, the part 
   assert.deepEqual(putEdge(span, 'start', 6.3, 60, G, 'bar'), { start: 6.25, end: 12.25 });
 });
 
-test('bars and beats are counted as people do: from bar 9 to bar 12 is four bars', () => {
+test('a range stops at its end bar: from bar 9 to bar 13 is four bars, or five with bar 13', () => {
   const start = parsePlace('9', G, 'start');
-  const end = parsePlace('12', G, 'end');
+  const end = parsePlace('13', G, 'end');
   near(start, 0.25 + 16);
   near(end, 0.25 + 24);
   assert.equal(countOf({ start, end }, G, 'bar'), 4);
   assert.equal(formatPlace(start, G, 'bar', 'start'), '9');
-  assert.equal(formatPlace(end, G, 'bar', 'end'), '12');
-  assert.equal(formatPlace(end, G, 'beat', 'end'), '12.4');
+  assert.equal(formatPlace(end, G, 'bar', 'end'), '13');
+  assert.equal(formatPlace(end, G, 'beat', 'end'), '13.1');
+  near(parsePlace('13', G, 'end', true), 0.25 + 26);
+  // The same moment, called by the last bar or beat kept.
+  assert.equal(formatPlace(end, G, 'bar', 'end', true), '12');
+  assert.equal(formatPlace(end, G, 'beat', 'end', true), '12.4');
+  assert.equal(formatPlace(start, G, 'bar', 'start', true), '9', 'the start is the same either way');
 });
 
 test('beats read back as they were typed, with a dot or a comma', () => {
-  for (const text of ['1.1', '3.4', '17.2']) for (const edge of ['start', 'end']) assert.equal(formatPlace(parsePlace(text, G, edge), G, 'beat', edge), text);
+  for (const text of ['1.1', '3.4', '17.2']) for (const edge of ['start', 'end']) for (const last of [false, true]) assert.equal(formatPlace(parsePlace(text, G, edge, last), G, 'beat', edge, last), text);
   near(parsePlace('9,3', G, 'start'), parsePlace('9.3', G, 'start'));
   near(parsePlace('1:05', G, 'start'), 65);
   for (const text of ['9.5', '9.0', 'x', '', '-3']) assert.ok(Number.isNaN(parsePlace(text, G, 'start')), text);

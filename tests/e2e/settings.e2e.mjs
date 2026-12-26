@@ -250,6 +250,7 @@ export default {
     await choose('Decimal mark', 'Comma 1.234,5');
     await choose('Week', 'Sunday, US weeks');
     await page.getByLabel('Home time zone').selectOption('Asia/Tokyo');
+    await choose('Counting bars', '9 bars');
     await section(page, 'Files');
     await choose('File names', 'Keep the name');
     await choose('Many files', '10');
@@ -269,6 +270,7 @@ export default {
       decimal: 'comma',
       week: 'us',
       homeZone: 'Asia/Tokyo',
+      endBar: true,
       names: 'same',
       zipFrom: 10,
       passwordWords: 'de',

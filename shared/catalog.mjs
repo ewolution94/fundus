@@ -244,7 +244,7 @@ export const TOOLS = [
     gives: { en: 'MIDI · a file per track', de: 'MIDI · eine Datei je Spur' },
     words: ['midi', 'mid', 'smf', 'spur', 'spuren', 'track', 'tracks', 'noten', 'notes', 'piano roll', 'pianoroll', 'fl studio', 'ableton', 'logic', 'cubase', 'daw', 'importieren', 'import', 'bootleg', 'remix', 'kanal', 'channel', 'instrument', 'drums', 'schlagzeug', 'bpm', 'tempo', 'tonart', 'key', 'camelot', 'umbenennen', 'rename', 'trennen', 'split', 'karaoke', 'kar', 'takt', 'takte', 'bar', 'bars', 'bereich', 'range', 'ausschnitt'],
     accepts: ['.mid', '.midi', '.kar', '.rmi', 'audio/midi', 'audio/mid', 'audio/x-midi'],
-    shared: ['names', 'zipFrom'],
+    shared: ['endBar', 'names', 'zipFrom'],
   },
   {
     id: 'loudness', chip: 'audio', no: 304, path: 'loudness',
@@ -294,7 +294,7 @@ export const TOOLS = [
     gives: { en: 'MP3 · WAV', de: 'MP3 · WAV' },
     words: ['song schneiden', 'lied schneiden', 'song kürzen', 'musik schneiden', 'mp3 schneiden', 'trim a song', 'trim song', 'cut a song', 'cut song', 'mp3 cutter', 'song', 'lied', 'music', 'musik', 'klingelton', 'ringtone', 'takt', 'takte', 'bar', 'bars', 'beat', 'loop', 'sample', 'ausschnitt', 'snippet', 'fade', 'fade in', 'fade out', 'einblenden', 'ausblenden', 'intro', 'outro', 'zuschneiden'],
     accepts: ['audio/*'],
-    shared: ['names'],
+    shared: ['endBar', 'names'],
   },
   {
     id: 'songvideo', chip: 'audio', no: 309, path: 'song-to-video',
@@ -304,7 +304,7 @@ export const TOOLS = [
     gives: { en: 'MP4', de: 'MP4' },
     words: ['song als video', 'song to video', 'musikvideo', 'music video', 'mp3 zu mp4', 'mp3 to mp4', 'audio to video', 'audio zu video', 'musik als video', 'visualizer', 'visualiser', 'audiogramm', 'audiogram', 'waveform', 'wellenform', 'spektrum', 'spectrum', 'equalizer', 'cover', 'albumcover', 'artwork', 'schallplatte', 'vinyl', 'record', 'youtube', 'instagram', 'reel', 'reels', 'story', 'tiktok', 'bootleg', 'remix', 'mp4'],
     accepts: ['audio/*', 'image/*', '.heic', '.heif'],
-    shared: ['names'],
+    shared: ['endBar', 'names'],
   },
   // 400 PDF
   {

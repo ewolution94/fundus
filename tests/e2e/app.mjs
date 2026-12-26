@@ -52,7 +52,7 @@ export default {
   ],
   storage: [
     { key: 'fundus:prefs', value: { language: 'en', view: 'wall' } },
-    { key: 'fundus:shared', value: { photoFormat: 'jpg', quality: 80, sizeTarget: 3, pageSize: 'a4', units: 'metric', decimal: 'comma', week: 'iso', homeZone: 'Europe/Berlin', names: 'same', zipFrom: 3, passwordWords: 'de', csv: 'comma', dev: true, offline: false } },
+    { key: 'fundus:shared', value: { photoFormat: 'jpg', quality: 80, sizeTarget: 3, pageSize: 'a4', units: 'metric', decimal: 'comma', week: 'iso', homeZone: 'Europe/Berlin', endBar: true, names: 'same', zipFrom: 3, passwordWords: 'de', csv: 'comma', dev: true, offline: false } },
     { key: 'fundus:pins', value: ['shrink', 'qr'] },
     { key: 'fundus:recents', value: ['count', 'bill'] },
     { key: 'fundus:palette', value: 'mono' },

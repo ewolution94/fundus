@@ -2,32 +2,37 @@
   A song's preview and cut (F-308 Trim a song, F-309 Song to video): the strip with its two edges and
   the playhead, what they sit on (any moment, beats, bars), a closer look, Play from the playhead, a
   step either way, and the edges typed as times or bars, or set at the playhead (I and O). On beats or
-  bars, the tempo as it was found stands under it, to put right: typed, halved, doubled, the beats in
+  bars, whether the end one is kept (29 to 37 is eight bars, or nine), and the tempo as it was found stands under it, to put right: typed, halved, doubled, the beats in
   a bar, and where bar 1 starts.
 -->
 <script lang="ts">
   import { ArrowLeftToLine, ArrowRightToLine, Brackets, Pause, Play, StepBack, StepForward, ZoomIn, ZoomOut } from '@lucide/svelte';
   import Seg from '../../components/kit/Seg.svelte';
+  import Check from '../../components/kit/Check.svelte';
   import NumIn from '../../components/kit/NumIn.svelte';
+  import { untrack } from 'svelte';
   import { words } from '../../lib/i18n.svelte.ts';
   import { shared } from '../../lib/settings.svelte.ts';
   import { space } from '../../lib/space.ts';
   import { formatNumber, parseNumber } from '../../lib/numbers.ts';
   import Strip from './Strip.svelte';
   import type { SongDesk } from './desk.svelte.ts';
-  import { BPM_MAX, BPM_MIN, METERS, MIN_VIEW, barLineAt, countOf, formatPlace, formatTime, isTrimmed, lineFrom, parsePlace, parseTime, putEdge, zoomBy, zoomed, type Fades, type Step } from './songcut.ts';
+  import { BPM_MAX, BPM_MIN, METERS, MIN_VIEW, barLineAt, countOf, formatPlace, formatTime, isTrimmed, lineFrom, parsePlace, parseTime, putEdge, stepSec, zoomBy, zoomed, type Fades, type Step } from './songcut.ts';
 
   interface Props {
     desk: SongDesk;
     /** What the edges sit on, as chosen. */
     step: Step;
     onstep: (step: Step) => void;
+    /** Whether the end bar or beat named is kept too. */
+    endBar: boolean;
+    onendbar: (endBar: boolean) => void;
     fades: Fades;
     /** Play the part kept from its start (Song to video: its big button plays the video already). */
     oncut?: () => void;
   }
 
-  let { desk, step: asked, onstep, fades, oncut }: Props = $props();
+  let { desk, step: asked, onstep, endBar, onendbar, fades, oncut }: Props = $props();
 
   const w = words({
     en: {
@@ -44,6 +49,8 @@
       toBar: 'To bar',
       fromBeat: 'From beat',
       toBeat: 'To beat',
+      endBar: 'Include the end bar',
+      endBeat: 'Include the end beat',
       kept: 'Kept',
       nBars: '{n} bars',
       oneBar: '1 bar',
@@ -88,6 +95,8 @@
       toBar: 'Bis Takt',
       fromBeat: 'Von Schlag',
       toBeat: 'Bis Schlag',
+      endBar: 'Endtakt mitnehmen',
+      endBeat: 'Endschlag mitnehmen',
       kept: 'Bleibt',
       nBars: '{n} Takte',
       oneBar: '1 Takt',
@@ -203,7 +212,7 @@
   let typing = $state<{ edge: 'start' | 'end'; text: string } | null>(null);
   let bad = $state(false);
 
-  const shown = (edge: 'start' | 'end') => (step === 'time' || !grid ? formatTime(desk.span[edge], mark) : formatPlace(desk.span[edge], grid, step, edge));
+  const shown = (edge: 'start' | 'end') => (step === 'time' || !grid ? formatTime(desk.span[edge], mark) : formatPlace(desk.span[edge], grid, step, edge, endBar));
   const label = (edge: 'start' | 'end') => (step === 'time' ? w(edge) : w(step === 'bar' ? (edge === 'start' ? 'fromBar' : 'toBar') : edge === 'start' ? 'fromBeat' : 'toBeat'));
 
   function typed(edge: 'start' | 'end') {
@@ -212,7 +221,7 @@
     typing = null;
     // Left as it was: an edge between two hundredths stays there.
     if (text === shown(edge)) return void (bad = false);
-    const t = step === 'time' || !grid ? parseTime(text) : parsePlace(text, grid, edge);
+    const t = step === 'time' || !grid ? parseTime(text) : parsePlace(text, grid, edge, endBar);
     bad = !Number.isFinite(t);
     if (bad) return;
     if (player.playing) player.pause();
@@ -220,6 +229,20 @@
     desk.commit();
     player.head = desk.span.start;
   }
+
+  // Counted the other way, the number stays and the part grows or shrinks by that bar or beat. A part
+  // that runs to the song's end keeps its end.
+  let counted = untrack(() => endBar);
+  $effect(() => {
+    if (endBar === counted) return;
+    counted = endBar;
+    untrack(() => {
+      if (step === 'time' || !grid || desk.span.end >= song.duration - 0.001) return;
+      if (player.playing) player.pause();
+      desk.edge('end', desk.span.end + (endBar ? 1 : -1) * stepSec(grid, step));
+      desk.commit();
+    });
+  });
 
   const count = $derived.by(() => {
     if (step === 'time' || !grid) return '';
@@ -283,6 +306,7 @@
     view={desk.view}
     {grid}
     {step}
+    {endBar}
     {fades}
     onedge={(edge, to) => {
       if (player.playing) player.pause();
@@ -334,6 +358,9 @@
       />
     </label>
   {/each}
+  {#if step !== 'time'}
+    <div class="keep"><Check checked={endBar} label={w(step === 'bar' ? 'endBar' : 'endBeat')} onchange={onendbar} /></div>
+  {/if}
   <button type="button" class="btn act" title={w('setStartTip')} aria-keyshortcuts="I" onclick={(e) => (letGo(e), set('start'))}>
     <ArrowLeftToLine aria-hidden="true" /><span>{w('setStart')}</span><kbd aria-hidden="true">I</kbd>
   </button>
@@ -430,6 +457,12 @@
   .cell {
     display: grid;
     gap: 4px;
+    min-width: 0;
+  }
+
+  /* Under the end's field. */
+  .keep {
+    grid-column: 2;
     min-width: 0;
   }
 

@@ -69,7 +69,7 @@ export function uses(id: SectionId): Use[] {
     case 'photos':
       return [of('photoFormat', t('set.photoFormat')), of('quality', t('set.quality')), of('stripLocation', t('set.strip')), of('sizeTarget', t('set.sizeTarget'))];
     case 'paper':
-      return [of('pageSize', t('set.pageSize')), of('units', t('set.units')), of('decimal', t('set.decimal')), of('week', t('set.week')), of('homeZone', t('set.homeZone'))];
+      return [of('pageSize', t('set.pageSize')), of('units', t('set.units')), of('decimal', t('set.decimal')), of('week', t('set.week')), of('homeZone', t('set.homeZone')), of('endBar', t('set.endBar'))];
     case 'files':
       return [of('names', t('set.names')), of('zipFrom', t('set.zipFrom')), of('passwordWords', t('set.passwordWords')), of('csv', t('set.csv'))];
     case 'shelf':

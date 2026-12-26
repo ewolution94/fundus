@@ -17,8 +17,8 @@
   import Check from '../../components/kit/Check.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
-  import { words } from '../../lib/i18n.svelte.ts';
-  import { shared } from '../../lib/settings.svelte.ts';
+  import { t, words } from '../../lib/i18n.svelte.ts';
+  import { setShared, shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, type Item } from '../../lib/inbox.svelte.ts';
   import { formatBytes, outName, stem, isMidi } from '../../lib/files.ts';
@@ -238,9 +238,8 @@
     },
   });
 
-  // Kept: where middle C is, one file or one per track, split by channel, whether the end bar
-  // typed is part of the range (29 to 37 is eight bars, or nine). Not the file, its names.
-  const o = remember('midi', { middleC: 4 as MiddleC, out: 'one' as 'one' | 'each', split: true, endBar: false });
+  // Kept: where middle C is, one file or one per track, split by channel. Not the file, its names.
+  const o = remember('midi', { middleC: 4 as MiddleC, out: 'one' as 'one' | 'each', split: true });
   const middleC = $derived<MiddleC>(o.middleC === 3 || o.middleC === 5 ? o.middleC : 4);
   const out = $derived<'one' | 'each'>(o.out === 'each' ? 'each' : 'one');
   const mark = $derived(shared.decimal);
@@ -380,7 +379,7 @@
     return Number.isFinite(n) ? n : null;
   };
   // The bars to save, or null for the whole song.
-  const span = $derived(song ? barSpan(song, barNumber(fromBar), barNumber(toBar), o.endBar === true) : null);
+  const span = $derived(song ? barSpan(song, barNumber(fromBar), barNumber(toBar), shared.endBar) : null);
   // In the files' names: song-tracks-bars-9-16.mid.
   const spanTag = $derived(span ? (span.first === span.last ? `bar-${span.first}` : `bars-${span.first}-${span.last}`) : '');
   const spanText = $derived.by(() => {
@@ -719,7 +718,7 @@
                 value={toBar}
                 oninput={(e) => (toBar = e.currentTarget.value)}
               />
-              <Check checked={o.endBar === true} label={w('endBar')} onchange={(v) => (o.endBar = v)} />
+              <Check checked={shared.endBar} label={w('endBar')} onchange={(v) => setShared('endBar', v, t(v ? 'set.endBar.nowOn' : 'set.endBar.nowOff'))} />
             </div>
             <span class="note" aria-live="polite">{spanText}{span ? ` ${w('rangeHow')}` : ''}</span>
             <span class="links">

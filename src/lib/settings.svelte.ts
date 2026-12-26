@@ -28,6 +28,8 @@ export interface Shared {
   week: 'iso' | 'us';
   /** An IANA zone, e.g. Europe/Berlin. */
   homeZone: string;
+  /** Whether a range of bars keeps its end bar: 29 to 37 is nine bars then, else eight. */
+  endBar: boolean;
   /** `suffix` adds what was done (IMG_4127-small.jpg); `same` keeps the name. */
   names: 'suffix' | 'same';
   /** From this many files on, they're saved as one ZIP; 0 never. */
@@ -76,6 +78,7 @@ export function defaults(): Shared {
     decimal: locale() === 'de' ? 'comma' : 'point',
     week: us ? 'us' : 'iso',
     homeZone: deviceZone(),
+    endBar: false,
     names: 'suffix',
     zipFrom: 5,
     passwordWords: locale(),

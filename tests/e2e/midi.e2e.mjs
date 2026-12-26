@@ -200,6 +200,14 @@ export default {
     await open('/midi-tracks');
     await drop('song.mid');
     assert.equal(await include.getAttribute('aria-checked'), 'true');
+    // The song tools count the same way.
+    await open('/trim-a-song');
+    await drop('bare.wav');
+    await choose('Cut on', 'Bars');
+    await page.getByLabel('To bar', { exact: true }).waitFor();
+    assert.equal(await include.getAttribute('aria-checked'), 'true');
+    await open('/midi-tracks');
+    await drop('song.mid');
     await include.click();
 
     // Each file, the same bars; then from bar 5 on.

@@ -29,6 +29,8 @@
     /** Where the bars fall; null while they're looked for. */
     grid: Grid | null;
     step: Step;
+    /** Whether the end is called by the last bar or beat kept, or by the one it stops at. */
+    endBar: boolean;
     fades: Fades;
     onedge: (edge: Edge, to: number) => void;
     oncommit: () => void;
@@ -36,7 +38,7 @@
     onview: (view: Span) => void;
   }
 
-  let { peaks, top, duration, span, head, playing, view, grid, step, fades, onedge, oncommit, onseek, onview }: Props = $props();
+  let { peaks, top, duration, span, head, playing, view, grid, step, endBar, fades, onedge, oncommit, onseek, onview }: Props = $props();
 
   const w = words({
     en: {
@@ -400,7 +402,7 @@
   const share = (t: number) => (t - view.start) / Math.max(1e-6, view.end - view.start);
   const pct = (t: number) => `${share(t) * 100}%`;
   const inView = (t: number) => share(t) >= -0.0005 && share(t) <= 1.0005;
-  const spoken = (t: number, edge: Edge) => (step === 'time' ? formatTime(t, mark) : w('bar', { n: formatPlace(t, g, step, edge) }));
+  const spoken = (t: number, edge: Edge) => (step === 'time' ? formatTime(t, mark) : w('bar', { n: formatPlace(t, g, step, edge, endBar) }));
 </script>
 
 <div class="strip" class:near>

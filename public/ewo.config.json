@@ -7,6 +7,12 @@
   },
   "notices": [
     {
+      "note": "Trim a song and Song to video count bars like MIDI tracks: 29 to 37 is 8 bars, with a checkbox for the end bar.",
+      "title": { "en": "Bars count alike everywhere", "de": "Takte zählen überall gleich" },
+      "body": { "de": "„Song schneiden“ und „Song als Video“ zählen jetzt wie die MIDI-Spuren: 29 bis 37 sind 8 Takte. Ein Kästchen nimmt den Endtakt mit." },
+      "href": "/trim-a-song"
+    },
+    {
       "note": "MIDI tracks saves bars 29 to 37 as 8 bars now, and a checkbox adds the end bar.",
       "title": { "en": "Bars as you count them", "de": "Takte, wie du sie zählst" },
       "body": { "de": "In den MIDI-Spuren sind die Takte 29 bis 37 jetzt 8 Takte. Mit „Endtakt mitnehmen“ kommt der letzte Takt dazu." },

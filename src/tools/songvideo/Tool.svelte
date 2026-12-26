@@ -17,8 +17,8 @@
   import ColourIn from '../../components/kit/ColourIn.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
-  import { pick, words } from '../../lib/i18n.svelte.ts';
-  import { shared } from '../../lib/settings.svelte.ts';
+  import { pick, t, words } from '../../lib/i18n.svelte.ts';
+  import { setShared, shared } from '../../lib/settings.svelte.ts';
   import { remember } from '../../lib/memory.svelte.ts';
   import { files as filesOf, inbox, type Item } from '../../lib/inbox.svelte.ts';
   import { parked } from '../../lib/parked.svelte.ts';
@@ -494,7 +494,7 @@
 
   <div class="stack songside">
     {#if song}
-      <Cutter {desk} step={o.step} onstep={(s) => (o.step = s)} {fades} oncut={() => desk.playCut(fades)} />
+      <Cutter {desk} step={o.step} onstep={(s) => (o.step = s)} endBar={shared.endBar} onendbar={(v) => setShared('endBar', v, t(v ? 'set.endBar.nowOn' : 'set.endBar.nowOff'))} {fades} oncut={() => desk.playCut(fades)} />
       <FileRow name={song.file.name} meta={`${formatLength(song.duration, mark)} · ${formatBytes(song.file.size, mark)}`} icon={Music} onremove={() => (desk.remove(), picture?.own && dropPicture())} />
       <DropWell accept={AUDIO_FILES} compact title={w('another')} onfiles={(f) => add(f)} />
     {:else}

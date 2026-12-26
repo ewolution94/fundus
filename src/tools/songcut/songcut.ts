@@ -106,34 +106,38 @@ export function resnap(span: Span, duration: number, g: Grid, step: Step): Span 
  *  hundredths of silence; that isn't a bar of its own). */
 const SLACK = 0.06;
 
-/** The bar (from 1) and beat a moment falls in: for the end, the last one kept. */
-export function place(t: number, g: Grid, edge: 'start' | 'end' = 'start'): { bar: number; beat: number } {
-  const x = (t - g.offset) / beatSec(g);
-  const i = edge === 'start' ? Math.floor(x + SLACK) : Math.ceil(x - SLACK) - 1;
+/** The bar or beat (from 0) a moment is called by: the one it falls in; for the end, the one it stops
+ *  at (29 to 37 is eight bars), or with `last` the last one kept (nine). */
+const nth = (x: number, edge: 'start' | 'end', last: boolean) => (edge === 'start' ? Math.floor(x + SLACK) : Math.ceil(x - SLACK) - (last ? 1 : 0));
+
+/** The bar (from 1) and beat a moment is called by. */
+export function place(t: number, g: Grid, edge: 'start' | 'end' = 'start', last = false): { bar: number; beat: number } {
+  const i = nth((t - g.offset) / beatSec(g), edge, last);
   const bar = Math.floor(i / g.beats);
   return { bar: bar + 1, beat: i - bar * g.beats + 1 };
 }
 
-/** "9" on bars, "9.3" on beats. The end names the last bar or beat kept, as "bars 9 to 24" does. */
-export function formatPlace(t: number, g: Grid, step: 'beat' | 'bar', edge: 'start' | 'end' = 'start'): string {
+/** "9" on bars, "9.3" on beats. The end names the bar or beat it stops at, or with `last` the last kept. */
+export function formatPlace(t: number, g: Grid, step: 'beat' | 'bar', edge: 'start' | 'end' = 'start', last = false): string {
   if (step === 'beat') {
-    const p = place(t, g, edge);
+    const p = place(t, g, edge, last);
     return `${p.bar}.${p.beat}`;
   }
-  const x = (t - g.offset) / barSec(g);
-  return String(edge === 'start' ? Math.floor(x + SLACK) + 1 : Math.ceil(x - SLACK));
+  return String(nth((t - g.offset) / barSec(g), edge, last) + 1);
 }
 
-/** The moment someone typed: "9" or "9.3" (the end: after that bar or beat), or a time ("1:05.3"). */
-export function parsePlace(text: string, g: Grid, edge: 'start' | 'end'): number {
+/** The moment someone typed: "9" or "9.3" (the end: where that bar or beat starts, or with
+ *  `last` where it's over), or a time ("1:05.3"). */
+export function parsePlace(text: string, g: Grid, edge: 'start' | 'end', last = false): number {
+  const over = edge === 'end' && last;
   const s = text.trim();
   if (s.includes(':')) return parseTime(s);
   const m = /^(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(s);
   if (!m) return NaN;
   const bar = Number(m[1]);
-  const beat = m[2] === undefined ? (edge === 'start' ? 1 : g.beats) : Number(m[2]);
+  const beat = m[2] === undefined ? (over ? g.beats : 1) : Number(m[2]);
   if (beat < 1 || beat > g.beats) return NaN;
-  return Math.max(0, g.offset + ((bar - 1) * g.beats + beat - (edge === 'start' ? 1 : 0)) * beatSec(g));
+  return Math.max(0, g.offset + ((bar - 1) * g.beats + beat - (over ? 0 : 1)) * beatSec(g));
 }
 
 /** How many bars or beats a part is, to a tenth. */

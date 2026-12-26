@@ -1,5 +1,5 @@
-<!-- Paper & numbers: page size, units, the decimal mark, the week and the home time zone. Each
-     follows the device until it's changed. -->
+<!-- Paper & numbers: page size, units, the decimal mark, the week, the home time zone (each
+     follows the device until it's changed) and how a range of bars is counted. -->
 <script lang="ts">
   import Seg from '../kit/Seg.svelte';
   import Row from './Row.svelte';
@@ -33,6 +33,9 @@
   <select id="home-zone" class="field" value={shared.homeZone} onchange={(e) => (shared.homeZone = e.currentTarget.value)}>
     {#each zones as z (z)}<option value={z}>{z.replace(/_/g, ' ')}</option>{/each}
   </select>
+</Row>
+<Row name={t('set.endBar')} hint={t('set.endBar.hint')}>
+  <Seg label={t('set.endBar')} value={shared.endBar ? 'on' : 'off'} options={[{ value: 'off', label: t('set.endBar.off') }, { value: 'on', label: t('set.endBar.on') }]} onchange={(v) => (shared.endBar = v === 'on')} />
 </Row>
 
 <style>
