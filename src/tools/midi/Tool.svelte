@@ -134,10 +134,12 @@
       rangeFrom: 'From bar',
       rangeTo: 'to',
       rangeFirst: 'First bar to save',
-      rangeLast: 'Last bar to save',
+      rangeEnd: 'Bar to stop at',
+      end: 'end',
+      endBar: 'Include the end bar',
       rangeAll: 'The whole song, {n}. Type a bar to start from, or a range.',
-      rangeSome: 'Bars {first} to {last} of {n}, {time}.',
-      rangeOne: 'Bar {first} of {n}, {time}.',
+      rangeSome: '{count} bars: {first} to {last} of {n}, {time}.',
+      rangeOne: '1 bar: {first} of {n}, {time}.',
       rangeHow: 'Tempo, metre and sounds set before it come along; notes over its edges are cut there.',
       fromHere: 'From the playhead',
       wholeSong: 'Whole song',
@@ -222,10 +224,12 @@
       rangeFrom: 'Ab Takt',
       rangeTo: 'bis',
       rangeFirst: 'Erster Takt zum Speichern',
-      rangeLast: 'Letzter Takt zum Speichern',
+      rangeEnd: 'Takt, bei dem es endet',
+      end: 'Ende',
+      endBar: 'Endtakt mitnehmen',
       rangeAll: 'Der ganze Song, {n}. Gib einen Takt ein, ab dem es losgeht, oder einen Bereich.',
-      rangeSome: 'Takte {first} bis {last} von {n}, {time}.',
-      rangeOne: 'Takt {first} von {n}, {time}.',
+      rangeSome: '{count} Takte: {first} bis {last} von {n}, {time}.',
+      rangeOne: '1 Takt: {first} von {n}, {time}.',
       rangeHow: 'Tempo, Takt und Klänge, die vorher gesetzt wurden, kommen mit; Noten über die Ränder werden dort abgeschnitten.',
       fromHere: 'Ab dem Abspielpunkt',
       wholeSong: 'Ganzer Song',
@@ -234,8 +238,9 @@
     },
   });
 
-  // Kept: where middle C is, one file or one per track, split by channel. Not the file, its names.
-  const o = remember('midi', { middleC: 4 as MiddleC, out: 'one' as 'one' | 'each', split: true });
+  // Kept: where middle C is, one file or one per track, split by channel, whether the end bar
+  // typed is part of the range (29 to 37 is eight bars, or nine). Not the file, its names.
+  const o = remember('midi', { middleC: 4 as MiddleC, out: 'one' as 'one' | 'each', split: true, endBar: false });
   const middleC = $derived<MiddleC>(o.middleC === 3 || o.middleC === 5 ? o.middleC : 4);
   const out = $derived<'one' | 'each'>(o.out === 'each' ? 'each' : 'one');
   const mark = $derived(shared.decimal);
@@ -375,7 +380,7 @@
     return Number.isFinite(n) ? n : null;
   };
   // The bars to save, or null for the whole song.
-  const span = $derived(song ? barSpan(song, barNumber(fromBar), barNumber(toBar)) : null);
+  const span = $derived(song ? barSpan(song, barNumber(fromBar), barNumber(toBar), o.endBar === true) : null);
   // In the files' names: song-tracks-bars-9-16.mid.
   const spanTag = $derived(span ? (span.first === span.last ? `bar-${span.first}` : `bars-${span.first}-${span.last}`) : '');
   const spanText = $derived.by(() => {
@@ -383,7 +388,7 @@
     const n = length.bars === 1 ? w('bar') : w('bars', { n: length.bars });
     if (!span) return w('rangeAll', { n });
     const time = clock(secondsAt(song, span.to) - secondsAt(song, span.from));
-    return w(span.first === span.last ? 'rangeOne' : 'rangeSome', { first: span.first, last: span.last, n: length.bars, time });
+    return w(span.first === span.last ? 'rangeOne' : 'rangeSome', { count: span.last - span.first + 1, first: span.first, last: span.last, n: length.bars, time });
   });
 
   const outputs = $derived.by<Output[] | null>(() => {
@@ -709,11 +714,12 @@
                 type="text"
                 inputmode="numeric"
                 autocomplete="off"
-                placeholder={String(length.bars)}
-                aria-label={w('rangeLast')}
+                placeholder={w('end')}
+                aria-label={w('rangeEnd')}
                 value={toBar}
                 oninput={(e) => (toBar = e.currentTarget.value)}
               />
+              <Check checked={o.endBar === true} label={w('endBar')} onchange={(v) => (o.endBar = v)} />
             </div>
             <span class="note" aria-live="polite">{spanText}{span ? ` ${w('rangeHow')}` : ''}</span>
             <span class="links">
@@ -1051,12 +1057,12 @@
     row-gap: 10px;
   }
 
-  /* The bars to save: two short fields in a sentence. */
+  /* The bars to save: two short fields in a sentence, and whether the second is kept. */
   .span {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 8px 10px;
   }
 
   .span label {

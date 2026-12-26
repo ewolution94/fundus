@@ -172,13 +172,13 @@ export default {
     assert.match(data, /^audio\/midi:song-Bass\.mid:blob:/);
   },
 
-  async 'bars 3 to 4, or from bar 5 on: the file holds only those, from its start'({ open, drop, page, fill, choose, save, assert, sees }) {
+  async 'bars 3 to 5 is two bars, or from bar 5 on: the file holds only those, from its start'({ open, drop, page, fill, choose, save, assert, sees }) {
     await open('/midi-tracks');
     await drop('song.mid');
     await sees('The whole song, 8 bars.');
     await fill('First bar to save', '3');
-    await fill('Last bar to save', '4');
-    await sees('Bars 3 to 4 of 8, 0:03.');
+    await fill('Bar to stop at', '5');
+    await sees('2 bars: 3 to 4 of 8, 0:03.');
     await sees('Bars 3–4 · ');
     const out = await save();
     assert.equal(out.name, 'song-tracks-bars-3-4.mid');
@@ -189,11 +189,24 @@ export default {
     assert.deepEqual(ls.map((l) => l.program), [25, 38, 89, 81]);
     assert.equal(ls[0].notes[0].tick, 0);
 
+    // With the end bar: three, and it's remembered.
+    const include = page.getByRole('switch', { name: 'Include the end bar' });
+    assert.equal(await include.getAttribute('aria-checked'), 'false');
+    await include.click();
+    await sees('3 bars: 3 to 5 of 8');
+    const three = await save();
+    assert.equal(three.name, 'song-tracks-bars-3-5.mid');
+    assert.equal(parsed(three.bytes).song.fileEnd, 3 * 4 * 96);
+    await open('/midi-tracks');
+    await drop('song.mid');
+    assert.equal(await include.getAttribute('aria-checked'), 'true');
+    await include.click();
+
     // Each file, the same bars; then from bar 5 on.
     await choose('Save as', 'A file per track');
-    await fill('Last bar to save', '');
+    await fill('Bar to stop at', '');
     await fill('First bar to save', '5');
-    await sees('Bars 5 to 8 of 8');
+    await sees('4 bars: 5 to 8 of 8');
     const outs = await save({ count: 4 });
     assert.deepEqual(outs.map((o) => o.name).sort(), ['song-01-Kick & Hats-bars-5-8.mid', 'song-02-Bass-bars-5-8.mid', 'song-03-Chords-bars-5-8.mid', 'song-04-Lead-bars-5-8.mid']);
     for (const o of outs) assert.equal(parsed(o.bytes).song.fileEnd, 4 * 4 * 96, o.name);
@@ -244,10 +257,12 @@ export default {
     await sees('One track, 3 instruments: split them');
   },
 
-  async 'fits a phone'({ open, drop, page, fitsPhone, shot }) {
+  async 'fits a phone'({ open, drop, page, fill, fitsPhone, shot }) {
     await open('/midi-tracks');
     await drop('song.mid');
     await page.getByRole('button', { name: 'Show its notes' }).first().click();
+    await fill('First bar to save', '3');
+    await fill('Bar to stop at', '5');
     await fitsPhone();
     await shot('phone', 390);
     await shot('desktop', 1280);

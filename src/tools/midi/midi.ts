@@ -731,14 +731,16 @@ export function barCount(song: Song): number {
 }
 
 /**
- * Bars `first` to `last` (counted from 1, both kept, clamped to the song) as a span of ticks, or
- * null when that is the whole song. A missing `first` is bar 1; a missing `last`, the last bar.
+ * From bar `first` to bar `end` (counted from 1, clamped to the song) as a span of ticks, or null
+ * when that is the whole song. It stops where `end` starts, so 29 to 37 is eight bars; with
+ * `whole`, `end` is kept too. At least one bar. A missing `first` is bar 1; a missing `end`, the
+ * song's end.
  */
-export function barSpan(song: Song, first: number | null, last: number | null): (Span & { first: number; last: number }) | null {
+export function barSpan(song: Song, first: number | null, end: number | null, whole = false): (Span & { first: number; last: number }) | null {
   const starts = barStarts(song);
   const total = barCount(song);
   const a = Math.min(total, Math.max(1, Math.floor(first ?? 1)));
-  const b = Math.min(total, Math.max(a, Math.floor(last ?? total)));
+  const b = Math.min(total, Math.max(a, end === null ? total : Math.floor(end) - (whole ? 0 : 1)));
   if (a === 1 && b === total) return null;
   return { from: starts[a - 1], to: starts[b] ?? Math.max(song.endTick, starts[b - 1] + 1), first: a, last: b };
 }

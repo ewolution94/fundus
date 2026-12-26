@@ -7,6 +7,12 @@
   },
   "notices": [
     {
+      "note": "MIDI tracks saves bars 29 to 37 as 8 bars now, and a checkbox adds the end bar.",
+      "title": { "en": "Bars as you count them", "de": "Takte, wie du sie zählst" },
+      "body": { "de": "In den MIDI-Spuren sind die Takte 29 bis 37 jetzt 8 Takte. Mit „Endtakt mitnehmen“ kommt der letzte Takt dazu." },
+      "href": "/midi-tracks"
+    },
+    {
       "note": "Slow motion replaces Change the frame rate: pick 2, 4 or 8 times slower, for the whole video or just one moment, and see it at once.",
       "title": { "en": "Slow motion, made simple", "de": "Zeitlupe, ganz einfach" },
       "body": { "de": "„Zeitlupe“ ersetzt „Bildrate ändern“: Wähl 2-, 4- oder 8-mal langsamer, für das ganze Video oder nur einen Moment, und sieh es sofort." },

@@ -285,11 +285,17 @@ const inSpan = (notes, { from, to }) =>
 test('bars as a span: counted from 1, clamped, null for the whole song', () => {
   const s = read(song());
   const bar = 384;
-  assert.deepEqual(barSpan(s, 3, 4), { from: 2 * bar, to: 4 * bar, first: 3, last: 4 });
+  // It stops where the end bar starts: 3 to 5 is two bars. With the end bar kept, three.
+  assert.deepEqual(barSpan(s, 3, 5), { from: 2 * bar, to: 4 * bar, first: 3, last: 4 });
+  assert.deepEqual(barSpan(s, 3, 5, true), { from: 2 * bar, to: 5 * bar, first: 3, last: 5 });
   assert.deepEqual(barSpan(s, 5, null), { from: 4 * bar, to: 8 * bar, first: 5, last: 8 });
-  assert.deepEqual(barSpan(s, null, 2), { from: 0, to: 2 * bar, first: 1, last: 2 });
+  assert.deepEqual(barSpan(s, null, 2), { from: 0, to: bar, first: 1, last: 1 });
+  // Never less than a bar.
+  assert.deepEqual(barSpan(s, 7, 7), { from: 6 * bar, to: 7 * bar, first: 7, last: 7 });
   assert.deepEqual(barSpan(s, 7, 3), { from: 6 * bar, to: 7 * bar, first: 7, last: 7 });
-  assert.equal(barSpan(s, 1, 8), null);
+  assert.deepEqual(barSpan(s, 1, 8), { from: 0, to: 7 * bar, first: 1, last: 7 });
+  assert.equal(barSpan(s, 1, 9), null);
+  assert.equal(barSpan(s, 1, 8, true), null);
   assert.equal(barSpan(s, 0, 99), null);
   assert.equal(barSpan(s, null, null), null);
 });
@@ -297,7 +303,7 @@ test('bars as a span: counted from 1, clamped, null for the whole song', () => {
 test('writing bars 3 to 4: every kept lane’s notes there, from 0, with what was set before', () => {
   const s = read(song());
   const ls = lanes(s, true);
-  const span = barSpan(s, 3, 4);
+  const span = barSpan(s, 3, 5);
   const back = read(write(s, ls.map((lane) => ({ lane, name: lane.trackName })), span));
   assert.equal(back.fileEnd, 2 * 384);
   assert.equal(barCount(back), 2);
@@ -338,7 +344,7 @@ test('a span: a held note struck again at its start and let go at its end; tempo
   });
   const s = read(bytes);
   const [lane] = lanes(s, true);
-  const span = barSpan(s, 2, 3);
+  const span = barSpan(s, 2, 4);
   const back = read(write(s, [{ lane, name: 'Pad' }], span));
   assert.deepEqual(back.tempos.map((t) => [t.tick, formatBpm(t.bpm)]), [[0, '120'], [bar, '90']]);
   assert.ok(back.tracks[0].events.some((e) => e.status === 0xf0 && e.tick === 0));
