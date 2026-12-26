@@ -855,6 +855,14 @@
 </div>
 
 <style>
+  /* The focus scrolls clear of the sticky row too, not only of the app's header (app.css). */
+  :global(html):has(.rulerrow) {
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 78px + 100px + 12px);
+  }
+  :global(html):has(.rulerrow:focus-within) {
+    scroll-padding-top: 0;
+  }
+
   .probes {
     position: absolute;
     width: 0;

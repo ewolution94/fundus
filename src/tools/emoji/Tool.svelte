@@ -470,6 +470,14 @@
 <p class="sr" aria-live="polite">{said}</p>
 
 <style>
+  /* The focus scrolls clear of the sticky row too, not only of the app's header (app.css). */
+  :global(html):has(.bar) {
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 78px + 120px + 12px);
+  }
+  :global(html):has(.bar:focus-within) {
+    scroll-padding-top: 0;
+  }
+
   .cell,
   .glyph,
   .line,

@@ -779,6 +779,14 @@
 </div>
 
 <style>
+  /* The focus scrolls clear of the sticky row too, not only of the app's header (app.css). */
+  :global(html):has(.tools) {
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 78px + 56px + 12px);
+  }
+  :global(html):has(.tools:focus-within) {
+    scroll-padding-top: 0;
+  }
+
   .find {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
