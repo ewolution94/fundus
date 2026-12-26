@@ -38,8 +38,9 @@ async function damaged(t, share) {
 }
 
 export default {
+  align: ['header.top', 'main'],
   pages: [
-    { name: 'home', path: '/', ready: 'main.main a' },
+    { name: 'home', align: ['header.top', '.register, .viewbar'], path: '/', ready: 'main.main a' },
     tool('shrink-a-photo'),
     tool('split-a-bill'),
     tool('count-words'),
