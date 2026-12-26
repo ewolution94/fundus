@@ -549,9 +549,9 @@ export default {
     await edges(page);
     await type(page, 'End', '8');
     await next.getByRole('link', { name: /Convert audio/ }).waitFor();
-    // Four places: since F-204 Change the frame rate (2026-12-14) the fourth is its, not Loudness's
+    // Four places: since F-204 (2026-12-14, Slow motion now) the fourth is its, not Loudness's
     // (the lower article number comes first), so Convert audio stands for the sound tools here.
-    await next.getByRole('link', { name: /Change the frame rate/ }).waitFor();
+    await next.getByRole('link', { name: /Slow motion/ }).waitFor();
     // Left out, the sound goes: so do its tools.
     await check('Leave out the sound', true);
     await page.waitForFunction(() => {

@@ -4,8 +4,10 @@
   that bitrate picks the height (480p, 720p, 1080p) unless the person does. Encoded again as an
   H.264 and AAC MP4 that starts playing before it has fully loaded; once more a little lower if the
   first comes out over. A target out of reach for that length is said plainly, before any work, and
-  a result is never bigger than the original. Cancel holds until the target, the size, the sound or
-  the video changes.
+  a result is never bigger than the original. The frames a second can come down too (60 to 30, as long
+  as it was; F-204 had that until 2026-12-26), and then a video under its target already is made
+  again at its own size, for the rate alone. Cancel holds until the target, the size, the rate, the
+  sound or the video changes.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -29,7 +31,7 @@
   import type { Tool } from '../../lib/catalog.ts';
   import { codecName, formatLength, formatRate } from '../trim/trim.ts';
   import { Problem, Stale, closeVideo, opener, type Opened } from '../trim/media.ts';
-  import { HEIGHTS, TARGETS, leastBytes, mb, plan as planFor, type Height } from './vshrink.ts';
+  import { HEIGHTS, RATES, TARGETS, leastBytes, mb, plan as planFor, rateFor, thinned, type Height, type Rate } from './vshrink.ts';
   import { encoders, shrinkVideo, type Encoders, type Shrunk } from './encode.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
@@ -46,6 +48,10 @@
       auto: 'Auto',
       autoNote: 'Auto picks {h}p for {rate}.',
       higher: 'The video is {h}p already.',
+      rate: 'Frames a second',
+      asIs: 'As it is',
+      fewer: '{from} → {to} fps. It stays as long as it is.',
+      notFewer: 'This video has {fps} fps.',
       sound: 'Sound',
       mute: 'Leave out the sound',
       muteHint: 'More room for the picture.',
@@ -90,6 +96,10 @@
       auto: 'Auto',
       autoNote: 'Auto nimmt {h}p für {rate}.',
       higher: 'Das Video hat schon {h}p.',
+      rate: 'Bilder pro Sekunde',
+      asIs: 'Wie es ist',
+      fewer: '{from} → {to} fps. Es bleibt so lang, wie es ist.',
+      notFewer: 'Dieses Video hat {fps} fps.',
       sound: 'Ton',
       mute: 'Ton weglassen',
       muteHint: 'Mehr Platz fürs Bild.',
@@ -127,8 +137,9 @@
 
   type Choice = '10' | '25' | '50' | '100' | 'own';
   type Asked = 'auto' | '480' | '720' | '1080';
-  // The target, the size and the sound are kept; the video is not.
-  const o = remember('vshrink', { target: '25' as Choice, own: '', height: 'auto' as Asked, mute: false });
+  type AskedRate = 'as' | '60' | '30' | '25' | '24';
+  // The target, the size, the rate and the sound are kept; the video is not.
+  const o = remember('vshrink', { target: '25' as Choice, own: '', height: 'auto' as Asked, rate: 'as' as AskedRate, mute: false });
   const mark = $derived(shared.decimal);
   const example = $derived({ a: formatNumber(8, mark), b: formatNumber(19.5, mark, { max: 1 }) });
 
@@ -173,12 +184,17 @@
   const targetMb = $derived(o.target === 'own' ? (Number.isFinite(ownMb) && ownMb > 0 ? ownMb : NaN) : Number(o.target));
   const target = $derived(Number.isFinite(targetMb) ? mb(targetMb) : NaN);
   const targetText = $derived(Number.isFinite(target) ? formatBytes(target, mark) : '');
-  const asked = $derived<Height | 'auto'>(o.height === 'auto' ? 'auto' : (Number(o.height) as Height));
+  /** The rate it's brought down to; null where the video has no more than that, or as it is. */
+  const rate = $derived(opened ? rateFor(o.rate === 'as' ? 'as' : (Number(o.rate) as Rate), opened.fps) : null);
+  const under = $derived(!!opened && Number.isFinite(target) && opened.file.size <= target);
+  const asked = $derived<Height | 'auto' | 'same'>(o.height !== 'auto' ? (Number(o.height) as Height) : under ? 'same' : 'auto');
+  const picture = $derived(opened ? { width: opened.width, height: opened.height, bps: thinned(opened.videoBps, opened.fps, rate) } : null);
   const sound = $derived(!!opened?.audio && !o.mute && !!codecs?.audio);
 
-  const plan = $derived(opened && Number.isFinite(target) ? planFor(target, opened.duration, sound, { width: opened.width, height: opened.height, bps: opened.videoBps }, asked) : null);
-  const autoPlan = $derived(opened && Number.isFinite(target) ? planFor(target, opened.duration, sound, { width: opened.width, height: opened.height, bps: opened.videoBps }, 'auto') : null);
-  const already = $derived(!!opened && Number.isFinite(target) && opened.file.size <= target);
+  const plan = $derived(opened && picture && Number.isFinite(target) ? planFor(target, opened.duration, sound, picture, asked) : null);
+  const autoPlan = $derived(opened && picture && !under && Number.isFinite(target) ? planFor(target, opened.duration, sound, picture, 'auto') : null);
+  /** Small enough, and no fewer frames asked for: nothing to do. */
+  const already = $derived(under && !rate);
   const short = $derived(opened ? Math.min(opened.width, opened.height) : 0);
 
   // ── The video in ──────────────────────────────────────────────────────────────────────
@@ -247,7 +263,7 @@
 
   // ── Shrinking ─────────────────────────────────────────────────────────────────────────
 
-  const jobKey = $derived(`${generation}|${target}|${plan?.width}x${plan?.height}@${plan?.video}|${sound}|${codecs?.video}|${shared.names}`);
+  const jobKey = $derived(`${generation}|${target}|${plan?.width}x${plan?.height}@${plan?.video}|${rate}|${sound}|${codecs?.video}|${shared.names}`);
   /** The shrink Cancel stopped: it stays stopped until the target, the size, the sound or the video
    *  changes, or Shrink it is tapped. */
   let stoppedAt = $state<string | null>(null);
@@ -265,19 +281,22 @@
     const v = opened!;
     const p = plan!;
     const bytes = target;
+    const to = rate;
+    const suffix = under && to ? `${to}fps` : 'small';
     const names = shared.names;
     progress = { attempt: 1, pct: 0 };
     try {
-      const done = await shrinkVideo(v, p, bytes, codecs!, sound, {
+      const done = await shrinkVideo(v, p, bytes, codecs!, sound, to, {
         stale,
         progress: (x) => !stale() && progress && (progress = { ...progress, pct: Math.floor(x * 100) }),
         attempt: (n) => !stale() && (progress = { attempt: n, pct: 0 }),
       });
-      if (done.blob.size >= file.size) {
+      // Fewer frames were asked for by themselves: those are the result, whatever it weighs.
+      if (!to && done.blob.size >= file.size) {
         await done.drop();
         throw new NotSmaller();
       }
-      return { output: { blob: done.blob, name: outName(file.name, 'small', 'mp4', names) }, video: done.video, width: done.width, height: done.height, tries: done.tries, over: done.blob.size > bytes, drop: done.drop };
+      return { output: { blob: done.blob, name: outName(file.name, suffix, 'mp4', names) }, video: done.video, width: done.width, height: done.height, tries: done.tries, over: done.blob.size > bytes, drop: done.drop };
     } finally {
       if (!stale()) progress = null;
     }
@@ -406,6 +425,26 @@
         </dd>
       </div>
       <div>
+        <dt>{w('rate')}</dt>
+        <dd>
+          <Seg
+            label={w('rate')}
+            value={opened && !rate ? 'as' : o.rate}
+            options={[
+              { value: 'as' as AskedRate, label: w('asIs') },
+              ...RATES.map((n) => ({
+                value: String(n) as AskedRate,
+                label: String(n),
+                disabled: !!opened && !rateFor(n, opened.fps),
+                title: opened && !rateFor(n, opened.fps) ? w('notFewer', { fps: formatNumber(opened.fps, mark, { max: 2 }) }) : undefined,
+              })),
+            ]}
+            onchange={(v) => (o.rate = v)}
+          />
+          {#if opened && rate}<span class="note">{w('fewer', { from: formatNumber(opened.fps, mark, { max: 2 }), to: rate })}</span>{/if}
+        </dd>
+      </div>
+      <div>
         <dt>{w('sound')}</dt>
         <dd>
           {#if opened && !opened.audio}
@@ -445,7 +484,7 @@
               <div class="big">
                 <b>{formatBytes(done.output.blob.size, mark)}</b>
                 <s>{formatBytes(opened.file.size, mark)}</s>
-                <em>{percent(opened.file.size, done.output.blob.size)}</em>
+                {#if done.output.blob.size < opened.file.size}<em>{percent(opened.file.size, done.output.blob.size)}</em>{/if}
               </div>
               {#if done.over}<span class="note">{w('over', { size: formatBytes(done.output.blob.size, mark), target: targetText })}</span>{/if}
             {:else if failed}

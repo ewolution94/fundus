@@ -18,6 +18,19 @@ export const RETRY = 0.88;
 export const HEIGHTS = [480, 720, 1080] as const;
 export type Height = (typeof HEIGHTS)[number];
 
+/** The frames a second the picture can be brought down to (F-204 had them as "The length" until
+ *  2026-12-26): the clip stays as long as it is, and frames go. */
+export const RATES = [60, 30, 25, 24] as const;
+export type Rate = (typeof RATES)[number];
+
+/** The rate asked for, where the video has more than that; null leaves it as it is. Never up: that
+ *  would have to invent frames. */
+export const rateFor = (asked: Rate | 'as', fps: number): Rate | null => (asked !== 'as' && asked < fps - 0.5 ? asked : null);
+
+/** The picture's bitrate once frames go: by less than their share, since each one left lies further
+ *  from its neighbours and less of it can be told from them. */
+export const thinned = (bps: number, from: number, to: number | null) => (to ? Math.round(bps * Math.pow(to / Math.max(1, from), 0.75)) : bps);
+
 export const mb = (n: number) => Math.round(n * 1e6);
 
 export interface Budget {
@@ -71,8 +84,8 @@ export interface Plan {
   audio: number;
   width: number;
   height: number;
-  /** The height picked from the bitrate (or the one asked for). */
-  cap: Height;
+  /** The short side it's capped at: picked from the bitrate, or the one asked for. */
+  cap: number;
   /** The target is out of reach for this length. */
   tooSmall: boolean;
 }
@@ -80,12 +93,12 @@ export interface Plan {
 /**
  * Everything one shrink needs: the bitrates, and the size the picture is made (capped by the
  * bitrate unless `asked` names a height; never above the picture's own bitrate, which would only
- * spend bytes).
+ * spend bytes). 'same' keeps the size: a video under its target already, given fewer frames.
  */
-export function plan(targetBytes: number, seconds: number, sound: boolean, size: { width: number; height: number; bps: number }, asked: Height | 'auto' = 'auto'): Plan {
+export function plan(targetBytes: number, seconds: number, sound: boolean, size: { width: number; height: number; bps: number }, asked: Height | 'auto' | 'same' = 'auto'): Plan {
   const b = budget(targetBytes, seconds, sound);
   const video = size.bps > 0 ? Math.min(b.video, Math.round(size.bps)) : b.video;
-  const cap = asked === 'auto' ? heightFor(video) : asked;
+  const cap = asked === 'auto' ? heightFor(video) : asked === 'same' ? Math.min(size.width, size.height) : asked;
   const fitted = fitHeight(size.width, size.height, cap);
   return { video, audio: b.audio, ...fitted, cap, tooSmall: b.video < MIN_VIDEO_BPS };
 }

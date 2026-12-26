@@ -1,18 +1,13 @@
-// F-204 Change the frame rate in the browser, on Mediabunny and WebCodecs. Two ways, as the tool
-// offers them:
-// - Keeping the length, Mediabunny lines the frames up on the new rate's grid and the ones that
-//   fall in the same slot go; the sound is copied as it is, so it stays in sync by itself.
-// - Keeping every frame, each frame's time is multiplied here instead (`process`), so none is lost
-//   and the clip runs slower or faster; the sound is read between its own frames to match
-//   (fps.ts's stretcher), which is a tape played slower: deeper, and as long as the picture.
-// The picture is encoded again either way — frames can't be dropped or re-timed in place — in the
-// container it came in (an MP4 stays an MP4, a WebM a WebM where this browser can write one), at
-// the bitrate the plan names.
+// F-204 Slow motion in the browser, on Mediabunny and WebCodecs: each frame's time is moved
+// (slow.ts's retimer), so it shows for longer and none is invented; the sound is read between its own
+// frames to match (slow.ts's slower), which is a tape played slower: deeper, and as long as the
+// picture. Both are encoded again (frames can't be moved in place), in the container the video came
+// in: an MP4 stays an MP4, a WebM a WebM where this browser can write one.
 
 import { AudioSample, Quality, type AudioCodec, type ConversionOptions, type VideoCodec, type VideoSample } from 'mediabunny';
 import { Problem, convert, destination, firstAudioEncoder, firstVideoEncoder, reopen, type Made, type Opened, type Run } from '../trim/media.ts';
 import type { Container } from '../trim/trim.ts';
-import { SOUND_BPS, stretcher, type Plan } from './fps.ts';
+import { SOUND_BPS, retimer, slower, type Plan } from './slow.ts';
 
 /** What each container can hold, in the order tried: the video's own codec goes first. */
 const WEBM_VIDEO: VideoCodec[] = ['vp9', 'vp8', 'av1'];
@@ -28,7 +23,7 @@ export interface Target {
   container: Container;
   /** The picture's codec; null where this browser can't encode video at all. */
   video: VideoCodec | null;
-  /** The sound's, for the change that has to encode it again; null where there's none to be had. */
+  /** The sound's; null where there's none to be had. */
   audio: AudioCodec | null;
   /** A WebM this browser can't write: the result is an MP4 instead. */
   fellBack: boolean;
@@ -52,23 +47,26 @@ export async function targetFor(o: Opened): Promise<Target> {
   return { container, video, audio, fellBack };
 }
 
-export interface Reframed extends Made {
+export interface Slow extends Made {
   container: Container;
   codec: VideoCodec;
-  /** The sound had to be encoded again and this browser can't: saved without it. */
-  lostSound: boolean;
 }
 
-/** Every frame's time `stretch` times what it was: the frames stay, the clip slows down (or hurries). */
-const retime = (stretch: number, from: number) => (sample: VideoSample) => {
-  sample.setDuration((sample.duration || 1 / Math.max(1, from)) * stretch);
-  sample.setTimestamp(sample.timestamp * stretch);
-  return sample;
-};
+/** Every frame at its new time; the few a screen couldn't show go. */
+function retime(plan: Plan) {
+  const move = retimer(plan);
+  return (sample: VideoSample) => {
+    const next = move(sample.timestamp, sample.duration);
+    if (!next) return null;
+    sample.setDuration(next.length);
+    sample.setTimestamp(next.t);
+    return sample;
+  };
+}
 
 /** The sound read between its own frames, chunk by chunk, as the picture is re-timed. */
-function stretchSound(stretch: number) {
-  const s = stretcher(stretch);
+function slowSound(plan: Plan) {
+  const s = slower(plan.k, plan.span);
   return (sample: AudioSample) => {
     const channels = sample.numberOfChannels;
     const frames = sample.numberOfFrames;
@@ -86,38 +84,33 @@ function stretchSound(stretch: number) {
 }
 
 /**
- * The video at its new rate. `progress` runs 0–1 over the one pass; Stale ends it as soon as the
- * tool no longer wants the result.
+ * The video in slow motion. `progress` runs 0–1 over the one pass; Stale ends it as soon as the tool
+ * no longer wants the result. Without an audio encoder it comes out silent (the tool says so).
  */
-export async function reframe(o: Opened, target: Target, plan: Plan, mute: boolean, run: Run): Promise<Reframed> {
+export async function slowDown(o: Opened, target: Target, plan: Plan, mute: boolean, run: Run): Promise<Slow> {
   if (!target.video) throw new Problem('cantEncode');
-  const keepsLength = plan.mode === 'length';
-  const wantsSound = !mute && !!o.audio;
-  // Keeping every frame, the sound has to be stretched with the picture, so it's encoded again.
-  const lostSound = wantsSound && !keepsLength && !target.audio;
   const video: ConversionOptions['video'] = {
     codec: target.video,
     quality: new Quality({ bitrate: plan.bps }),
     forceTranscode: true,
-    ...(keepsLength ? { frameRate: plan.to } : { process: retime(plan.stretch, plan.from) }),
+    process: retime(plan),
   };
-  let audio: ConversionOptions['audio'];
-  if (!wantsSound || lostSound) audio = { discard: true };
-  else if (keepsLength) audio = undefined; // Copied as it is: in sync, and nothing lost.
-  else
-    audio = {
-      codec: target.audio!,
-      quality: new Quality({ bitrate: SOUND_BPS }),
-      forceTranscode: true,
-      // Opus is written at 48 kHz: Mediabunny resamples before the stretcher sees a frame.
-      ...(target.audio === 'opus' ? { sampleRate: 48_000 } : {}),
-      process: stretchSound(plan.stretch),
-    };
+  const audio: ConversionOptions['audio'] =
+    mute || !o.audio || !target.audio
+      ? { discard: true }
+      : {
+          codec: target.audio,
+          quality: new Quality({ bitrate: SOUND_BPS }),
+          forceTranscode: true,
+          // Opus is written at 48 kHz: Mediabunny resamples before a frame is read here.
+          ...(target.audio === 'opus' ? { sampleRate: 48_000 } : {}),
+          process: slowSound(plan),
+        };
   const dest = await destination(target.container, Math.round(plan.bytes * 1.3));
   const input = reopen(o);
   try {
     const made = await convert({ input, video, audio }, dest, run);
-    return { ...made, container: target.container, codec: target.video, lostSound };
+    return { ...made, container: target.container, codec: target.video };
   } finally {
     input.dispose();
   }

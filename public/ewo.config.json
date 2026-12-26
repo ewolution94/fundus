@@ -7,6 +7,18 @@
   },
   "notices": [
     {
+      "note": "Slow motion replaces Change the frame rate: pick 2, 4 or 8 times slower, for the whole video or just one moment, and see it at once.",
+      "title": { "en": "Slow motion, made simple", "de": "Zeitlupe, ganz einfach" },
+      "body": { "de": "„Zeitlupe“ ersetzt „Bildrate ändern“: Wähl 2-, 4- oder 8-mal langsamer, für das ganze Video oder nur einen Moment, und sieh es sofort." },
+      "href": "/slow-motion"
+    },
+    {
+      "note": "Shrink a video can lower the frames a second too, like 60 to 30, at the same length.",
+      "title": { "en": "Fewer frames in Shrink a video", "de": "Weniger Bilder pro Sekunde" },
+      "body": { "de": "„Video verkleinern“ kann jetzt auch die Bilder pro Sekunde senken, etwa von 60 auf 30. Das Video bleibt so lang wie vorher." },
+      "href": "/shrink-a-video"
+    },
+    {
       "note": "The home's wall of drawers opens without a connection too, right after your first visit.",
       "title": { "en": "The wall works offline", "de": "Die Schubladenwand geht offline" },
       "body": { "de": "Die Startseite als Schubladenwand öffnet jetzt auch ohne Verbindung, gleich nach dem ersten Besuch." },

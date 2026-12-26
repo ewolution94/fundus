@@ -1,11 +1,12 @@
 <!--
-  F-204 Change the frame rate: a video given another rate, either way without inventing a frame.
-  "The length" lines the frames up on the new rate and lets the ones in the same slot go, so the
-  clip runs as long as it did and the sound is copied untouched; "Every frame" keeps them all and
-  re-times them, so the clip becomes slow motion (or hurries) and the sound is stretched with it,
-  deeper. Going up is offered only where every frame is kept — up with the length would have to
-  invent frames (the user, 2026-12-14). Cancel holds until the mode, the rate, the sound or the
-  video changes.
+  F-204 Slow motion: one question, how slow (the user, 2026-12-26; it was "Change the frame rate",
+  with "What stays" and a row of rates, and they had to work out that keeping every frame at a lower
+  rate is slow motion). A video opens at the slowest speed that still looks smooth for the frames it
+  has, playing; 2, 4 and 8 times slower each say whether they're smooth. All of it, or one moment
+  between two edges; the sound slowed with it, or off. No frame is ever invented, and no rate asked
+  for: fewer frames at the same length is an option of F-202 Shrink a video.
+  The id stays `fps`, so pins and recents from before still open it. Cancel holds until the speed,
+  the moment, the sound or the video changes.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -13,7 +14,6 @@
   import DropWell from '../../components/kit/DropWell.svelte';
   import FileRow from '../../components/kit/FileRow.svelte';
   import Seg from '../../components/kit/Seg.svelte';
-  import Check from '../../components/kit/Check.svelte';
   import SaveButton from '../../components/kit/SaveButton.svelte';
   import NextTools from '../../components/kit/NextTools.svelte';
   import { words } from '../../lib/i18n.svelte.ts';
@@ -25,11 +25,12 @@
   import { formatNumber } from '../../lib/numbers.ts';
   import { clear } from '../../lib/leave.svelte.ts';
   import type { Output } from '../../lib/save.ts';
-  import type { Tool } from '../../lib/catalog.ts';
-  import { MIME, codecName, formatLength, formatRate } from '../trim/trim.ts';
-  import { Problem, Stale, closeVideo, opener, type Opened } from '../trim/media.ts';
-  import { CHOICES, allowed, firstAllowed, formatFps, fpsSuffix, plan as planFor, rateOf, type Choice, type Mode } from './fps.ts';
-  import { reframe, targetFor, type Reframed, type Target } from './encode.ts';
+  import { VIDEO_FILES, type Tool } from '../../lib/catalog.ts';
+  import { MIME, codecName, formatLength, spanKey, type Span } from '../trim/trim.ts';
+  import { Problem, Stale, closeVideo, opener, thumbnails, type Opened } from '../trim/media.ts';
+  import Player from './Player.svelte';
+  import { SPEEDS, firstMoment, openingSpeed, plan as planFor, slowSuffix, slowestSmooth, smooth, type Speed } from './slow.ts';
+  import { slowDown, targetFor, type Slow, type Target } from './encode.ts';
 
   let { tool, items }: { tool: Tool; items: Item[] } = $props();
 
@@ -38,46 +39,40 @@
       drop: 'Drop a video here, or choose one',
       dropHint: 'MP4, MOV (as phones record them) or WebM.',
       another: 'Another video',
-      stays: 'What stays',
-      theLength: 'The length',
-      everyFrame: 'Every frame',
-      lengthHint: 'Frames go, the clip runs as long as it did, the sound stays in sync.',
-      framesHint: 'No frame is lost, so the clip runs {times} as long: slow motion.',
-      framesHintFast: 'No frame is lost, so the clip runs in {times} of the time.',
-      rate: 'Frames a second',
-      half: 'Half',
-      double: 'Double',
-      already: 'The video has {fps} fps already.',
-      wouldInvent: 'Up would have to invent frames: keep every frame instead.',
-      tooFast: 'Past 240 fps nothing plays it back as filmed.',
-      nothingUnder: 'At {fps} fps there’s nothing to go down to. Keep every frame instead.',
-      becomes: '{from} → {to} fps',
+      how: 'How slow',
+      slower: 'slower',
+      smooth: 'smooth',
+      stutters: 'stutters',
+      opens: 'Your video opens at the slowest speed that still looks smooth.',
+      slowest: 'With {fps} fps, {k}× is the slowest that still looks smooth.',
+      alsoSmooth: 'With {fps} fps this is smooth. {k}× would be too.',
+      tooSlow: 'With {fps} fps this stutters a little. {k}× is smooth.',
+      tooFew: 'This video has {fps} fps, too few pictures for smooth slow motion. Your phone’s Slo-mo films more.',
+      part: 'Slow down',
+      all: 'The whole video',
+      one: 'Just one moment',
+      oneHint: 'Drag the edges under the picture around the moment. The rest runs at normal speed.',
       sound: 'Sound',
-      mute: 'Leave out the sound',
-      muteHint: 'The picture alone.',
+      slowed: 'Slowed down too',
+      off: 'Off',
+      deeper: 'It gets deeper as it gets slower.',
       noSound: 'This video has no sound.',
-      deeper: 'The sound is slowed with the picture: as long, and deeper.',
-      higher: 'The sound hurries with the picture: shorter, and higher.',
       length: 'Length',
-      frames: 'Frames',
       result: 'Result',
       about: 'about {size}',
       reading: 'Reading {name}…',
-      working: 'Changing the rate… {pct} %',
+      working: 'Slowing down… {pct} %',
       cancel: 'Cancel',
       stopped: 'Stopped.',
-      restart: 'Change it',
-      show: 'Show',
-      original: 'Original',
-      changed: 'New rate',
+      restart: 'Slow it down',
       notVideo: '{name} isn’t a video.',
       unreadable: 'This browser can’t open {name}.',
       noVideo: '{name} has no picture: Convert audio takes its sound.',
-      cantDecode: 'This browser can’t decode {codec} video, so it can’t change {name}.',
-      cantEncode: 'This browser can’t encode video, so it can’t change anything.',
+      cantDecode: 'This browser can’t decode {codec} video, so it can’t slow down {name}.',
+      cantEncode: 'This browser can’t encode video, so it can’t save slow motion.',
       fallback: 'This browser can’t write {want}: it saves an MP4 with {codec}.',
-      noAudioEncoder: 'This browser can’t encode sound, and keeping every frame needs it encoded again: the video is saved without it.',
-      failed: 'Couldn’t change {name}.',
+      noAudioEncoder: 'This browser can’t encode sound: the video is saved without it.',
+      failed: 'Couldn’t slow down {name}.',
       tooBig: 'This video is too much for this browser’s memory, and this window can’t write to the device (a private window can’t).',
       noSpace: 'This device’s storage is full: there’s no room for the result. Make room, and try again.',
     },
@@ -85,65 +80,59 @@
       drop: 'Video hier ablegen oder auswählen',
       dropHint: 'MP4, MOV (wie Handys filmen) oder WebM.',
       another: 'Anderes Video',
-      stays: 'Was bleibt',
-      theLength: 'Die Länge',
-      everyFrame: 'Jedes Bild',
-      lengthHint: 'Bilder fallen weg, das Video bleibt so lang wie vorher, der Ton bleibt synchron.',
-      framesHint: 'Kein Bild geht verloren, also läuft es {times} so lang: Zeitlupe.',
-      framesHintFast: 'Kein Bild geht verloren, also läuft es in {times} der Zeit.',
-      rate: 'Bilder pro Sekunde',
-      half: 'Halb',
-      double: 'Doppelt',
-      already: 'Das Video hat schon {fps} fps.',
-      wouldInvent: 'Nach oben müsste es Bilder erfinden: behalt lieber jedes Bild.',
-      tooFast: 'Über 240 fps spielt es keiner so ab, wie es gefilmt wurde.',
-      nothingUnder: 'Bei {fps} fps geht es nicht tiefer. Behalt lieber jedes Bild.',
-      becomes: '{from} → {to} fps',
+      how: 'Wie langsam',
+      slower: 'langsamer',
+      smooth: 'flüssig',
+      stutters: 'ruckelt',
+      opens: 'Dein Video öffnet im langsamsten Tempo, das noch flüssig aussieht.',
+      slowest: 'Mit {fps} fps ist {k}× das Langsamste, das noch flüssig aussieht.',
+      alsoSmooth: 'Mit {fps} fps ist das flüssig. {k}× wäre es auch.',
+      tooSlow: 'Mit {fps} fps ruckelt das etwas. {k}× ist flüssig.',
+      tooFew: 'Dieses Video hat {fps} fps, zu wenige Bilder für eine flüssige Zeitlupe. Die Zeitlupe deiner Handykamera nimmt mehr auf.',
+      part: 'Verlangsamen',
+      all: 'Das ganze Video',
+      one: 'Nur ein Moment',
+      oneHint: 'Zieh die Ränder unter dem Bild um den Moment. Der Rest läuft in normalem Tempo.',
       sound: 'Ton',
-      mute: 'Ton weglassen',
-      muteHint: 'Nur das Bild.',
+      slowed: 'Wird mit langsamer',
+      off: 'Aus',
+      deeper: 'Je langsamer, desto tiefer klingt er.',
       noSound: 'Dieses Video hat keinen Ton.',
-      deeper: 'Der Ton wird mit dem Bild langsamer: genauso lang, und tiefer.',
-      higher: 'Der Ton eilt mit dem Bild: kürzer, und höher.',
       length: 'Länge',
-      frames: 'Bilder',
       result: 'Ergebnis',
       about: 'etwa {size}',
       reading: '{name} wird gelesen…',
-      working: 'Bildrate wird geändert… {pct} %',
+      working: 'Wird verlangsamt… {pct} %',
       cancel: 'Abbrechen',
       stopped: 'Abgebrochen.',
-      restart: 'Ändern',
-      show: 'Zeigen',
-      original: 'Original',
-      changed: 'Neue Bildrate',
+      restart: 'Verlangsamen',
       notVideo: '{name} ist kein Video.',
       unreadable: 'Dieser Browser kann {name} nicht öffnen.',
       noVideo: '{name} hat kein Bild: Audio umwandeln nimmt seinen Ton.',
-      cantDecode: 'Dieser Browser kann {codec}-Video nicht dekodieren, also {name} nicht ändern.',
-      cantEncode: 'Dieser Browser kann kein Video kodieren, also nichts ändern.',
+      cantDecode: 'Dieser Browser kann {codec}-Video nicht dekodieren, also {name} nicht verlangsamen.',
+      cantEncode: 'Dieser Browser kann kein Video kodieren, also keine Zeitlupe speichern.',
       fallback: 'Dieser Browser kann kein {want} schreiben: er speichert ein MP4 mit {codec}.',
-      noAudioEncoder: 'Dieser Browser kann keinen Ton kodieren, und für jedes Bild muss er neu kodiert werden: das Video wird ohne Ton gespeichert.',
-      failed: '{name} ließ sich nicht ändern.',
+      noAudioEncoder: 'Dieser Browser kann keinen Ton kodieren: das Video wird ohne Ton gespeichert.',
+      failed: '{name} ließ sich nicht verlangsamen.',
       tooBig: 'Dieses Video ist zu viel für den Arbeitsspeicher dieses Browsers, und dieses Fenster darf nichts aufs Gerät schreiben (ein privates darf es nicht).',
       noSpace: 'Der Speicherplatz dieses Geräts ist voll: kein Platz für das Ergebnis. Schaff Platz und versuch es noch einmal.',
     },
   });
 
-  // The mode, the rate wished for and the sound are kept; the video is not.
-  const o = remember('fps', { mode: 'length' as Mode, rate: '30' as Choice, mute: false });
+  // Only the sound is kept: the speed follows from each video, the moment lies in it.
+  const o = remember('fps', { mute: false });
   const mark = $derived(shared.decimal);
 
-  /** What the change made. */
+  /** What was made. */
   interface Made {
     output: Output;
     codec: string;
-    lostSound: boolean;
-    drop: Reframed['drop'];
+    drop: Slow['drop'];
   }
 
   let opened = $state.raw<Opened | null>(null);
   let url = $state<string | null>(null);
+  let thumbs = $state.raw<HTMLCanvasElement[]>([]);
   /** The video being read, by name. */
   let reading = $state<string | null>(null);
   let errors = $state<string[]>([]);
@@ -156,34 +145,41 @@
     if (!errors.includes(text)) errors = [...errors, text];
   }
 
-  // ── The rate ──────────────────────────────────────────────────────────────────────────
+  // ── How slow, and which part ──────────────────────────────────────────────────────────
 
-  const fps = $derived(opened?.fps ?? 30);
-  /** The button in force: the one wished for, or the nearest this video can have in this mode. */
-  const choice = $derived(opened ? firstAllowed(fps, o.mode, o.rate) : o.rate);
-  const to = $derived(choice ? rateOf(choice, fps) : NaN);
-  const sound = $derived(!!opened?.audio && !o.mute);
-  const plan = $derived(opened && choice ? planFor({ fps, duration: opened.duration, bps: opened.videoBps, sound }, o.mode, to) : null);
-  /** How much longer it runs, for the words: "twice", "1.5 ×", "half". */
-  const times = $derived.by(() => {
-    if (!plan || plan.stretch === 1) return '';
-    const k = plan.stretch > 1 ? plan.stretch : 1 / plan.stretch;
-    const n = formatNumber(k, mark, { max: 2 });
-    return plan.stretch > 1 ? `${n} ×` : `1 / ${n}`;
+  /** The speed tapped; null while the video's own is in force. */
+  let asked = $state<Speed | null>(null);
+  const fps = $derived(opened?.fps ?? 0);
+  const speed = $derived<Speed | null>(asked ?? (opened ? openingSpeed(fps) : null));
+  const says = $derived.by(() => {
+    if (!opened || !speed) return w('opens');
+    const n = formatNumber(fps, mark, { max: fps < 24 ? 1 : 0 });
+    const best = slowestSmooth(fps);
+    if (!best) return w('tooFew', { fps: n });
+    if (speed === best) return w('slowest', { fps: n, k: best });
+    return w(smooth(fps, speed) ? 'alsoSmooth' : 'tooSlow', { fps: n, k: best });
   });
-  const options = $derived(
-    CHOICES.map((c) => {
-      const rate = rateOf(c, fps);
-      const can = !opened || allowed(c, fps, o.mode);
-      const label = c === 'half' ? w('half') : c === 'double' ? w('double') : String(rate);
-      return {
-        value: c,
-        label: c === 'half' || c === 'double' ? `${label} (${formatFps(rate, mark)})` : label,
-        disabled: !can,
-        title: !can && opened ? (Math.abs(rate - fps) < 0.01 ? w('already', { fps: formatFps(fps, mark) }) : rate > fps ? w('wouldInvent') : w('tooFast')) : undefined,
-      };
-    }),
-  );
+
+  let part = $state<'all' | 'one'>('all');
+  /** The moment while an edge is dragged, and once the drag ends: the result is made for that. */
+  let span = $state.raw<Span>({ start: 0, end: 0 });
+  let kept = $state.raw<Span>({ start: 0, end: 0 });
+
+  const sound = $derived(!!opened?.audio && !o.mute);
+  const source = $derived(opened ? { fps, duration: opened.duration, bps: opened.videoBps, sound: sound && !!target?.audio } : null);
+  const plan = $derived(source && speed ? planFor(source, speed, part === 'one' ? kept : null) : null);
+  /** As long as it'll be, following a drag. */
+  const length = $derived(source && speed ? planFor(source, speed, part === 'one' ? span : null).duration : 0);
+
+  let speeds = $state<HTMLDivElement>();
+  function speedKey(e: KeyboardEvent) {
+    const by = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!by) return;
+    e.preventDefault();
+    const at = speed ? SPEEDS.indexOf(speed) : by > 0 ? -1 : 0;
+    asked = SPEEDS[(at + by + SPEEDS.length) % SPEEDS.length];
+    queueMicrotask(() => speeds?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus());
+  }
 
   // ── The video in ──────────────────────────────────────────────────────────────────────
 
@@ -211,17 +207,22 @@
     try {
       const next = await videos.open(file);
       if (!next) return;
+      // A speed tapped before the first video is meant for it; the next one picks its own again.
+      if (opened) asked = null;
       release();
       opened = next;
       url = URL.createObjectURL(file);
+      part = 'all';
+      span = kept = firstMoment(next.duration, 1 / Math.max(1, next.fps));
       stoppedAt = null;
-      view = 'original';
       generation++;
       reading = null;
-      target = null;
       const mine = generation;
       void targetFor(next).then((t) => {
         if (mine === generation) target = t;
+      });
+      void thumbnails(next, 24, 120, () => opened !== next).then((got) => {
+        if (opened === next) thumbs = got;
       });
     } catch (error) {
       note(problemText(file, error));
@@ -235,18 +236,22 @@
   }
 
   function release() {
-    if (url) URL.revokeObjectURL(url);
+    // A moment later: Safari's engine is still reading for the preview as it goes, and would log it.
+    const old = url;
+    if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
     url = null;
     if (opened) jobs.forget(opened.file);
     closeVideo(opened);
     opened = null;
     target = null;
+    thumbs = [];
     working = false;
   }
 
   function remove() {
     stopReading();
     release();
+    asked = null;
     errors = [];
     // Nothing left to lose.
     clear();
@@ -254,11 +259,10 @@
 
   $effect(() => () => untrack(release));
 
-  // ── The change ────────────────────────────────────────────────────────────────────────
+  // ── Slowing it down ───────────────────────────────────────────────────────────────────
 
-  const jobKey = $derived(`${generation}|${o.mode}|${to}|${sound}|${target?.video}|${target?.container}|${shared.names}`);
-  /** The change Cancel stopped: it stays stopped until the mode, the rate, the sound or the video
-   *  changes, or Change it is tapped. */
+  const jobKey = $derived(`${generation}|${speed}|${part === 'one' ? spanKey(kept) : 'all'}|${sound}|${target?.video}|${target?.container}|${shared.names}`);
+  /** What Cancel stopped: it stays stopped until something changes, or Slow it down is tapped. */
   let stoppedAt = $state<string | null>(null);
   const stopped = $derived(stoppedAt === jobKey);
   const ready = $derived(!!opened && !!plan && !!target?.video && !stopped);
@@ -278,17 +282,12 @@
     working = true;
     pct = 0;
     try {
-      const done = await reframe(v, t, p, o.mute, {
+      const done = await slowDown(v, t, p, o.mute, {
         stale,
         progress: (x) => !stale() && (pct = Math.floor(x * 100)),
       });
       const ext = done.container === 'webm' ? 'webm' : 'mp4';
-      return {
-        output: { blob: done.blob, name: outName(file.name, fpsSuffix(p.to), ext, names) },
-        codec: done.codec,
-        lostSound: done.lostSound,
-        drop: done.drop,
-      };
+      return { output: { blob: done.blob, name: outName(file.name, slowSuffix(p.k), ext, names) }, codec: done.codec, drop: done.drop };
     } finally {
       if (!stale()) working = false;
     }
@@ -305,20 +304,6 @@
   const outputs = $derived(done ? [done.output] : null);
   const nextItems = $derived(done && target ? [{ file: new File([done.output.blob], done.output.name, { type: MIME[target.container] }) }] : null);
 
-  // ── The preview: the original, or what it became ─────────────────────────────────────
-
-  let view = $state<'original' | 'changed'>('original');
-  let madeUrl = $state<string | null>(null);
-  $effect(() => {
-    const blob = done?.output.blob;
-    const next = blob ? URL.createObjectURL(blob) : null;
-    madeUrl = next;
-    if (!next) view = 'original';
-    return () => {
-      if (next) URL.revokeObjectURL(next);
-    };
-  });
-
   // The inbox (a video dropped on the home, or a result from another tool) goes straight in, once.
   const given = untrack(() => filesOf(items));
   if (given.length) void add(given);
@@ -328,33 +313,26 @@
   <div class="stack">
     {#if opened && url}
       <figure class="plate">
-        <div class="frame">
-          <!-- svelte-ignore a11y_media_has_caption -->
-          <video src={view === 'changed' && madeUrl ? madeUrl : url} controls playsinline preload="metadata"></video>
-        </div>
-        <figcaption>
-          <code>{formatFps(opened.fps, mark)} fps</code>
-          <span>{opened.width} × {opened.height}</span>
-          <span>{formatLength(opened.duration, mark)}</span>
-          <span>{opened.format} · {codecName(opened.codec)}{opened.audio ? ` · ${codecName(opened.audioCodec)}` : ''}</span>
-          {#if opened.videoBps}<span>{formatRate(opened.videoBps, mark)}</span>{/if}
-        </figcaption>
+        {#key generation}
+          <Player
+            src={url}
+            duration={opened.duration}
+            fps={opened.fps}
+            width={opened.width}
+            height={opened.height}
+            {thumbs}
+            speed={speed ?? 2}
+            span={part === 'one' ? span : null}
+            {sound}
+            onspan={(next, done) => {
+              span = next;
+              if (done) kept = next;
+            }}
+          />
+        {/key}
       </figure>
-      {#if madeUrl}
-        <Seg
-          label={w('show')}
-          value={view}
-          options={[
-            { value: 'original', label: w('original') },
-            { value: 'changed', label: w('changed') },
-          ]}
-          onchange={(v) => (view = v)}
-        />
-      {/if}
-      <FileRow name={opened.file.name} meta={formatBytes(opened.file.size, mark)} icon={Film} onremove={remove} />
-      <DropWell accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" compact title={w('another')} onfiles={add} />
     {:else}
-      <DropWell accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" title={w('drop')} hint={w('dropHint')} onfiles={add} />
+      <DropWell accept={VIDEO_FILES} title={w('drop')} hint={w('dropHint')} onfiles={add} />
     {/if}
     {#if reading}
       <p class="note reading" aria-live="polite">
@@ -365,74 +343,63 @@
     {#each errors as err (err)}<p class="note bad" role="alert">{err}</p>{/each}
   </div>
 
-  <div class="stack">
+  <div class="stack asks">
     <dl class="spec">
-      <div>
-        <dt>{w('stays')}</dt>
+      <div class="wide">
+        <dt>{w('how')}</dt>
         <dd>
-          <Seg
-            label={w('stays')}
-            large
-            value={o.mode}
-            options={[
-              { value: 'length' as Mode, label: w('theLength') },
-              { value: 'frames' as Mode, label: w('everyFrame') },
-            ]}
-            onchange={(v) => (o.mode = v)}
-          />
-          <span class="note">
-            {#if o.mode === 'length'}{w('lengthHint')}{:else if plan && plan.stretch > 1}{w('framesHint', { times })}{:else if plan}{w('framesHintFast', { times })}{:else}{w('lengthHint')}{/if}
-          </span>
+          <div class="speeds" role="radiogroup" aria-label={w('how')} tabindex="-1" bind:this={speeds} onkeydown={speedKey}>
+            {#each SPEEDS as k, i (k)}
+              <button type="button" role="radio" aria-checked={speed === k} tabindex={speed === k || (!speed && i === 0) ? 0 : -1} onclick={() => (asked = k)}>
+                <b>{k}×</b>
+                <span>{w('slower')}</span>
+                {#if opened}<i>{w(smooth(fps, k) ? 'smooth' : 'stutters')}</i>{/if}
+              </button>
+            {/each}
+          </div>
+          <span class="note" aria-live="polite">{says}</span>
         </dd>
       </div>
-      <div>
-        <dt>{w('rate')}</dt>
-        <dd>
-          {#if opened && !choice}
-            <span class="note">{w('nothingUnder', { fps: formatFps(fps, mark) })}</span>
-          {:else}
-            <Seg label={w('rate')} value={choice ?? o.rate} {options} onchange={(v) => (o.rate = v)} />
-            {#if opened && plan}<span class="note">{w('becomes', { from: formatFps(plan.from, mark), to: formatFps(plan.to, mark) })}</span>{/if}
-          {/if}
-        </dd>
-      </div>
+      {#if opened}
+        <div class="wide">
+          <dt>{w('part')}</dt>
+          <dd>
+            <Seg
+              label={w('part')}
+              value={part}
+              options={[
+                { value: 'all' as const, label: w('all') },
+                { value: 'one' as const, label: w('one') },
+              ]}
+              onchange={(v) => (part = v)}
+            />
+            {#if part === 'one'}<span class="note">{w('oneHint')}</span>{/if}
+          </dd>
+        </div>
+      {/if}
       <div>
         <dt>{w('sound')}</dt>
         <dd>
           {#if opened && !opened.audio}
             <span class="note">{w('noSound')}</span>
           {:else}
-            <Check checked={o.mute} label={w('mute')} hint={w('muteHint')} onchange={(v) => (o.mute = v)} />
-            {#if sound && o.mode === 'frames' && plan}
-              {#if target && !target.audio}
-                <span class="note">{w('noAudioEncoder')}</span>
-              {:else}
-                <span class="note">{w(plan.stretch > 1 ? 'deeper' : 'higher')}</span>
-              {/if}
-            {/if}
+            <Seg
+              label={w('sound')}
+              value={o.mute ? 'off' : 'slow'}
+              options={[
+                { value: 'slow', label: w('slowed') },
+                { value: 'off', label: w('off') },
+              ]}
+              onchange={(v) => (o.mute = v === 'off')}
+            />
+            {#if sound}<span class="note">{w(target && !target.audio ? 'noAudioEncoder' : 'deeper')}</span>{/if}
           {/if}
         </dd>
       </div>
       {#if opened && plan}
         <div>
           <dt>{w('length')}</dt>
-          <dd class="fact">
-            {#if plan.stretch === 1}
-              <span>{formatLength(plan.duration, mark)}</span>
-            {:else}
-              <div class="big"><b>{formatLength(plan.duration, mark)}</b><s>{formatLength(opened.duration, mark)}</s></div>
-            {/if}
-          </dd>
-        </div>
-        <div>
-          <dt>{w('frames')}</dt>
-          <dd class="fact">
-            {#if plan.frames === plan.fromFrames}
-              <span>{formatNumber(plan.frames, mark)}</span>
-            {:else}
-              <div class="big"><b>{formatNumber(plan.frames, mark)}</b><s>{formatNumber(plan.fromFrames, mark)}</s></div>
-            {/if}
-          </dd>
+          <dd><div class="big"><b>{formatLength(length, mark)}</b><s>{formatLength(opened.duration, mark)}</s></div></dd>
         </div>
         <div>
           <dt>{w('result')}</dt>
@@ -440,10 +407,7 @@
             {#if target && !target.video}
               <span class="note bad" role="alert">{w('cantEncode')}</span>
             {:else if done}
-              <div class="big">
-                <b>{formatBytes(done.output.blob.size, mark)}</b>
-                <s>{formatBytes(opened.file.size, mark)}</s>
-              </div>
+              <div class="big"><b>{formatBytes(done.output.blob.size, mark)}</b></div>
               {#if target?.fellBack}<span class="note">{w('fallback', { want: opened.format, codec: codecName(done.codec) })}</span>{/if}
             {:else if failed}
               <span class="note bad" role="alert">{failed}</span>
@@ -463,22 +427,94 @@
 
     {#if opened}
       <SaveButton {outputs} busy={jobs.busy} tool={tool.id} />
-      <NextTools items={nextItems} from={tool.id} prefer={['vshrink', 'trim', 'gif']} />
+      <NextTools items={nextItems} from={tool.id} prefer={['trim', 'vshrink', 'gif']} />
     {/if}
   </div>
+
+  {#if opened}
+    <div class="stack">
+      <FileRow name={opened.file.name} meta={formatBytes(opened.file.size, mark)} icon={Film} onremove={remove} />
+      <DropWell accept={VIDEO_FILES} compact title={w('another')} onfiles={add} />
+    </div>
+  {/if}
 </div>
 
 <style>
-  video {
-    display: block;
-    max-width: 100%;
-    max-height: min(56vh, 520px);
-    width: auto;
-    height: auto;
+  /* The one question: three plates, the chosen one in the highlighter's yellow. */
+  .speeds {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+    outline: none;
   }
 
-  .fact {
-    font-variant-numeric: tabular-nums;
+  .speeds button {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    padding: 9px 2px;
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    background: var(--card);
+  }
+
+  .speeds b {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .speeds span {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .speeds i {
+    font-size: 13px;
+    font-style: normal;
+    line-height: 1.3;
+    color: var(--ink-2);
+  }
+
+  .speeds [aria-checked='true'] {
+    background: var(--mark);
+  }
+
+  .speeds [aria-checked='true'],
+  .speeds [aria-checked='true'] i {
+    color: var(--mark-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .speeds button[aria-checked='false']:hover {
+      background: var(--sunk);
+    }
+  }
+
+  /* On a phone the questions take the row's whole width, their labels above, and come right under the
+     picture; the file, and the well for another, after them. */
+  @media (max-width: 759px) {
+    .spec > .wide {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+  }
+
+  /* On a computer the file stands under the picture again, beside the questions. */
+  @media (min-width: 760px) {
+    .cols {
+      grid-template-rows: auto 1fr;
+      row-gap: 12px;
+    }
+
+    .asks {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
   }
 
   /* The line while a video is read, with its Cancel beside it. */

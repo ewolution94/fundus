@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { budget, heightFor, fitHeight, leastBytes, plan, smaller, mb, SOUND_BPS, MIN_VIDEO_BPS, TARGETS } from '../../src/tools/vshrink/vshrink.ts';
+import { RATES, budget, heightFor, fitHeight, leastBytes, plan, rateFor, smaller, thinned, mb, SOUND_BPS, MIN_VIDEO_BPS, TARGETS } from '../../src/tools/vshrink/vshrink.ts';
 
 test('the targets offered, in decimal MB', () => {
   assert.deepEqual([...TARGETS], [10, 25, 50, 100]);
@@ -66,4 +66,21 @@ test('a smaller frame for a second try: both sides by how far over, and a little
   // Never bigger, never nothing.
   assert.deepEqual(smaller(640, 360, 2), { width: 588, height: 332 });
   assert.deepEqual(smaller(16, 16, 0.001), { width: 2, height: 2 });
+});
+
+test('fewer frames a second: only below what the video has, and a bitrate to match', () => {
+  assert.deepEqual([...RATES], [60, 30, 25, 24]);
+  assert.equal(rateFor(30, 60), 30);
+  assert.equal(rateFor(60, 60), null, 'what it has already');
+  assert.equal(rateFor(30, 29.97), null, '29.97 is 30');
+  assert.equal(rateFor(60, 59.94), null);
+  assert.equal(rateFor(60, 30), null, 'up would have to invent frames');
+  assert.equal(rateFor('as', 60), null);
+  assert.equal(thinned(8e6, 60, null), 8e6);
+  const half = thinned(8e6, 60, 30);
+  assert.ok(half > 4e6 && half < 8e6, `${half}`);
+  // Under the target already, only the frames go: the size stays, whatever Auto would pick.
+  const small = { width: 1920, height: 1080, bps: 900_000 };
+  assert.equal(plan(mb(25), 10, true, small).height, 480);
+  assert.equal(plan(mb(25), 10, true, small, 'same').height, 1080);
 });

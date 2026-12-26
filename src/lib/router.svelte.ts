@@ -7,6 +7,10 @@
 import { toolByPath } from '../../shared/catalog.mjs';
 import { leave, mayLeave, standGuard } from './leave.svelte.ts';
 
+// An address a tool had before opens the tool under the one it has now.
+const tool = toolByPath(location.pathname);
+if (tool?.was?.includes(location.pathname.replace(/^\/+|\/+$/g, ''))) history.replaceState(history.state, '', `/${tool.path}${location.search}${location.hash}`);
+
 export const route = $state({ path: location.pathname });
 
 /** What each history entry keeps: the address it was opened from, the scroll it was left at, and

@@ -30,6 +30,7 @@ export const CHIPS = /** @type {const} */ ([
  * @property {Chip} chip
  * @property {number} no       the article number, F-<no>
  * @property {string} path     its address, /<path>
+ * @property {string[]} [was] addresses it had before: they still open it, and the page puts the new one in
  * @property {Words} name
  * @property {Words} desc      one line, for the list and the link preview
  * @property {Words} takes     what goes in, as the list's "takes → gives" shows it
@@ -190,7 +191,7 @@ export const TOOLS = [
     desc: { en: 'To a size you name, like under 25 MB for an e-mail.', de: 'Auf eine Größe, die du nennst, etwa unter 25 MB für eine E-Mail.' },
     takes: { en: 'MP4 · MOV · WebM', de: 'MP4 · MOV · WebM' },
     gives: { en: 'MP4', de: 'MP4' },
-    words: ['video', 'verkleinern', 'shrink', 'komprimieren', 'compress', 'kleiner', 'smaller', 'mb', 'e-mail', 'mail', 'whatsapp', 'upload', '720p', '1080p', 'auflösung', 'resolution', 'bitrate', 'mp4', 'mov'],
+    words: ['bildrate', 'frame rate', 'framerate', 'fps', 'bilder pro sekunde', 'frames per second', '60 fps', '30 fps', '24 fps', 'hz', 'video', 'verkleinern', 'shrink', 'komprimieren', 'compress', 'kleiner', 'smaller', 'mb', 'e-mail', 'mail', 'whatsapp', 'upload', '720p', '1080p', 'auflösung', 'resolution', 'bitrate', 'mp4', 'mov'],
     accepts: ['video/*'],
     shared: ['names'],
   },
@@ -205,12 +206,12 @@ export const TOOLS = [
     shared: ['names'],
   },
   {
-    id: 'fps', chip: 'video', no: 204, path: 'change-the-frame-rate',
-    name: { en: 'Change the frame rate', de: 'Bildrate ändern' },
-    desc: { en: '60 fps down to 30 or 24, as long as it was — or every frame kept, as slow motion.', de: '60 fps auf 30 oder 24, so lang wie vorher — oder jedes Bild behalten, als Zeitlupe.' },
+    id: 'fps', chip: 'video', no: 204, path: 'slow-motion', was: ['change-the-frame-rate'],
+    name: { en: 'Slow motion', de: 'Zeitlupe' },
+    desc: { en: 'A video 2, 4 or 8 times slower: all of it, or just one moment.', de: 'Ein Video 2-, 4- oder 8-mal langsamer: ganz oder nur ein Moment.' },
     takes: { en: 'MP4 · MOV · WebM', de: 'MP4 · MOV · WebM' },
     gives: { en: 'MP4 · WebM', de: 'MP4 · WebM' },
-    words: ['bildrate', 'frame rate', 'framerate', 'fps', 'hz', 'bilder pro sekunde', 'frames per second', '60 fps', '30 fps', '24 fps', 'zeitlupe', 'slow motion', 'slowmo', 'zeitraffer', 'timelapse', 'langsamer', 'slower', 'schneller', 'faster', 'ruckelt', 'kino', 'cinematic', 'mp4', 'mov'],
+    words: ['zeitlupe', 'slow motion', 'slowmo', 'slo-mo', 'slomo', 'langsamer', 'verlangsamen', 'slower', 'slow down', 'halbes tempo', 'half speed', 'geschwindigkeit', 'speed', '120 fps', '240 fps', 'superzeitlupe', 'mp4', 'mov'],
     accepts: ['video/*'],
     shared: ['names'],
   },
@@ -891,7 +892,7 @@ export const toolById = (/** @type {string} */ id) => TOOLS.find((t) => t.id ===
 /** The tool at an address like `/shrink-a-photo` (with or without the slash or a trailing one). */
 export const toolByPath = (/** @type {string} */ pathname) => {
   const p = pathname.replace(/^\/+|\/+$/g, '');
-  return TOOLS.find((t) => t.path === p);
+  return TOOLS.find((t) => t.path === p) ?? TOOLS.find((t) => t.was?.includes(p));
 };
 
 /** What a picker for sound, or for videos, lists. The iPhone's Files picker needs the endings: with

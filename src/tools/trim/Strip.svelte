@@ -12,6 +12,9 @@
   `onedge` follows every move of an edge, `oncommit` comes once that move ends (the result is made
   for it); `onseek` follows the playhead, with `done` once a drag ends (the preview then shows the
   very frame). Wave.svelte (F-301) is the same control for a waveform.
+
+  F-204 Slow motion uses it too: with `edges` off there's only the playhead (the whole video runs
+  slower), and `names` calls the edges what they are there.
 -->
 <script lang="ts">
   import { words } from '../../lib/i18n.svelte.ts';
@@ -31,12 +34,16 @@
     frame: number;
     /** The longest part kept. */
     max?: number;
+    /** The two edges; without them only the playhead moves. */
+    edges?: boolean;
+    /** What the edges are called, where they don't cut. */
+    names?: { start: string; end: string };
     onedge: (span: Span, edge: Edge) => void;
     oncommit: () => void;
     onseek: (t: number, done: boolean) => void;
   }
 
-  let { thumbs, duration, span, head, frame, max = Infinity, onedge, oncommit, onseek }: Props = $props();
+  let { thumbs, duration, span, head, frame, max = Infinity, edges = true, names, onedge, oncommit, onseek }: Props = $props();
 
   const w = words({
     en: {
@@ -44,12 +51,14 @@
       end: 'End of the part kept',
       head: 'Playhead',
       keys: 'Tap or drag the strip to move the playhead, drag an edge to move it. With the focus on an edge or the playhead, the arrow keys move it a frame, with Shift a second.',
+      headKeys: 'Tap or drag the strip to move the playhead. With the focus on it, the arrow keys move it a frame, with Shift a second.',
     },
     de: {
       start: 'Anfang des Ausschnitts',
       end: 'Ende des Ausschnitts',
       head: 'Abspielposition',
       keys: 'Tipp oder zieh auf dem Streifen, um die Abspielposition zu setzen, zieh einen Rand, um ihn zu verschieben. Mit dem Fokus auf einem Rand oder der Abspielposition bewegen ihn die Pfeiltasten um ein Bild, mit Umschalt um eine Sekunde.',
+      headKeys: 'Tipp oder zieh auf dem Streifen, um die Abspielposition zu setzen. Mit dem Fokus darauf bewegen die Pfeiltasten sie um ein Bild, mit Umschalt um eine Sekunde.',
     },
   });
 
@@ -292,7 +301,7 @@
 
   const pct = (t: number) => `${(Math.min(duration, Math.max(0, t)) / Math.max(0.001, duration)) * 100}%`;
   const mark = $derived(shared.decimal);
-  const cut = $derived(isTrimmed(span, duration));
+  const cut = $derived(edges && isTrimmed(span, duration));
 </script>
 
 <div class="strip">
@@ -307,14 +316,14 @@
       {/if}
       <span class="kept" class:cut style:left={pct(span.start)} style:width={pct(span.end - span.start)}></span>
     </div>
-    <span id={uid} class="sr">{w('keys')}</span>
-    {#each EDGES as edge (edge)}
+    <span id={uid} class="sr">{w(edges ? 'keys' : 'headKeys')}</span>
+    {#each edges ? EDGES : [] as edge (edge)}
       {@const value = edge === 'start' ? span.start : span.end}
       <div
         class="edge {edge}"
         role="slider"
         tabindex="0"
-        aria-label={w(edge)}
+        aria-label={names?.[edge] ?? w(edge)}
         aria-describedby={uid}
         aria-valuemin={0}
         aria-valuemax={Math.round(duration * 100) / 100}

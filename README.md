@@ -39,7 +39,7 @@ leaves it. Live at [fundus.ewolution.cloud](https://fundus.ewolution.cloud).
 | No. | Tool | Shelf |
 |---|---|---|
 | F-101–113 | Convert photos, Shrink a photo, Resize & crop, Remove location, Blur parts, Photos to PDF, Make icons, Meme maker, Screenshot frame, Carousel slicer, Remove background, Text from a photo, Upscale a photo | Photo |
-| F-201–204 | Trim a video, Shrink a video, Video to GIF, Change the frame rate | Video |
+| F-201–204 | Trim a video, Shrink a video, Video to GIF, Slow motion | Video |
 | F-301–309 | Convert audio, Hearing test, MIDI tracks, Loudness, Tuner & metronome, Noise, Tap tempo, Trim a song, Song to video | Audio |
 | F-401–407 | Arrange a PDF, Sign a PDF, PDF to photos, Redact a PDF, Stamp a PDF, Booklet, Shrink a PDF | PDF |
 | F-501–511 | Count words, Clean up text, Compare texts, Fix umlauts, CSV & Excel, Fancy text, Invisible characters, Teleprompter, Emoji picker, Clean before a chatbot, Markdown | Text |

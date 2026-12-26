@@ -40,6 +40,11 @@ test('finds a tool by number, name, synonym in either language, or what it does'
   assert.deepEqual(findTools('', TOOLS), []);
 });
 
+test('slow motion by any of its names; a frame rate leads to Shrink a video, which has it now', () => {
+  for (const q of ['slow motion', 'slowmo', 'zeitlupe', 'slo-mo', '204']) assert.equal(top(q), 'fps', q);
+  for (const q of ['frame rate', 'bildrate']) assert.equal(top(q), 'vshrink', q);
+});
+
 test('folds accents and German letters', () => {
   assert.equal(fold('Größe'), 'groesse');
   assert.equal(fold('  Café  & Co '), 'cafe co');

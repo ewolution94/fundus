@@ -75,6 +75,29 @@ export default {
     assert.equal(p.audio.codec, 'aac');
   },
 
+  async 'fewer frames alone: 60 fps to 30 at its own size, as long as it was, though it’s small enough'({ open, drop, page, save, assert, choose, sees, shot }) {
+    await open('/shrink-a-video');
+    await drop('video-60.mp4');
+    const rate = page.getByRole('radiogroup', { name: 'Frames a second' });
+    await sees('640 × 360');
+    assert.equal(await rate.getByRole('radio', { name: '60', exact: true }).isDisabled(), true, 'what it has already');
+    await choose('Frames a second', '30');
+    await sees('60 → 30 fps. It stays as long as it is.');
+    const out = await save({ timeout: 60_000 });
+    assert.equal(out.name, 'video-60-30fps.mp4');
+    const p = await probe(out.bytes);
+    assert.deepEqual([p.video.width, p.video.height], [640, 360], 'its own size');
+    near(assert, p.video.frames, 180, 2, 'frames');
+    near(assert, p.video.duration, 6, 0.1, 'seconds');
+    near(assert, p.audio.duration, 6, 0.2, 'the sound, in seconds');
+    p.video.times.forEach((t, i) => near(assert, t, i / 30, 0.004, `frame ${i} at`));
+    // A video with no more than that stays as it is, and says there's nothing to do.
+    await drop('video-hd.mp4');
+    await sees('nothing to shrink');
+    assert.equal(await rate.getByRole('radio', { name: 'As it is', exact: true }).getAttribute('aria-checked'), 'true');
+    await shot('fewer', 390);
+  },
+
   async 'under the target already: nothing to shrink, nothing to save'({ open, drop, page, assert, sees }) {
     await open('/shrink-a-video');
     await drop('video-hd.mp4');

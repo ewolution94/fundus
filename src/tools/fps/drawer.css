@@ -1,8 +1,8 @@
-/* F-204 Change the frame rate: every other frame of the strip fades away, and comes back. */
-.drawers .t:has(.fps-a) { --d: 1.5s; }
-.drawers .play .fps-a { animation-name: drawer-fps-a; }
+/* F-204 Slow motion: the lower strip starts as short as the upper one and takes its time to run out. */
+.drawers .t:has(.fps-a) { --d: 1.8s; }
+.drawers .play .fps-a { transform-origin: 4px 34px; animation-name: drawer-fps-a; }
+.drawers .fps-a > * { vector-effect: non-scaling-stroke; }
 @keyframes drawer-fps-a {
-  0% { opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-  35%, 72% { opacity: 0; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-  100% { opacity: 1; }
+  0%, 12% { transform: scaleX(0.5); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  80%, 100% { transform: scaleX(1); }
 }

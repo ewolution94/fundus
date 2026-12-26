@@ -39,3 +39,14 @@ test('the sitemap lists the home, the page that explains it and every tool', () 
   assert.equal((xml.match(/<url>/g) ?? []).length, TOOLS.length + 2);
   assert.ok(xml.includes('<loc>https://fundus.ewolution.cloud/about</loc>'));
 });
+
+// Served, not redirected: the service worker fetches a page by its URL, and a redirected answer to a
+// navigation is an error in every browser. The page itself puts the new address in (router.svelte.ts).
+test('an address a tool had before is its page still, with the new address as canonical', () => {
+  const page = pages.describe('/change-the-frame-rate', 'en');
+  assert.equal(page.status, 200);
+  assert.equal(page.title, 'Slow motion · Fundus');
+  assert.equal(page.url, 'https://fundus.ewolution.cloud/slow-motion');
+  const now = TOOLS.map((t) => t.path);
+  for (const old of TOOLS.flatMap((t) => t.was ?? [])) assert.ok(!now.includes(old), old);
+});

@@ -82,15 +82,15 @@ async function forFile(file: File): Promise<Suggestion[]> {
   }
   if (isVideo(file)) {
     const size = formatBytes(file.size, mark);
-    // The sound tools only for a video with sound (or one whose sound can't be told); the frame
-    // rate only for a video filmed faster than films are shown.
+    // The sound tools only for a video with sound (or one whose sound can't be told); slow
+    // motion only for a video with enough frames to stay smooth.
     const facts = await videoFacts(file);
     const sound = facts.sound !== false;
     const fast = facts.fps !== null && facts.fps >= 48;
     return [
       ...(file.size > 25e6 ? [s('vshrink', `${size}: make it fit an e-mail`, `${size}: passend für eine E-Mail`)] : []),
       s('trim', 'Cut its start and end', 'Anfang und Ende abschneiden'),
-      ...(fast ? [s('fps', `${Math.round(facts.fps!)} fps: make it 30`, `${Math.round(facts.fps!)} fps: auf 30 bringen`)] : []),
+      ...(fast ? [s('fps', `${Math.round(facts.fps!)} fps: play it in slow motion`, `${Math.round(facts.fps!)} fps: als Zeitlupe abspielen`)] : []),
       s('gif', 'A stretch of it as a GIF', 'Ein Stück davon als GIF'),
       ...(file.size > 25e6 ? [] : [s('vshrink', `${size}: smaller still`, `${size}: noch kleiner`)]),
       ...(sound ? [s('audio', 'Keep its sound as an MP3', 'Den Ton als MP3 behalten'), s('loudness', 'How loud is its sound?', 'Wie laut ist sein Ton?')] : []),

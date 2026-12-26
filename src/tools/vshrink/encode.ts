@@ -33,14 +33,14 @@ export interface Shrunk extends Made {
 
 /** One pass: the picture at `plan`'s size and `bitrate`, the sound as AAC (or left out); about
  *  `bytes` big (on the device's disk when that's a lot). */
-async function pass(o: Opened, plan: Plan, bitrate: number, codecs: Encoders, sound: boolean, bytes: number, run: Run): Promise<Made> {
+async function pass(o: Opened, plan: Plan, bitrate: number, codecs: Encoders, sound: boolean, rate: number | null, bytes: number, run: Run): Promise<Made> {
   const dest = await destination('mp4', bytes);
   const input = reopen(o);
   try {
     return await convert(
       {
         input,
-        video: { codec: codecs.video!, quality: new Quality({ bitrate }), width: plan.width, height: plan.height, fit: 'fill', forceTranscode: true },
+        video: { codec: codecs.video!, quality: new Quality({ bitrate }), width: plan.width, height: plan.height, fit: 'fill', forceTranscode: true, ...(rate ? { frameRate: rate } : {}) },
         audio: sound && codecs.audio ? { codec: codecs.audio, quality: new Quality({ bitrate: SOUND_BPS }), forceTranscode: true } : { discard: true },
       },
       dest,
@@ -54,13 +54,13 @@ async function pass(o: Opened, plan: Plan, bitrate: number, codecs: Encoders, so
 /**
  * The video under `target` bytes if it can be: one pass at the plan's bitrate and, when that comes
  * out over, one more about 12 % lower. `progress` runs 0–1 over the first pass and again over the
- * second (`attempt` says which).
+ * second (`attempt` says which). `rate`: the frames a second it's brought down to, or null.
  */
-export async function shrinkVideo(o: Opened, plan: Plan, target: number, codecs: Encoders, sound: boolean, run: Run & { attempt: (n: number) => void }): Promise<Shrunk> {
+export async function shrinkVideo(o: Opened, plan: Plan, target: number, codecs: Encoders, sound: boolean, rate: number | null, run: Run & { attempt: (n: number) => void }): Promise<Shrunk> {
   run.attempt(1);
   // About the target, and never more than the original (a result that big isn't kept anyway).
   const bytes = Math.min(o.file.size, target * 1.2);
-  const first = await pass(o, plan, plan.video, codecs, sound, bytes, run);
+  const first = await pass(o, plan, plan.video, codecs, sound, rate, bytes, run);
   const blob = first.blob;
   if (blob.size <= target) return { ...first, video: plan.video, width: plan.width, height: plan.height, tries: 1 };
   // Over: lower by what it's over and a little more, at least the usual step.
@@ -73,7 +73,7 @@ export async function shrinkVideo(o: Opened, plan: Plan, target: number, codecs:
   run.progress(0);
   let second: Made;
   try {
-    second = await pass(o, next, video, codecs, sound, bytes, run);
+    second = await pass(o, next, video, codecs, sound, rate, bytes, run);
   } catch (error) {
     await first.drop();
     throw error;
